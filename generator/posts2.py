@@ -179,6 +179,14 @@ POSTS = {
     steps_slide("paper", "Here's how it works", [("Add questions you've done", "Photos, a PDF, or type them in"), ("Pick how many", "3, 5 or 8 at a time"), ("Pick the difficulty", "Easier, the same, or harder"), ("Get new questions", "Same topic and skills, new numbers")], 1, n),
     shot_slide("paper", "Same skills, a new question", "pq.png", None, "Same topic and skills. New situation, new numbers.", 2, n, stack=[(30, 30, 736, 208), (832, 30, 1538, 208)]),
     cta_slide("paper", 3, n)],
+ "M-engineering-degree-5-jobs": lambda n=7: [
+    cover("blue", "🔧", "Doing or thinking of doing an engineering degree?", "Here are 5 jobs and what they pay.", 0, n),
+    salary("blue", "🚀", "Aerospace Engineer", "$134,960", "Designs and tests aircraft, spacecraft and satellites.", 1, n),
+    salary("blue", "🌱", "Environmental Engineer", "$107,110", "Works on problems such as pollution, waste and clean water.", 2, n),
+    salary("blue", "🔩", "Mechanical Engineer", "$104,110", "Designs and builds machines, engines and tools.", 3, n),
+    salary("blue", "🏭", "Industrial Engineer", "$102,440", "Finds ways to cut waste in how things are made.", 4, n),
+    salary("blue", "🌉", "Civil Engineer", "$100,840", "Designs and oversees roads, bridges, buildings and water systems.", 5, n),
+    cta_slide("blue", 6, n, kicker="First, you have to pass the degree.")],
 }
 
 if __name__ == "__main__":
