@@ -185,3 +185,27 @@ What stands out: three of four slots were missed again in the last 24 hours (sam
 | studycrest-29-maths-equations | ad (spot) | 26 Nov 12:02pm | 41 h | 503 | 1 | 0 | 0 | seen |
 
 What stands out: the schedule has had gaps for three days, and simulations and ads have swapped places. Ads: 6 judged, all "seen", 503 to 1,031 views (middle value 740); the older ones grew a lot since the 24 Nov check (studycrest-05 176 to 726, studycrest-08 150 to 735). But Buffer's reach figure for them (unique viewers) is far below views: 78 to 191 against 503 to 1,031 views (0 for studycrest-29), with average watch time 1.6 to 2.4 s. Simulations: 9 judged, 1 "seen" and 8 "slow", 67 to 533 views (middle value 154), views and reach about equal, average watch time 2.8 to 24.1 s. Every simulation since sim-16 (21 Nov) has stopped at about 220 or lower and barely moved since 24 Nov (sim-16 220 to 222, sim-20 71 to 72), against 413 to 884 for the simulations of 15 to 20 Nov; the four most recent sit at 72, 121, 144 and 67 after four to five days, close to but not under the "not travelling" line. Metrics were refreshed at 4:30am on 28 Nov, so these readings are current. Best of the week: studycrest-21-physics-speed (1,031). Worst: sim-23-ocean (67).
+
+## 2026-11-29 (checked 5:14am Sydney)
+
+**Overall: healthy** (by the rule, on thin evidence). Posting has resumed: four posts went out in the last 24 hours (sim-25 at 6:02am, studycrest-30 at 12:01pm, sim-24 at 6:02pm on 28 Nov, sim-26 at 12:03am on 29 Nov), after the gap from 12:02pm on 26 Nov to 6:02am on 28 Nov (six slots missed). No posts with status error. Only one judged post falls in the last 3 days (studycrest-29, 503 views, "seen") because of that gap, so the verdict rests on a single post. Across the 11 judged posts this week: 5 "seen" (all ads), 6 "slow" (all simulations), none "not travelling".
+
+| Post | Kind | Sent (Sydney) | Live for | Views | Likes | Comments | Shares | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| sim-18-ice | simulation | 22 Nov 6:01am | 167 h | 220 | 12 | 0 | 0 | slow |
+| studycrest-08-business | ad (spot) | 22 Nov 12:02pm | 161 h | 735 | 6 | 0 | 0 | seen |
+| sim-19-blackhole | simulation | 22 Nov 6:01pm | 155 h | 155 | 6 | 0 | 0 | slow |
+| sim-20-tunguska | simulation | 23 Nov 12:03am | 149 h | 72 | 1 | 0 | 0 | slow |
+| studycrest-21-physics-speed | ad (spot) | 23 Nov 12:02pm | 137 h | 1031 | 1 | 0 | 0 | seen |
+| sim-21-lift | simulation | 24 Nov 6:02am | 119 h | 121 | 8 | 0 | 0 | slow |
+| studycrest-24-maths-percentages | ad (spot) | 24 Nov 12:02pm | 113 h | 747 | 1 | 0 | 0 | seen |
+| sim-22-pompeii | simulation | 24 Nov 6:02pm | 107 h | 152 | 6 | 0 | 0 | slow |
+| sim-23-ocean | simulation | 25 Nov 12:05am | 101 h | 67 | 1 | 0 | 0 | slow |
+| studycrest-26-physics-energy | ad (spot) | 25 Nov 12:02pm | 89 h | 875 | 1 | 0 | 0 | seen |
+| studycrest-29-maths-equations | ad (spot) | 26 Nov 12:02pm | 65 h | 503 | 1 | 0 | 0 | seen |
+| sim-25-sthelens | simulation | 28 Nov 6:02am | 23 h | 196 | 6 | 0 | 0 | not judged yet |
+| studycrest-30-chemistry-moles | ad (spot) | 28 Nov 12:01pm | 17 h | 106 | 1 | 0 | 0 | not judged yet |
+| sim-24-breath | simulation | 28 Nov 6:02pm | 11 h | 73 | 1 | 0 | 0 | not judged yet |
+| sim-26-lightning | simulation | 29 Nov 12:03am | 5 h | 28 | 0 | 0 | 0 | not judged yet |
+
+What stands out: the judged posts have barely moved since yesterday (no post gained more than 8 views), so the older videos have stopped being shown. Ads: 5 judged, all "seen", 503 to 1,031 views (middle value 747), average watch time 1.6 to 2.4 s; Buffer's reach figure for them has now caught up with views (434 to 947), so yesterday's gap between reach and views was a reporting lag. Simulations: 6 judged, all "slow", 67 to 220 views (middle value 136.5), average watch time 2.8 to 13.1 s. Early sign from the restart: sim-25-sthelens had 196 views when Buffer last read it (3:31am on 29 Nov, about 21 hours after posting), already above every simulation since sim-18; it is one post and not yet judged. Best of the week: studycrest-21-physics-speed (1,031). Worst: sim-23-ocean (67).
