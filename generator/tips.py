@@ -170,6 +170,15 @@ TIPS = {
      T("🔁", "Practise the topic beforehand", "StudyCrest's Practice Questions writes a fresh question from one you've already done.", "Three. Practise first. StudyCrest's Practice Questions writes new ones.", SC_TAG),
      T("🔎", "Circle words like \"not\"", "\"Not\", \"except\" and \"always\" change the whole question.", "Four. Circle words like not, except and always. They change the whole question."),
      T("✏️", "Answer every question", "If wrong answers don't lose marks, a best guess beats a blank.", "Five. Answer every question. If wrong answers don't lose marks, guess.")]),
+ "open-book-exam": dict(title="5 ways to study for", accent="an open book exam", emo="📖", sub="Open book doesn't mean no study.", tag="EXAM TIPS",
+    intro_say="Five ways to study for an open book exam.", hashtags="#openbookexam #examtips #examprep",
+    hook="5 ways to study for an open book exam. Save this for your next one. 📖",
+    tips=[
+     T("📚", "Study like it's closed book", "The book is for checking a detail, not for learning the topic.", "One. Study like it's closed book. The book is only for checking details."),
+     T("🔖", "Tab your notes", "Label each topic so you can find any page in seconds.", "Two. Tab your notes, so you can find any page in seconds."),
+     T("📄", "Make a one-page summary", "Formulas and key ideas on one sheet, at the front.", "Three. Make a one-page summary of formulas and key ideas."),
+     T("🔮", "Do a trial run", "StudyCrest's Test Predictor builds a practice test from your test notice and a past paper.", "Four. Do a trial run. StudyCrest's Test Predictor builds a practice test for you.", SC_TAG),
+     T("✍️", "Answer first, look up after", "Write what you know, then open the book only to check.", "Five. Answer first, look up after. Open the book only to check.")]),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-" ──
  "biz-study-accounting": dict(title="5 ways to study", accent="accounting properly", emo="🧮", sub="Reading the textbook isn't one of them.", tag="ACCOUNTING",
     intro_say="Five ways to study accounting properly.", hashtags="#accountingstudent #accounting #businessstudent",
