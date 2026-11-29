@@ -396,6 +396,18 @@
     "https://physicstoday.aip.org/quick-study/the-tacoma-narrows-bridge-collapse-1760014552637",
     "https://www.structuremag.org/?p=19995"
    ]
+  },
+  {
+   "file": "sim-30-hammer.mp4",
+   "title": "You drop a hammer and a feather on the Moon. Which lands first?",
+   "made": "2026-11-30",
+   "caption": "You drop a hammer and a feather on the Moon. Which lands first? Work it out: with no air, fall time depends only on height and gravity, so they land together after about 1.4 seconds, just as Apollo 15 showed in 1971. 🌙\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #moon #apollo15 #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Moon surface gravity 1.62 m/s2 and Earth 9.80 m/s2 (NASA Moon Fact Sheet, 'Surface gravity (m/s2)': Moon 1.62, Earth 9.80). Release height 1.6 m: 'released simultaneously from approximately the same height (approximately 1.6 m)' (Joe Allen, NASA SP-289, quoted by NSSDC). Fall from rest with no air: h = g t^2 / 2, so t = sqrt(2h/g) = sqrt(2 x 1.6 / 1.62) = sqrt(1.975) = 1.405 s, said as 'about one point four seconds' (HUD stops at 1.41 s); mass does not appear. The film's objects fall 1.6 m at 1.62 m/s2 at real speed, then again at half speed (labelled). Earth with no air: sqrt(3.2 / 9.80) = 0.571 s, said as 'under point six seconds', card '0.57 s'; the Earth scene (with air) drops the hammer in 0.57 s and lets the feather drift down for several seconds, an illustration, not a measured feather. 'Almost no air': the fact sheet gives a surface pressure of 3 x 10^-15 bar and calls the atmosphere tenuous. Apollo 15: 'At the end of the last Apollo 15 moon walk, Commander David Scott ... performed a live demonstration for the television cameras. He held out a geologic hammer and a feather and dropped them at the same time'; 'a 1.32-kg aluminum geological hammer' and a falcon feather; 'the objects were observed to undergo the same acceleration and strike the lunar surface simultaneously'; 'as Galileo had concluded hundreds of years before' (NSSDC). The mission flew in July to August 1971, so the film says 'in nineteen seventy one' and gives no day. NSSDC notes the report's 0.03 kg for the feather is probably a typo (feathers weigh 0.3 to 3 g), so the HUD says 'feather a few grams'. The Earth in the lunar sky is drawn about 2 degrees across, its real apparent size. Lander and rover are simplified low-poly models (labelled 're-creation'). Voice: Kokoro blend through voice.py, every line checked by transcription.",
+   "sources": [
+    "https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo_15_feather_drop.html",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html",
+    "https://britannica.com/video/148908/David-Scott-Apollo-15-falcon-feather-hammer-Aug-2-1971"
+   ]
   }
  ]
 }

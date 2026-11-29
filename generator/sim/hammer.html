@@ -1,0 +1,176 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// You drop a hammer and a feather on the Moon. Which lands first?  Told as a problem being solved: the question, the Earth case (air),
+// the sum worked out on screen (g = 1.62 m/s2, h = 1.6 m, t = sqrt(2h/g) = 1.4 s, no mass in it), the drop at real speed, Apollo 15, the answer.
+// Two worlds: a park on Earth, and the lunar surface beside a lander (drawn after the Apollo landers, not a copy of any one photo).
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, fbm, mat, box, shadowAll, person, cloud, skyDome, stars, globe, overlay, capAt, proj, tower, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/45.8/*END*/, GM = 1.62, GE = 9.80, HT = 1.6;
+const TM = Math.sqrt(2 * HT / GM), TE = Math.sqrt(2 * HT / GE);      // 1.405 s on the Moon, 0.571 s on Earth with no air
+const L = /*L*/[0.35, 2.292, 4.07, 6.122, 8.794, 10.51, 11.931, 15.326, 17.533, 20.165, 22.053, 24.732, 27.848, 31.095, 33.545, 36.556, 40.149, 42.713]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.02, 6.06, "On Earth, that's easy.<br>The <em>hammer</em> wins."], [6.07, 8.33, "But only because <em>air</em><br>holds the feather back."], [8.74, 10.45, "The Moon has<br>almost <em>no air</em> at all."], [10.46, 11.72, "So let's <em>work it out</em>."], [11.88, 15.27, "Moon gravity is<br><em>1.62 m/s²</em>."], [15.28, 17.47, "You let go from<br><em>1.6 metres</em> up."], [17.48, 20.11, "Fall time is the square root<br>of <em>2h over g</em>."], [20.11, 21.99, "That gives about<br><em>1.4 seconds</em>."], [22.0, 24.18, "Now look. There's <em>no mass</em><br>in that equation!"], [24.68, 26.74, "So they land at the<br><em>very same moment</em>."], [27.8, 31.04, "In <em>1971</em>, Apollo 15<br>tried it for real."], [31.04, 33.48, "Commander David Scott<br>let go of both together."], [33.5, 35.85, "Hammer and feather hit<br>the dust <em>side by side</em>."], [36.51, 39.44, "In a vacuum on Earth, it takes<br>under <em>0.6 seconds</em>."], [40.1, 42.2, "Gravity doesn't care<br><em>how heavy you are</em>."]]/*END*/;
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:600px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.72);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:52px;line-height:1.32;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #calc .n{font-weight:700;font-size:25px;letter-spacing:2.5px;text-transform:uppercase;color:#ffd64a;margin-top:12px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.6),rgba(8,12,30,.3) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  #cmp{position:absolute;left:56px;top:420px;width:820px;display:flex;gap:22px}
+  #cmp div{flex:1;padding:22px 26px;border-radius:24px;background:rgba(8,12,30,.72);border:1.5px solid rgba(255,255,255,.22);font-weight:700;font-size:23px;letter-spacing:3px;text-transform:uppercase;color:#cfe0ff;line-height:1.4}
+  #cmp b{display:block;font-family:Lora,serif;font-weight:600;font-size:76px;letter-spacing:0;text-transform:none;color:#fff;line-height:1.1;margin-top:4px}
+  #cmp .m b{color:#ffd64a}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', ''), cmp = mk('cmp', '<div>Earth · no air<b>0.57 s</b>Same 1.6 m drop</div><div class="m">Moon<b>1.4 s</b>Same 1.6 m drop</div>');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const R = rng(19710802), V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// ---------- the two things you drop (real sizes: a geology hammer about 39 cm long, a feather about 30 cm)
+function makeHammer() { const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: 0.85, roughness: 0.32, flatShading: true });
+  const h = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.36, 8), steel); g.add(h);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.15, 8), mat(0x2b2f38)); grip.position.y = -0.105; g.add(grip);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 0.05), steel); head.position.y = 0.19; g.add(head);
+  const pick = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.07, 4), steel); pick.rotation.z = Math.PI / 2; pick.position.set(-0.105, 0.19, 0); g.add(pick);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g; }
+function makeFeather() { const g = new THREE.Group(), s = new THREE.Shape(); s.moveTo(0, -0.11); s.bezierCurveTo(0.05, -0.06, 0.055, 0.08, 0, 0.15); s.bezierCurveTo(-0.055, 0.08, -0.05, -0.06, 0, -0.11);
+  const vane = new THREE.Mesh(new THREE.ShapeGeometry(s, 10), new THREE.MeshLambertMaterial({ color: 0xd9b27a, side: THREE.DoubleSide, emissive: 0x6a4a28, emissiveIntensity: 0.5 })); g.add(vane);
+  const tip = new THREE.Shape(); tip.moveTo(0, 0.07); tip.bezierCurveTo(0.036, 0.1, 0.03, 0.13, 0, 0.15); tip.bezierCurveTo(-0.03, 0.13, -0.036, 0.1, 0, 0.07);
+  const tp = new THREE.Mesh(new THREE.ShapeGeometry(tip, 8), new THREE.MeshLambertMaterial({ color: 0x4a3524, side: THREE.DoubleSide })); tp.position.z = 0.0012; g.add(tp); const tp2 = tp.clone(); tp2.position.z = -0.0012; g.add(tp2);
+  const q = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0034, 0.31, 6), mat(0xf3ead8)); q.position.y = 0.0; g.add(q);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; }
+
+// =====================================================  WORLD M: the Moon
+const moon = new THREE.Scene(); moon.background = new THREE.Color(0x000003);
+const camM = new THREE.PerspectiveCamera(50, W / H, 0.05, 6000);
+moon.add(stars(R, 2600, 2400));
+moon.add(new THREE.HemisphereLight(0x8fa0c8, 0x5a5a5e, 0.34));
+const sunM = new THREE.DirectionalLight(0xfff4e2, 3.5); sunM.castShadow = true; sunM.shadow.mapSize.set(4096, 4096); sunM.shadow.bias = -0.0004; sunM.shadow.normalBias = 0.03; moon.add(sunM); moon.add(sunM.target);
+const setSunM = (c, r) => { sunM.target.position.copy(c); sunM.position.set(c.x - r * 1.5, c.y + r * 0.95, c.z + r * 1.0); Object.assign(sunM.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: r * 7 }); sunM.shadow.camera.updateProjectionMatrix(); };
+const CR = []; { const Rc = rng(15); for (let i = 0; i < 46; i++) { const a = Rc() * 6.283, d = 11 + Math.pow(Rc(), 0.7) * 230, r = 1.2 + Math.pow(Rc(), 2.4) * 24; CR.push([Math.cos(a) * d, Math.sin(a) * d, r]); } CR.push([7.5, -6.5, 2.2], [-5.5, 6, 1.1], [3.2, 7.5, 0.8]); }
+function hM(x, z) { const d = Math.hypot(x, z), k = smooth(seg(d, 5, 60)); let y = (fbm(x * 0.02 + 3, 0, z * 0.02 + 7, 4) - 0.5) * 11 * k + (fbm(x * 0.11, 2, z * 0.11, 3) - 0.5) * 0.55 * smooth(seg(d, 2.5, 12));
+  y += smooth(seg(d, 150, 520)) * (40 + 60 * fbm(x * 0.006 + 1, 5, z * 0.006, 3));      // distant highlands
+  for (const c of CR) { const q = Math.hypot(x - c[0], z - c[1]) / c[2]; if (q < 1) y -= c[2] * 0.2 * (1 - q * q); else if (q < 1.5) y += c[2] * 0.055 * (1 - (q - 1) / 0.5); }
+  return y; }
+{ const g = new THREE.PlaneGeometry(1300, 1300, 300, 300).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z), s = 0.12 + 0.88 * Math.pow(clamp(d / 650), 0.62); p.setX(i, x * s); p.setZ(i, z * s); p.setY(i, hM(x * s, z * s)); }
+  const ng = g.toNonIndexed(), q = ng.attributes.position, col = new Float32Array(q.count * 3); for (let i = 0; i < q.count; i += 3) { const x = (q.getX(i) + q.getX(i + 1) + q.getX(i + 2)) / 3, z = (q.getZ(i) + q.getZ(i + 1) + q.getZ(i + 2)) / 3; const b = 0.5 + (fbm(x * 0.05, 9, z * 0.05, 3) - 0.5) * 0.3 + (fbm(x * 0.8, 4, z * 0.8, 2) - 0.5) * 0.1; for (let k = 0; k < 3; k++) { col[(i + k) * 3] = b * 1.0; col[(i + k) * 3 + 1] = b * 0.985; col[(i + k) * 3 + 2] = b * 0.95; } }
+  ng.setAttribute('color', new THREE.BufferAttribute(col, 3)); ng.computeVertexNormals(); const m = new THREE.Mesh(ng, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); m.receiveShadow = true; moon.add(m); }
+{ const Rr = rng(77); for (let i = 0; i < 260; i++) { const a = Rr() * 6.283, d = 2.6 + Math.pow(Rr(), 1.6) * 150, x = Math.cos(a) * d, z = Math.sin(a) * d, s = 0.06 + Math.pow(Rr(), 3) * (d > 25 ? 1.9 : 0.5); if (Math.hypot(x - 0.2, z - 0.7) < 1.6) continue;
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), mat([0x8d8d8b, 0x77777a, 0xa3a29d][i % 3])); m.position.set(x, hM(x, z) + s * 0.35, z); m.rotation.set(Rr() * 6, Rr() * 6, Rr() * 6); m.scale.y = 0.6 + Rr() * 0.4; m.castShadow = true; m.receiveShadow = true; moon.add(m); } }
+// the Earth in the sky: about 2 degrees across, as it really looks from the Moon
+const earth = globe(21, 14); earth.position.set(330, 520, -1050); earth.rotation.set(0.4, 2.2, 0.2); moon.add(earth);
+// the lander
+const LMP = V(-9.5, hM(-9.5, -15), -15);
+{ const g = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xd8a640, metalness: 0.75, roughness: 0.42, flatShading: true }), grey = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, metalness: 0.5, roughness: 0.5, flatShading: true }), dark = mat(0x2a2d33);
+  const ds = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.15, 1.7, 8), gold); ds.position.y = 2.35; ds.rotation.y = Math.PI / 8; g.add(ds);
+  const noz = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.0, 10, 1, true), dark); noz.position.y = 1.25; g.add(noz);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, lg = new THREE.Group(); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.5, 6), grey); st.position.set(1.5, -0.55, 0); st.rotation.z = 0.62; lg.add(st);
+    const s2 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.5, 6), gold); s2.position.set(1.35, -1.25, 0); s2.rotation.z = 1.15; lg.add(s2); const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.5, 0.14, 10), gold); pad.position.set(2.52, -1.98, 0); lg.add(pad); lg.position.set(Math.cos(a) * 1.7, 2.1, Math.sin(a) * 1.7); lg.rotation.y = -a; g.add(lg); }
+  const as = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.5, 1.9, 8), grey); as.position.y = 4.15; as.rotation.y = Math.PI / 8; g.add(as); g.add(box(1.5, 1.2, 1.0, 0xb9bcc3, 0, 4.0, 1.35, { metalness: 0.5, roughness: 0.5 }));
+  for (const sx of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 3), dark); w.rotation.x = Math.PI / 2; w.rotation.z = Math.PI; w.position.set(sx * 0.42, 4.25, 1.87); g.add(w); g.add(box(0.5, 0.5, 0.5, 0x8d9199, sx * 1.75, 4.3, 0, { metalness: 0.5, roughness: 0.5 })); }
+  g.add(box(0.9, 1.0, 0.1, 0x33373e, 0, 2.5, 2.05)); for (let k = 0; k < 7; k++) g.add(box(0.7, 0.05, 0.05, 0xc9ccd2, 0, 0.5 + k * 0.33, 2.3 + (2.0 - k * 0.33) * 0.42));
+  const dish = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 6, 0, 6.283, 0, 1.1), new THREE.MeshStandardMaterial({ color: 0xe9ecf2, metalness: 0.4, roughness: 0.5, side: THREE.DoubleSide, flatShading: true })); dish.position.set(0.9, 5.9, -0.3); dish.rotation.set(2.4, 0, 0.5); g.add(dish); g.add(box(0.06, 0.9, 0.06, 0x9a9da3, 0.9, 5.45, -0.3)); g.add(box(0.04, 1.3, 0.04, 0x9a9da3, -0.7, 5.7, 0.2));
+  g.position.copy(LMP); g.rotation.y = 0.55; moon.add(shadowAll(g)); }
+// the rover
+{ const g = new THREE.Group(); g.add(box(1.5, 0.12, 2.9, 0xb9bcc3, 0, 0.62, 0, { metalness: 0.4, roughness: 0.6 })); for (const [x, z] of [[-0.9, -1.1], [0.9, -1.1], [-0.9, 1.1], [0.9, 1.1]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.24, 12), mat(0x3a3d44)); w.rotation.z = Math.PI / 2; w.position.set(x, 0.4, z); g.add(w); g.add(box(0.5, 0.05, 0.9, 0xd8a640, x, 0.86, z)); }
+  for (const x of [-0.38, 0.38]) { g.add(box(0.5, 0.1, 0.5, 0xe9e4d6, x, 0.82, 0.35)); g.add(box(0.5, 0.6, 0.08, 0xe9e4d6, x, 1.12, 0.62)); } g.add(box(0.5, 0.4, 0.35, 0x2a2d33, 0, 1.0, -0.7)); g.add(box(0.05, 1.5, 0.05, 0x9a9da3, 0.45, 1.4, -1.2));
+  const d = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.05, 0.25, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0xd8a640, metalness: 0.7, roughness: 0.4, side: THREE.DoubleSide })); d.position.set(0.45, 2.25, -1.2); d.rotation.x = -0.6; g.add(d); g.add(box(0.3, 0.25, 0.3, 0xe9ecf2, -0.5, 1.2, -1.25));
+  g.position.set(8.6, hM(8.6, -12.5) - 0.02, -12.5); g.rotation.y = -0.7; moon.add(shadowAll(g)); }
+// you, in a suit
+function astronaut() { const p = person(rng(3), 'stand', { shirt: 0xf1f1ee, sleeve: 0xf1f1ee, pants: 0xe9e9e4, shorts: false, skin: 0xe9e9e4, hair: 0xf1f1ee, shoe: 0xbfc3ca }), h = p.userData.hips;
+  h.add(box(0.4, 0.4, 0.4, 0xf4f4f1, 0, 0.84, 0)); const vis = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.24, 0.05), new THREE.MeshStandardMaterial({ color: 0xe0a530, metalness: 0.9, roughness: 0.18, emissive: 0x6a4a10, emissiveIntensity: 0.5 })); vis.position.set(0, 0.86, 0.2); h.add(vis);
+  h.add(box(0.42, 0.04, 0.42, 0xd9342b, 0, 1.03, 0)); h.add(box(0.46, 0.66, 0.24, 0xe2e2dd, 0, 0.42, -0.25)); h.add(box(0.3, 0.2, 0.1, 0xb9bcc3, 0, 0.36, 0.17)); for (const a of [p.userData.aL, p.userData.aR]) { a.add(box(0.16, 0.14, 0.16, 0x9aa0a8, 0, -0.56, 0)); a.add(box(0.15, 0.05, 0.15, 0xd9342b, 0, -0.3, 0)); }
+  for (const l of [p.userData.lL, p.userData.lR]) l.add(box(0.19, 0.05, 0.19, 0xd9342b, 0, -0.42, 0)); p.scale.setScalar(1.12); return shadowAll(p); }
+const you = astronaut(); you.position.set(0, hM(0, 0), 0); moon.add(you);
+const GY = hM(0.2, 0.72);
+const HS = V(0.336, GY + HT + 0.04, 0.70), FS = V(-0.336, GY + HT + 0.04, 0.70);      // release points: 1.6 m to fall
+const hammerM = makeHammer(), featherM = makeFeather(); featherM.scale.setScalar(1.3); moon.add(hammerM); moon.add(featherM);
+// height marker (1.6 m) beside the drop
+const ruler = new THREE.Group(); { const m = new THREE.MeshBasicMaterial({ color: 0xffd64a }); const s = new THREE.Mesh(new THREE.BoxGeometry(0.018, HT, 0.018), m); s.position.y = HT / 2; ruler.add(s); for (const y of [0, HT]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.018, 0.018), m); c.position.y = y; ruler.add(c); } ruler.position.set(-0.74, GY, 0.70); moon.add(ruler); }
+// dust: on the Moon each grain flies a clean arc and falls back, with no air to hang in
+const dust = []; { const Rd = rng(5); for (let i = 0; i < 90; i++) { const m = new THREE.Mesh(new THREE.TetrahedronGeometry(0.008 + Rd() * 0.012), mat(0xb5b4ae)); const a = Rd() * 6.283, sp = 0.25 + Rd() * 0.75; m.userData = { vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 0.35 + Rd() * 0.95, who: i % 3 === 0 ? 1 : 0 }; m.castShadow = true; moon.add(m); dust.push(m); } }
+function dustAt(q, big) { for (const m of dust) { const u = m.userData, k = u.who ? 0.45 : 1; if (q < 0) { m.visible = false; continue; } const tt = Math.min(q, 2 * u.vy * k / GM), o = u.who ? FS : HS; m.visible = true; m.position.set(o.x + u.vx * k * tt * big, GY + 0.01 + Math.max(0, u.vy * k * tt - 0.5 * GM * tt * tt), o.z + u.vz * k * tt * big); } }
+const postM = makePost(renderer, moon, camM, { bloom: 0.2, bloomThreshold: 0.93, sat: 1.05, con: 1.1 });
+
+// =====================================================  WORLD E: a park on Earth
+const park = new THREE.Scene(); park.fog = new THREE.Fog(0xd6e7f3, 120, 900);
+const camE = new THREE.PerspectiveCamera(46, W / H, 0.05, 3000);
+park.add(skyDome(0x2a74d6, 0xcfe6f7, 0xc3d7e4)); park.add(new THREE.HemisphereLight(0xdcecff, 0x9fb58a, 1.35));
+const sunE = new THREE.DirectionalLight(0xffe7c4, 3.0); sunE.castShadow = true; sunE.shadow.mapSize.set(2048, 2048); sunE.shadow.bias = -0.0006; sunE.shadow.normalBias = 0.05; sunE.position.set(-14, 22, 12); Object.assign(sunE.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 0.5, far: 90 }); park.add(sunE);
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), mat(0x6fb35a)); g.receiveShadow = true; park.add(g); const p = box(3.4, 0.04, 400, 0xe2d6b8, -3.4, 0.02, 0); p.castShadow = false; park.add(p);
+  const Rt = rng(9); for (let i = 0; i < 70; i++) { const x = (Rt() - 0.5) * 160, z = -8 - Rt() * 150; if (Math.abs(x + 3.4) < 4) continue; const t = new THREE.Group(), h = 2 + Rt() * 2.5; t.add(box(0.4, h, 0.4, 0x7a5a3c, 0, h / 2, 0)); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5 + Rt() * 1.3, 0), mat([0x3fa35a, 0x2e8b4a, 0x58b868][k])); c.position.set((Rt() - 0.5) * 1.6, h + 0.8 + k * 0.8, (Rt() - 0.5) * 1.6); t.add(c); } t.position.set(x, 0, z); park.add(shadowAll(t)); }
+  for (let i = 0; i < 22; i++) { const tw = tower(Rt, 16 + Rt() * 12, 40 + Math.pow(Rt(), 1.6) * 130, 16 + Rt() * 12, {}); tw.position.set(-260 + i * 25 + Rt() * 8, 0, -230 - Rt() * 90); park.add(tw); }
+  for (let i = 0; i < 9; i++) { const c = cloud(Rt); c.position.set(-300 + i * 75 + Rt() * 30, 95 + Rt() * 80, -300 - Rt() * 200); c.scale.setScalar(1.6 + Rt() * 1.6); park.add(c); }
+  for (let i = 0; i < 40; i++) { const f = box(0.06, 0.06, 0.06, [0xffffff, 0xf2c94c, 0xff7eb6][i % 3], (Rt() - 0.5) * 14, 0.06, (Rt() - 0.5) * 10 - 1); f.castShadow = false; park.add(f); }
+  const bench = new THREE.Group(); bench.add(box(1.8, 0.08, 0.5, 0x8a6d3b, 0, 0.5, 0)); bench.add(box(1.8, 0.5, 0.08, 0x8a6d3b, 0, 0.85, -0.24)); for (const x of [-0.8, 0.8]) bench.add(box(0.08, 0.5, 0.45, 0x3a3f47, x, 0.25, 0)); bench.position.set(2.8, 0, -3.2); bench.rotation.y = -0.35; park.add(shadowAll(bench));
+  const Rp = rng(4); for (const [x, z, k, ry] of [[2.6, -3.15, 'sit', -0.35], [-3.6, -7, 'walk', 0], [-3.0, 6, 'walk', Math.PI], [5.5, -9, 'stand', -0.6], [-7, -5, 'stand', 0.8]]) { const p = person(Rp, k); p.position.set(x, k === 'sit' ? 0.12 : 0, z); p.rotation.y = ry; p.userData.pose(1.2, k); park.add(p); } }
+const hero = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12 }); hero.scale.setScalar(1.12); park.add(hero);
+const HSE = V(0.336, HT + 0.04, 0.70), FSE = V(-0.336, HT + 0.04, 0.70);
+const hammerE = makeHammer(), featherE = makeFeather(); featherE.scale.setScalar(1.3); park.add(hammerE); park.add(featherE);
+const postE = makePost(renderer, park, camE, { bloom: 0.14, bloomThreshold: 0.95, warm: 0.03, sat: 1.15 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { earth: L[2] - 0.3, eDrop: L[2] + 1.95, moonB: L[4] - 0.3, calc: L[6] - 0.25, rev: L[11] - 0.3, drop: L[11] + 0.45, apollo: L[12] - 0.35, slow: L[13] + 0.3, cmpT: L[15] - 0.3, fin: L[16] - 0.3, end: L[17] - 0.25 };
+const SLOW = 0.5, drop2 = L[14] + 1.7 - TM / SLOW;      // the replay runs at half speed and lands as "hit the dust" is said
+function camPath(cam, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); }
+function hold(p, o) { p.userData.pose(o, 'stand'); p.userData.aL.rotation.x = p.userData.aR.rotation.x = -1.52; p.userData.hips.rotation.x = 0.04; }
+// seconds of Moon fall for the objects at film time t (-1 = still held)
+function moonS(t) { if (t >= T.drop && t < T.apollo) return Math.min(TM + 9, t - T.drop); if (t >= T.apollo && t < drop2) return t < T.slow - 0.4 ? TM + 9 : -1; if (t >= drop2) return (t - drop2) * SLOW; return -1; }
+function placeMoon(s) { const f = s < 0 ? 0 : Math.min(HT, 0.5 * GM * s * s), done = s >= TM;
+  hammerM.position.set(HS.x, HS.y - f, HS.z); featherM.position.set(FS.x, FS.y - f, FS.z);
+  if (done) { hammerM.position.y = GY + 0.03; hammerM.rotation.set(Math.PI / 2 - 0.08, 0, 0.5); featherM.position.y = GY + 0.012; featherM.rotation.set(Math.PI / 2 - 0.05, 0, -0.4); }
+  else { hammerM.rotation.set(0.12, -0.5, 0); featherM.rotation.set(0.06, -0.85, 0.06); } }
+function frame(t) {
+  if (t >= T.earth && t < T.moonB) { // ---------- Earth: the hammer wins, because of the air
+    const s = t - T.eDrop; hold(hero, t * 1.2);
+    if (s < 0) { hammerE.position.copy(HSE); hammerE.rotation.set(0.12, 0.5, 0); featherE.position.copy(FSE); featherE.rotation.set(0.1, 0.35, 0.06); }
+    else { const f = Math.min(HT, 0.5 * GE * s * s); hammerE.position.set(HSE.x, HSE.y - f, HSE.z); if (s >= TE) { const b = s - TE, hop = Math.max(0, 0.9 * b - 4.9 * b * b); hammerE.position.y = 0.03 + hop; hammerE.rotation.set(Math.PI / 2 - 0.08, 0, 0.5 + Math.min(b, 0.18) * 2); }
+      const fy = Math.max(0.012, FSE.y - (0.42 * s + 0.05 * (1 - Math.cos(s * 5.2)))), k = fy > 0.02 ? 1 : 0; featherE.position.set(FSE.x + Math.sin(s * 2.6) * 0.2 * Math.min(1, s * 2) * (k || 1) , fy, FSE.z + Math.sin(s * 1.7 + 1) * 0.08 * Math.min(1, s * 2)); featherE.rotation.set(k ? Math.PI / 2 - 0.3 + Math.sin(s * 5.2) * 0.35 : Math.PI / 2 - 0.05, s * 0.8, k ? Math.cos(s * 2.6) * 0.6 : -0.4); }
+    camPath(camE, [[T.earth, V(1.2, 1.5, 6.6), V(-0.1, 1.75, 0.6), 46], [T.eDrop - 0.2, V(0.9, 1.3, 5.9), V(-0.1, 1.5, 0.7), 44], [T.moonB, V(0.6, 1.0, 5.2), V(-0.15, 1.15, 0.7), 42]], t); postE.render(); return; }
+  // ---------- the Moon
+  const s = moonS(t); placeMoon(s); hold(you, t * 0.9); ruler.visible = t >= L[7] - 0.1 && t < T.rev; ruler.scale.y = Math.max(0.001, easeOut(seg(t, L[7] - 0.1, L[7] + 0.6)));
+  dustAt(s >= TM ? s - TM : -1, 1); let r = 7; const c = V(0.2, GY + 0.8, 0.5);
+  if (t < T.earth) camPath(camM, [[0, V(9, 3.6, 14), V(-2.5, 5.6, -3), 54], [L[1], V(2.6, 1.7, 6.0), V(-0.2, 2.5, 0.4), 46], [T.earth, V(1.9, 1.6, 5.2), V(-0.1, 2.3, 0.6), 44]], t), r = 26;
+  else if (t < T.calc) camPath(camM, [[T.moonB, V(-3.6, 2.0, 7.4), V(0.6, 3.2, -2), 52], [T.calc, V(-0.45, 1.6, 5.5), V(-0.45, 1.62, 0.5), 46]], t), r = 26;
+  else if (t < T.rev) camPath(camM, [[T.calc, V(-0.45, 1.6, 5.5), V(-0.45, 1.62, 0.5), 46], [T.rev, V(-0.5, 1.5, 5.0), V(-0.5, 1.56, 0.5), 46]], t);
+  else if (t < T.apollo) camPath(camM, [[T.rev, V(-4.8, 1.15, 4.4), V(0.25, 1.3, 0.45), 40], [T.drop + TM, V(-4.65, 1.05, 4.25), V(0.25, 1.25, 0.45), 40], [T.apollo, V(-4.4, 0.95, 4.0), V(0.25, 1.15, 0.45), 40]], t), r = 6;
+  else if (t < T.slow) camPath(camM, [[T.apollo, V(13, 2.6, 13), V(-5, 3.2, -8), 50], [T.slow, V(7.5, 2.0, 9.5), V(-3.5, 2.6, -6), 46]], t), r = 26;
+  else if (t < T.cmpT) camPath(camM, [[T.slow, V(-3.5, 1.5, 3.4), V(0.12, 1.62, 0.6), 36], [drop2, V(-3.35, 1.45, 3.3), V(0.12, 1.6, 0.6), 34], [L[14] + 1.7, V(-3.1, 0.5, 3.1), V(0.1, 0.42, 0.65), 34], [T.cmpT, V(-2.8, 0.4, 2.9), V(0.1, 0.3, 0.65), 34]], t), r = 5;
+  else if (t < T.fin) camPath(camM, [[T.cmpT, V(-2.6, 1.1, 5.4), V(1.0, 2.6, -1), 50], [T.fin, V(-2.2, 1.0, 5.0), V(1.4, 3.3, -2), 50]], t), r = 26;
+  else camPath(camM, [[T.fin, V(-2.2, 0.5, 3.6), V(0.1, 0.55, 0.6), 44], [L[17], V(-3.6, 1.3, 6.4), V(0.2, 2.3, -0.5), 48], [DUR, V(-4.4, 1.6, 7.6), V(0.2, 2.6, -1.0), 50]], t), r = 26;
+  setSunM(c, r); postM.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const ta = t < T.earth - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.earth - 0.5, T.earth - 0.1)) : 0;
+  O.set(O.title, 'A <em>hammer</em> and a <em>feather</em>,<br>dropped on the Moon.' + `<div style="margin-top:22px;opacity:${seg(t, L[1] - 0.15, L[1] + 0.2).toFixed(3)}">Which lands <em>first</em>?</div>`); O.show(O.title, ta); O.title.style.top = '440px'; O.title.style.fontSize = '78px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1250px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  if (t >= T.earth + 0.2 && t < T.moonB) { chip = 'Earth · with air'; cha = win(T.earth + 0.2, T.moonB); } else if (t >= T.moonB + 0.2 && t < T.calc) { chip = 'The Moon · no air'; cha = win(T.moonB + 0.2, T.calc); }
+  else if (t >= T.rev + 0.1 && t < T.apollo) { chip = 'Real speed'; cha = win(T.rev + 0.1, T.apollo); } else if (t >= T.apollo + 0.2 && t < T.slow) { chip = 'Apollo 15 · 1971'; cha = win(T.apollo + 0.2, T.slow); } else if (t >= T.slow + 0.1 && t < T.cmpT) { chip = 'Replay · half speed'; cha = win(T.slow + 0.1, T.cmpT); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px';
+  // the sum, built line by line as it is spoken
+  const ca2 = t >= T.calc && t < T.rev ? win(T.calc, T.rev + 0.05) : 0; if (ca2 > 0) { const nm = seg(t, L[10] + 0.9, L[10] + 1.2);
+    O.set(calc, '<div class="h">Work it out</div>' + row(seg(t, L[6] + 0.3, L[6] + 0.6), '<i>g</i> = <b>1.62</b> m/s²') + row(seg(t, L[7] + 0.3, L[7] + 0.6), '<i>h</i> = <b>1.6</b> m') + row(seg(t, L[8] + 0.3, L[8] + 0.6), '<i>t</i> = √(2<i>h</i> ÷ <i>g</i>)') + row(seg(t, L[9] + 0.2, L[9] + 0.5), '= √(3.2 ÷ 1.62) ≈ <b>1.4 s</b>') + `<div class="n" style="opacity:${nm.toFixed(3)}">No mass in it: hammer or feather, same answer</div>`); }
+  O.show(calc, ca2);
+  O.show(cmp, t >= T.cmpT + 0.2 && t < T.fin ? win(T.cmpT + 0.2, T.fin) : 0);
+  let ha = 0; const s = moonS(t);
+  if (t >= T.earth + 0.4 && t < T.moonB) { const q = clamp(t - T.eDrop, 0, 99); O.hudSet('Since the drop', q.toFixed(2) + ' s', q >= TE ? 'Hammer down at 0.57 s\nFeather still falling' : 'Gravity 9.8 m/s²'); ha = win(T.earth + 0.4, T.moonB); }
+  else if (t >= T.rev + 0.1 && t < T.apollo) { const q = clamp(s, 0, TM); O.hudSet('Since the drop', q.toFixed(2) + ' s', q >= TM ? 'Both down together\n1.6 m in 1.4 s' : 'Gravity 1.62 m/s² · no air'); ha = win(T.rev + 0.1, T.apollo); }
+  else if (t >= T.slow + 0.1 && t < T.cmpT) { const q = clamp(s, 0, TM); O.hudSet('Since the drop', q.toFixed(2) + ' s', q >= TM ? 'Hammer 1.32 kg · feather a few grams\nSame time' : 'Half speed'); ha = win(T.slow + 0.1, T.cmpT); }
+  O.show(O.hud, ha); O.hud.style.top = (t >= T.earth && t < T.moonB ? 520 : 410) + 'px'; O.hud.style.left = '56px';
+  let lab = ''; const Lb = (x, y, a, html, al) => `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)};${al || ''}">${html}</div>`;
+  if (t >= L[1] + 0.9 && t < T.earth - 0.5) { /* title is up: no labels */ }
+  if (t >= T.moonB + 0.5 && t < T.calc) { const a = win(T.moonB + 0.5, T.calc), p = proj(earth.position, camM); if (p[0] > 80 && p[0] < 860 && p[1] > 330) lab += Lb(p[0] + 36, p[1] - 16, a, 'Earth'); }
+  if (t >= L[7] + 0.3 && t < T.rev) { const p = proj(V(-0.74, GY + HT * 0.5, 0.70), camM); lab += Lb(clamp(p[0] - 150, 60, 780), p[1] - 30, win(L[7] + 0.3, T.rev), '<span style="color:#ffd64a">1.6 m</span>'); }
+  if (t >= T.apollo + 0.5 && t < T.slow) lab += Lb(56, 1130, win(T.apollo + 0.5, T.slow) * 0.95, 'Re-creation · Apollo 15, 1971\nLander and rover simplified', 'font-size:21px;letter-spacing:2.5px');
+  if (t >= T.fin + 0.6 && t < T.end) { const a = win(T.fin + 0.6, T.end), p = proj(earth.position, camM); if (p[0] > 80 && p[0] < 860 && p[1] > 200 && p[1] < 1100) lab += Lb(p[0] + 36, p[1] - 16, a, 'Earth'); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, d, k] of [[T.earth, 0.3, 0.6], [T.moonB, 0.3, 0.6], [T.rev, 0.25, 0.4], [T.apollo, 0.3, 0.6], [T.slow, 0.25, 0.5], [T.cmpT, 0.25, 0.5], [T.fin, 0.3, 0.5]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>
