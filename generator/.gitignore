@@ -7,4 +7,6 @@ posts2/
 __pycache__/
 *.jpg
 asr/
-voice/*.npy
+voice/cache/
+voice/track-*.wav
+voice/test.wav

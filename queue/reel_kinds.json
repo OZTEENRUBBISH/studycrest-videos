@@ -1,5 +1,5 @@
 {
- "note": "Kind of every reel in queue/reels: spot (spot the mistake), feature (a StudyCrest feature) or tips (tip list). Spot reels go out at most about twice a week; see generator/README.md.",
+ "note": "Kind of every reel in queue/reels: fix (Problem → Fix: StudyCrest solving a student problem, the format for all new reels from 29 Nov 2026), spot (spot the mistake), feature (a StudyCrest feature) or tips (tip list). See generator/README.md.",
  "kinds": {
   "studycrest-01-nursing": "spot",
   "studycrest-02-maths-product-rule": "spot",
@@ -35,6 +35,7 @@
   "studycrest-32-tips-multiple-choice": "tips",
   "studycrest-33-maths-averages": "spot",
   "studycrest-34-tips-open-book-exam": "tips",
-  "studycrest-35-tips-remember-formulas": "tips"
+  "studycrest-35-tips-remember-formulas": "tips",
+  "studycrest-36-fix-finance-interest": "fix"
  }
 }

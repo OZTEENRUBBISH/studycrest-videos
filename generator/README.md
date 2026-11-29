@@ -1,12 +1,14 @@
 # StudyCrest content generator
 
-Makes the tip-list reels, the "Spot the mistake" reels and the swipe posts for @studycrestapp.
+Makes the Problem → Fix reels, the simulations, the older "Spot the mistake" and tip-list reels, and the swipe posts for StudyCrest.
+From 29 Nov 2026 every new reel and TikTok ad is a Problem → Fix reel (see that section) narrated by `voice.py` (see "Voice and sound").
 
 ## Make a new "Spot the mistake" reel (only when the owner asks; see Reel mix)
 1. `sh setup.sh` (once per workspace).
 2. Add an entry to `SPOTS` in `pilot.py`: a tag, an exam-style question, three lines of working with exactly one wrong line (`wrong` is its index), a hint, the corrected line (`fix`), the final answer (`final`) and `say_flag` (what the voice says when the mistake is flagged; keep it under 3.5 seconds). About half of all reels also get `intro=Q3(...)` and `intro_say=` (a pain question such as "Are you constantly losing marks to silly mistakes?").
 3. Check the arithmetic by running it in Python. The wrong line must lead to the wrong third line, and the fix must lead to the final answer. The handwriting font has no √, π, σ or superscript minus, so avoid them.
-4. `python3 pilot_audio.py wav puck <key>` (voice track and caption timings; it must print "all lines fit").
+4. `python3 pilot_audio.py wav puck <key>` (voice track and caption timings; it must print "all lines fit"). The voice name is
+   ignored now: every script speaks through `voice.py`.
 5. `python3 pilot.py render <key> silent/<key>.mp4`, then `python3 pilot_audio.py mux out <key>`.
 6. Look at a few frames (`python3 pilot.py stills <key> 1 5 8 11 15`) before using it.
 7. Make its cover: `python3 covers.py <key> ../queue/covers/<same file name as the reel>.jpg`. Every reel is published with its cover (`cover_url`).
@@ -14,6 +16,9 @@ Makes the tip-list reels, the "Spot the mistake" reels and the swipe posts for @
 Rules: StudyCrest name on screen from the first frame; the offer is "Try it free for 30 days. $0 for your first 30 days. Cancel before day 30 and you're never charged. Promo code in bio."; never invent statistics, testimonials or user numbers; subjects rotate through maths, physics, chemistry, nursing, engineering, law and business.
 
 ## Reel mix (owner's instruction, 12 Nov 2026)
+Superseded for new reels on 29 Nov 2026: every new reel is a Problem → Fix reel (see "Problem → Fix reels"), and no
+new tip-list reels are made. The rules below only describe the older reels still in the queue.
+
 Fewer "Spot the mistake" reels, more tip lists in the style of the "5 ways to improve your study" post.
 - `../queue/reel_kinds.json` gives the kind of every reel: `spot`, `feature` or `tips`.
 - A `spot` reel may be published only if no `spot` reel was published on @studycrestapp today or on the previous
@@ -33,7 +38,7 @@ Fewer "Spot the mistake" reels, more tip lists in the style of the "5 ways to im
    research claims, testimonials or user numbers.
 4. Exactly one tip is StudyCrest, with `tag=SC_TAG`, and it may only claim what the app does: checks every line of
    working as you write (tick, flag, hint), Test Predictor, Practice Questions. Vary which feature and which position.
-5. `python3 tips.py make <key>` (voice "puck" by default). It must print "all lines fit"; it stops if a voice line is
+5. `python3 tips.py make <key>` (narrated through `voice.py`). It must print "all lines fit"; it stops if a voice line is
    too long for the three caption rows or a tip does not fit its card, so shorten and run again.
 6. `python3 tips.py stills <key>` and look at the sheet (`tips-<key>.jpg`): every card, the captions and the cover.
 7. Copy `out/tips-<key>.mp4` to `../queue/reels/studycrest-<next number>-tips-<key>.mp4` and `out/tips-<key>.jpg` to
@@ -74,20 +79,22 @@ Separate queue, separate log, separate look (editorial: photo cover, serif headl
 
 ## TikTok (@studycrest)
 
-Owner's instructions, 14 Nov 2026. Four videos a day (three simulations, one StudyCrest ad), one every 6 hours, scheduled through Buffer (organization
-6af52943363c789ae7ff8d6b, channel 6af80ae262b70b94b029534d). Log: `../posted_tiktok.json`.
+Owner's instructions, 14 Nov 2026, changed 29 Nov 2026: present everything as solving a problem. Four videos a day, one every
+6 hours, scheduled through Buffer (organization 6af52943363c789ae7ff8d6b, channel 6af80ae262b70b94b029534d).
+Log: `../posted_tiktok.json`.
 
 | Sydney slot | What goes out |
 |---|---|
-| 12:00am, 6:00am and 6:00pm | A **simulation video** (below). These exist to win views, likes and follows. |
-| 12:00pm | One **ad** for the StudyCrest app: a `spot` or `feature` reel from `../queue/reels`. |
+| 6:00am and 12:00pm | A **Problem → Fix ad** for StudyCrest (`fix` reels in `../queue/reels`; section "Problem → Fix reels"). |
+| 12:00am and 6:00pm | A **simulation video** (below), told as a problem being solved. These exist to win views, likes and follows. |
 
-- No tip-list ("5 ways to...") reels on TikTok. They stay on Instagram only.
+- No tip-list ("5 ways to...") videos on TikTok at all, and never as a fallback for an ad slot.
 - Never schedule a file already in `posted_tiktok.json`. A simulation slot with no finished simulation stays empty.
-- When the unposted `spot`/`feature` reels run out, make new spot-the-mistake or feature reels for TikTok (sections
-  above). The owner also wants other ad styles tried over time: low-poly story, whiteboard explainer, paper cut-out,
-  comic panels, clay look, horror style, talking object. Never use anyone else's characters or brands and never
-  imitate a named creator.
+- When the unposted `fix` reels run out, make a new Problem → Fix reel with a problem and a subject different from the
+  last two fix ads on TikTok. Never use anyone else's characters or brands and never imitate a named creator.
+- Two runs a night share the work: claim before building (`"status": "making"` + `claimed_at` on the idea in
+  `../queue/sims/ideas.json`, or an entry in the `making` list of `posted_tiktok.json`), push the claim at once, and
+  never build something claimed less than 8 hours ago.
 - The free Buffer plan allows 10 scheduled posts per channel, so keep at most 8 queued (the next two days).
 - TikTok captions for simulations: the hook question, one line of what the viewer learns, "Follow for a new
   simulation every day", then 5 to 7 hashtags (#whatif #simulation #science #physics #studytok plus topic tags).
@@ -119,7 +126,7 @@ frame by frame by headless Chrome.
 
 Files: `sim/common.js` (the kit: people, palms, towers and whole city rows, clouds, sky, globe, arrows, the overlay
 with the brand badge, HUD, captions, title and end card, and `makePost` for bloom and colour grade), `sim/render.py`
-(stills and full render), `sim/vo.py` (Kokoro voice, "puck"), `sim/audio_<name>.py` (narration + sound design),
+(stills and full render), `sim/vo.py` (the narrator, through `../voice.py`), `sim/audio_<name>.py` (narration + sound design),
 `sim/vendor` (three.js).
 
 Make a new one:
@@ -129,10 +136,13 @@ Make a new one:
    by running the arithmetic; check every historical fact (times, names, figures) with a web search of primary or
    official sources, and keep the sources in `sims.json`. If a popular version of the story is wrong, say what
    really happens: that is the hook. Never state a figure you could not verify; say "around" when sources differ.
-3. Script: 110 to 140 spoken words. Title question in the first second. Second person ("You're at the beach").
-   Short sentences. One surprising turn in the middle. End on one line that sums up the idea, then "Follow for more."
-   Tragedies are told plainly and respectfully: no jokes, no gore, no blame beyond the documented facts.
-4. Time the lines (`vo.speak`), lay out the timeline, then copy the closest example page and build the scenes from
+3. Script: told as a problem being solved (owner, 29 Nov 2026). The narration poses the problem to the viewer in the
+   first second ("If gravity switched off for five seconds, how high would you float?"), works it out on screen step by
+   step with the real numbers shown as they are spoken, gives the surprising answer, then one line that sums it up and
+   "Follow for more." 100 to 140 spoken words in short lines of 4 to 10 words, second person, numbers as words
+   (see "Voice and sound"). Tragedies are told plainly and respectfully: no jokes, no gore, no blame beyond the
+   documented facts.
+4. Time the lines (`voice.speak_lines`, as in `sim/audio_hammer.py`), lay out the timeline, then copy the closest example page and build the scenes from
    the kit. Rules for every frame: the StudyCrest badge with the offer stays in the top-left corner from the first
    frame to the end card; a HUD with a running clock or countdown; serif italic captions matching the narration;
    keep text out of the top 150 px, the bottom 380 px and the right 150 px (TikTok's own buttons). Fill the world:
@@ -146,6 +156,67 @@ Make a new one:
    Check with ffprobe (1080x1920, audio present, right length) and a frame sheet of the finished file.
 7. Save as `../queue/sims/sim-<NN>-<name>.mp4`, add `{file, title, caption, sources}` to `../queue/sims/sims.json`,
    commit and push. `sim/work/` is scratch and is not committed.
+
+## Voice and sound (`voice.py`, `soundlib.py`)
+
+Owner's instruction, 29 Nov 2026: the voice must be engaging, not dull. One narrator for every reel, ad and simulation.
+
+- Write narration as short spoken lines of 4 to 10 words: questions and exclamations are fine, contractions, second
+  person, numbers as words, symbols written the way they are said ("cos of x").
+- `voice.speak_lines([(text, role), ...], out=..., at=[...])` returns a polished 48 kHz wav and each line's start and
+  end time. Roles: `hook`, `explain`, `reveal` (one per video), `offer`. Each line is read on its own with Kokoro
+  (blend am_puck 0.7 + am_fenrir 0.3; speed 1.18 to 1.22 for hook and offer, 1.12 to 1.16 for explain, 1.05 to 1.08 for
+  the reveal), trimmed, spaced 0.12 to 0.35 s apart with the longest pause before the reveal, then the whole track goes
+  through the ffmpeg polish chain in `voice.POLISH`.
+- Upgraded voice: when `curl -sI --max-time 10 https://huggingface.co` succeeds, lines are read with Chatterbox
+  (Resemble AI, MIT) prompted by `voice/ref.wav`. That clip is synthetic (the Kokoro blend), made once and reused so the
+  voice never changes. Never clone a real person's voice. When huggingface.co cannot be reached, Kokoro is used.
+- Every line is transcribed with sherpa-onnx Whisper base.en and compared with its text. `speak_lines` stops with
+  "VOICE CHECK FAILED" for a Kokoro line that is not heard correctly: rewrite that line more simply and run again.
+  Known trap: "StudyCrest" in the middle of a sentence before a verb is slurred; put the name at the end of the line
+  or at the start of one ("Now every line gets checked by StudyCrest.").
+- `soundlib.py` holds the original sound: `music_bed` (a quiet bed), `whoosh` (each cut), `hit` (the mistake is
+  flagged), `chime` (the fix), `pencil`, `tickfx`. Everything is synthesised here; never use copyrighted music.
+  Bed and effects are ducked under the voice. Captions run word by word in time with the voice.
+
+## Problem → Fix reels (`fix.py`)
+
+Owner's instruction, 29 Nov 2026: every reel and every TikTok ad presents StudyCrest solving a real student problem.
+The old tip-list reels and the old voice were dull and did not bring sign-ups.
+
+Structure: 20 to 35 seconds, 1080x1920, 30 fps. Text stays out of the top 150 px, the bottom 380 px and the right
+150 px (TikTok's own buttons).
+1. 0-2 s, HOOK: the StudyCrest name and logo on screen from the very first frame, and the student's problem in one
+   punchy line, said and shown. Never open with a greeting, the app name alone or a list title.
+2. 2-7 s, THE PROBLEM made concrete: a real exam-style question and handwritten working with the slip in it, or the
+   real situation (test on Friday and no practice paper; no idea what mark you need on the final).
+3. 7-20 s, STUDYCREST SOLVES IT on screen: the line-by-line check flags the exact step, gives the hint and the fixed
+   line; or "Still don't get it?" walks through a similar question; or Test Predictor writes and marks a practice test;
+   or Practice Questions makes new questions from past papers; or the grade calculator shows the mark needed. The
+   narration says in plain words what the app is doing while it happens.
+4. 20-27 s, THE RESULT in one line.
+5. Last seconds, OFFER: "Try StudyCrest free for 30 days. $0 for your first 30 days. Cancel before day 30 and you're
+   never charged. Promo code in bio."
+
+Make one (the line-by-line check kind):
+1. Add an entry to `FIX` in `fix.py`: `tag`, `problem`, `subject`, the question `q`, three `lines` of working with one
+   wrong line (`wrong`), `hint`, `fix`, `final`, the `hook` (three short lines), `cover` (the problem as the headline),
+   the four `heads`, and the `script`: lines of `(spoken text, role, cue[, caption text])`. The cues `hook, q, w0, w2,
+   doubt, scan, tick, flag, hint, fix, final, result` start each visual when its line is spoken; `+ OFFER` ends it.
+2. Check every number by running the arithmetic. The handwriting font has no √, π, σ or superscript minus.
+3. `python3 fix.py audio <key>` must print "all lines clear" and "all lines fit" (20 to 35 s, two caption rows).
+4. `python3 fix.py stills <key>` and LOOK at `fix-<key>.jpg` (the pink guides mark TikTok's covered areas).
+5. `python3 fix.py render <key>` and read the transcript of the finished audio that it prints.
+6. Copy `out/fix-<key>.mp4` to `../queue/reels/studycrest-<next number>-fix-<key>.mp4`, make the cover with
+   `python3 fix.py cover <key> ../queue/covers/<same name>.jpg`, add `python3 fix.py caption <key>` to
+   `../queue/captions.json` and the reel to `../queue/reel_kinds.json` as `fix`, commit and push.
+
+Rotate the problem (never the same one two ads running): silly slips losing marks; not knowing why an answer is wrong;
+running out of practice questions; not knowing what will be on the test; not knowing the mark you need; leaving study
+to the night before. Rotate subjects: maths, physics, chemistry, engineering, nursing dosage, law, accounting, finance,
+economics. Only claim what StudyCrest really does. No statistics, testimonials, user numbers, "most students" claims
+or guarantees. Other kinds (Test Predictor, Practice Questions, grade calculator) use the real screens in `app/`;
+add a frame function for them to `fix.py` when the first one is made.
 
 ## StudyCrest Business reels (owner's instruction, 15 Nov 2026: 2 reels + 1 swipe post a day)
 

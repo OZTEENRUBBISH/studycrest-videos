@@ -1,0 +1,269 @@
+"""StudyCrest PROBLEM -> FIX reels (owner's instruction, 29 Nov 2026): every reel shows StudyCrest solving a real student problem.
+
+  0-2 s    HOOK      logo and name on screen from the first frame + the problem in one line (said and shown)
+  2-7 s    PROBLEM   a real exam-style question, handwritten working with the slip in it
+  7-20 s   FIX       StudyCrest checks line by line: ticks, the flag on the exact step, the hint, the fixed line
+  20-27 s  RESULT    the right answer in one line
+  last     OFFER     "Try StudyCrest free for 30 days. $0 for your first 30 days. Cancel before day 30 and you're never charged. Promo code in bio."
+
+The narration drives the timeline: each script line is (spoken text, role, cue[, caption text]); the cue starts the matching
+visual at the moment the line is spoken. Built on the pilot.py working engine (same paper, handwriting, ticks and flags).
+
+  fix.py audio <key>      narration (voice.py), music bed + effects (soundlib.py), caption timings; must print "all lines fit"
+  fix.py stills <key>     contact sheet fix-<key>.jpg: LOOK at it before rendering
+  fix.py render <key>     silent/fix-<key>.mp4, then muxes out/fix-<key>.mp4 and prints a transcript of the finished audio
+  fix.py caption <key>    the post caption
+Text stays out of the top 150 px, the bottom 380 px and the right 150 px (TikTok's buttons): everything is centred on x = 490.
+"""
+import os, sys, json, wave, subprocess
+import numpy as np
+from PIL import Image, ImageDraw
+from brand import *
+import pilot as P
+from pilot import PAPER, INK, MUTE, BLU, FLAG, OK, PEACH, HINT, HANDINK, Q3
+
+BASE = os.path.dirname(os.path.abspath(__file__)); W, H, FPS = 1080, 1920, 30
+CX, X0, X1 = 490, 50, 930                    # centre line and card edges (right 150 px kept clear)
+CARD_Y0, CARD_Y1 = 452, 1318
+OFFER = [("Try StudyCrest free for thirty days.", "offer", "o1", "Try StudyCrest free for 30 days."),
+         ("Zero dollars for your first thirty days.", "offer", "o2", "$0 for your first 30 days."),
+         ("Cancel before day thirty and you're never charged.", "offer", "o3", "Cancel before day 30 and you're never charged."),
+         ("Promo code in bio.", "offer", "o4")]
+
+FIX = {
+ # problem: silly slips losing marks. subject: finance. 5000 x 0.06 x 18 = 5400 (wrong: months used as years); 5000 x 0.06 x 1.5 = 450.
+ "finance-interest": dict(tag="FINANCE · SIMPLE INTEREST", problem="silly slips losing marks", subject="finance",
+    q="$5,000 is invested at 6% p.a. simple interest for 18 months. Find the interest earned.",
+    lines=["I = P × r × t", "= 5000 × 0.06 × 18", "= $5400"], wrong=1,
+    hint="Hint: is the time in years?", fix="= 5000 × 0.06 × 1.5", final="= $450",
+    hook=Q3("Lost marks", "on a question", "you understood?"), cover=("Lost marks on", "a question you", "understood?"),
+    heads=dict(problem=("You knew the method.", "So where did the marks go?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right answer:", "$450 interest.")),
+    script=[("Lost marks on a question you actually understood?", "hook", "hook"),
+            ("Five thousand dollars, six percent, eighteen months.", "explain", "q", "$5,000 at 6% for 18 months."),
+            ("You know the formula, so you write it out.", "explain", "w0"),
+            ("And you get five thousand four hundred dollars.", "explain", "w2", "And you get $5,400."),
+            ("More interest than you put in? Something's off.", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is the time in years?", "explain", "hint"),
+            ("Eighteen months is one point five years.", "explain", "fix", "18 months is 1.5 years."),
+            ("The real interest? Four hundred and fifty dollars!", "reveal", "final", "The real interest? $450!"),
+            ("Caught while you're still writing.", "explain", "result")] + OFFER,
+    hook_caption="Lost marks on a question you actually understood? 😩", hashtags="#finance #simpleinterest #businessstudies"),
+}
+
+# ---------------------------------------------------------------- timeline from the narration
+_tl = {}
+def timeline(key):
+    if key not in _tl:
+        p = f"{BASE}/timings/fix-{key}.json"
+        if not os.path.exists(p): sys.exit(f"run: python3 fix.py audio {key}")
+        _tl[key] = json.load(open(p))
+    return _tl[key]
+
+def shown(entry): return entry[3] if len(entry) > 3 else entry[0]
+
+def caprows(text, d=None):
+    d = d or ImageDraw.Draw(Image.new("RGB", (8, 8))); f = font("ExtraBold", 54); rows, row, roww = [], [], 0
+    for i, w in enumerate(text.split()):
+        ww = d.textlength(w, font=f)
+        if row and roww + 16 + ww > 840: rows.append((row, roww)); row, roww = [], 0
+        roww += (16 if row else 0) + ww; row.append((i, w, ww))
+    rows.append((row, roww)); return rows
+
+def build_audio(key):
+    import voice
+    from soundlib import SR, place, whoosh, hit, chime, tickfx, pencil, music_bed
+    from scipy import signal
+    S = FIX[key]; sc = S["script"]
+    long = [shown(e) for e in sc if len(caprows(shown(e))) > 2]
+    if long: sys.exit("too long for the two caption rows, shorten: %r" % long)
+    words = [len(e[0].split()) for e in sc if e[1] != "offer"]
+    if max(words) > 10 or min(words) < 4: print("note: narration lines should be 4 to 10 words:", [e[0] for e in sc if e[1] != "offer" and not 4 <= len(e[0].split()) <= 10])
+    os.makedirs(BASE + "/wav", exist_ok=True); os.makedirs(BASE + "/timings", exist_ok=True)
+    path, times = voice.speak_lines([(e[0], e[1]) for e in sc], out=f"{BASE}/wav/fix-{key}-voice.wav", lead=0.15)
+    tot = round(times[-1][1] + 1.0, 3); n = int(tot * SR); vo = np.zeros(n); v = voice.load(path)[:n]; vo[:len(v)] = v
+    T = {e[2]: times[i][0] for i, e in enumerate(sc)}; nw = S["wrong"]
+    bed = music_bed(tot, lift_at=T["fix"]); fx = np.zeros((n, 2))
+    for c in ("q", "scan", "o1"): place(fx, whoosh(), T[c] - 0.22)                     # a whoosh on each cut
+    for c, off in (("w0", 0.0), ("w0", 1.0), ("w2", 0.0)): place(fx, pencil(0.85), T[c] + off + 0.05, pan=-0.15)
+    place(fx, tickfx(1568), T["tick"] + 0.55)                                           # line 1 gets its tick
+    place(fx, hit(), T["flag"] + 0.42)                                                  # soft hit when the mistake is flagged
+    place(fx, tickfx(1175, 0.045), T["hint"] + 0.1)
+    place(fx, pencil(0.8), T["fix"] + 0.1, pan=-0.15); place(fx, chime(), T["fix"] + 0.95)          # bright chime on the fix
+    place(fx, pencil(0.7), T["final"] + 0.6, pan=-0.15); place(fx, chime(("A5", "C#6", "E6"), 0.085), T["final"] + 1.35)
+    place(fx, tickfx(2093, 0.05), T["o4"] + 0.05)
+    env = np.sqrt(signal.sosfilt(signal.butter(1, 6, "lowpass", fs=SR, output="sos"), vo ** 2).clip(0)); duck = 1 - 0.6 * np.clip(env / 0.05, 0, 1)
+    fade = np.ones(n); fade[-int(0.7 * SR):] = np.linspace(1, 0, int(0.7 * SR))
+    m = np.tanh(((bed + fx) * duck[:, None] * 0.9 + vo[:, None] * 0.9) * fade[:, None]); m = m / np.max(np.abs(m)) * 0.85
+    with wave.open(f"{BASE}/wav/fix-{key}.wav", "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((m * 32767).astype(np.int16).tobytes())
+    json.dump(dict(total=tot, engine="+".join(voice.engines_used()), lines=[[times[i][0], times[i][1], e[0], shown(e), e[2]] for i, e in enumerate(sc)]), open(f"{BASE}/timings/fix-{key}.json", "w"), indent=0)
+    _tl.pop(key, None); ok = 20 <= tot <= 35
+    print(f"fix-{key}", "all lines fit" if ok else f"LENGTH {tot}s is outside 20 to 35 s", f"| total {tot}s | voice {'+'.join(voice.engines_used())}", flush=True); return ok
+
+# ---------------------------------------------------------------- drawing
+def brand(im, d):
+    lg = logo(64); im.paste(lg, (64, 164), lg); d.text((144, 172), "StudyCrest", font=font("Bold", 44), fill=INK)
+
+def headline(d, y, a_text, b_text, t, b_col=BLU, size=74):
+    for i, (text, weight, col) in enumerate([(a_text, "Serif", INK), (b_text, "SerifItalic", b_col)]):
+        a = ease((t - 0.08 * i) / 0.4); f = fit(d, text, weight, size, X1 - 72, 44)
+        d.text((64, y + i * int(size * 1.14) + (1 - a) * 22), text, font=f, fill=mix(PAPER, col, a))
+
+def hook_frame(S, t):
+    """The problem, big, with the name and logo: all of it on screen from the very first frame."""
+    im = Image.new("RGB", (W, H), PAPER); d = ImageDraw.Draw(im); brand(im, d); size = 122
+    size = min(fit(d, tx, wt, 122, X1 - 80, 60).size for tx, wt, _ in S["hook"])
+    for i, (text, weight, col) in enumerate(S["hook"]):
+        a = 1.0 if i < 2 else ease((t + 0.25) / 0.4); d.text((64, 430 + i * int(size * 1.16) + (1 - a) * 20), text, font=font(weight, size), fill=mix(PAPER, col, a))
+    for k, (txt, x, y, st) in enumerate([("−2", 560, 850, 0.35), ("−1", 250, 975, 0.8), ("−3", 600, 1095, 1.25)]):      # red-pen marks landing
+        if t < st: continue
+        a = ease((t - st) / 0.25); P.hand(im, txt, (x, y), 150, FLAG, a)
+        d.arc((x - 40, y - 10, x + 190, y + 190), 20, 20 + int(340 * a), fill=FLAG, width=7)
+    return im
+
+_base = {}
+def card_base(S):
+    if S["tag"] in _base: return _base[S["tag"]]
+    im = Image.new("RGB", (W, H), PAPER); cw, ch = X1 - X0, CARD_Y1 - CARD_Y0
+    sh, pad = P.shadowed((cw, ch), 40); im.paste(sh, (X0 - pad, CARD_Y0 - pad), sh)
+    card = Image.new("RGB", (cw, ch), (255, 255, 255)); cd = ImageDraw.Draw(card)
+    for gx in range(0, cw, 48): cd.line((gx, 0, gx, ch), fill=(238, 240, 250), width=2)
+    for gy in range(0, ch, 48): cd.line((0, gy, cw, gy), fill=(238, 240, 250), width=2)
+    cd.rectangle((0, 0, cw, 232), fill=(255, 255, 255)); cd.line((0, 232, cw, 232), fill=(228, 230, 240), width=2)
+    tf = font("Bold", 25); tw = cd.textlength(S["tag"], font=tf) + 36
+    cd.rounded_rectangle((40, 30, 40 + tw, 74), 10, fill=(234, 239, 255)); cd.text((58, 37), S["tag"], font=tf, fill=BLU)
+    qf = font("Serif", 37); y = 90; ql = wrap(cd, S["q"], qf, cw - 84)
+    assert len(ql) <= 3, "question too long for the card: shorten it"
+    for l in ql: cd.text((40, y), l, font=qf, fill=INK); y += 46
+    c = rounded(card, 40); im.paste(c, (X0, CARD_Y0), c); d = ImageDraw.Draw(im); brand(im, d)
+    _base[S["tag"]] = im; return im
+
+LY = [CARD_Y0 + 252 + i * 104 for i in range(3)]; HINT_Y = CARD_Y0 + 572; FIX_Y = CARD_Y0 + 668; FINAL_Y = CARD_Y0 + 762
+def card_frame(S, T, t):
+    im = card_base(S).copy(); d = ImageDraw.Draw(im); nw = S["wrong"]; hd = S["heads"]
+    if t < T["scan"]: headline(d, 252, *hd["problem"], t - T["q"])
+    elif t < T["flag"] + 0.35: headline(d, 252, *hd["check"], t - T["scan"])
+    elif t < T["final"] + 0.5: headline(d, 252, *hd["flag"], t - T["flag"] - 0.35, b_col=FLAG)
+    else: headline(d, 252, *hd["result"], t - T["final"] - 0.5, b_col=OK)
+    tw = [T["w0"] + 0.1, T["w0"] + 1.1, T["w2"] + 0.1]; tflag = T["flag"] + 0.4; tfix = T["fix"] + 0.15; tfinal = T["final"] + 0.6
+    # the check sweeping down the working
+    if T["scan"] + 0.3 <= t < tflag + 0.2:
+        k = 0 if t < T["tick"] + 0.5 else min(nw, 1 + int((t - T["tick"] - 0.5) / 0.5)) if nw > 1 else nw
+        k = min(k, nw) if t >= T["tick"] + 0.5 else 0
+        if t >= tflag - 0.25: k = nw
+        d.rounded_rectangle((X0 + 22, LY[k] - 4, X1 - 22, LY[k] + 94), 18, fill=(240, 244, 255), outline=(206, 218, 255), width=3)
+    if t >= tflag + 0.2 and t < tfix + 9:
+        a = ease((t - tflag - 0.2) / 0.3); d.rounded_rectangle((X0 + 22, LY[nw] - 4, X1 - 22, LY[nw] + 94), 18, fill=mix((255, 255, 255), (255, 241, 236), a))
+    for i, text in enumerate(S["lines"]):
+        if t < tw[i]: continue
+        col = HANDINK
+        if i == nw and t >= tflag: col = mix(HANDINK, FLAG, (t - tflag) / 0.3)
+        if i > nw and t >= tfix: col = mix(HANDINK, (178, 182, 198), (t - tfix) / 0.4)
+        w = P.hand(im, text, (X0 + 48, LY[i]), 74, col, (t - tw[i]) / 0.8, maxw=660)
+        if i >= nw and t >= tfix:
+            pp = ease((t - tfix) / 0.35); d.line((X0 + 40, LY[i] + 56, X0 + 40 + (w + 16) * pp, LY[i] + 50), fill=FLAG if i == nw else (178, 182, 198), width=6)
+    if T["doubt"] <= t < T["scan"] + 0.3:      # the student's own doubt: a red question mark beside the answer
+        a = ease((t - T["doubt"] - 0.15) / 0.3); x = X1 - 150; y = LY[2] - 8
+        if a > 0: P.hand(im, "?", (x, y), 120, FLAG, a)
+    for i in range(nw + 1):                    # ticks, then the flag, as in the app
+        ti = (T["tick"] + 0.55 + 0.45 * i) if i < nw else tflag
+        if t < ti: continue
+        a = ease((t - ti) / 0.25); cx, cy = X1 - 84, LY[i] + 46
+        if i == nw: P.flag(d, cx, cy, a)
+        else: P.tick(d, cx, cy, a)
+    if t >= T["hint"]:
+        a = ease((t - T["hint"]) / 0.35); hf = fit(d, S["hint"], "SemiBold", 35, X1 - X0 - 176)
+        d.rounded_rectangle((X0 + 40, HINT_Y, X1 - 40, HINT_Y + 78), 22, fill=mix((255, 255, 255), PEACH, a))
+        d.ellipse((X0 + 62, HINT_Y + 22, X0 + 96, HINT_Y + 56), outline=mix(PEACH, HINT, a), width=5)
+        d.text((X0 + 114, HINT_Y + 39 - hf.size * 0.62), S["hint"], font=hf, fill=mix(PEACH, HINT, a))
+    if t >= tfix:
+        P.hand(im, S["fix"], (X0 + 48, FIX_Y), 72, OK, (t - tfix) / 0.8, maxw=660)
+        if t >= tfix + 0.8: P.tick(d, X1 - 84, FIX_Y + 46, ease((t - tfix - 0.8) / 0.25), OK)
+    if t >= tfinal:
+        P.hand(im, S["final"], (X0 + 48, FINAL_Y), 76, OK, (t - tfinal) / 0.7, maxw=660)
+        if t >= tfinal + 0.75: P.tick(d, X1 - 84, FINAL_Y + 48, ease((t - tfinal - 0.75) / 0.25), OK)
+    return im
+
+def cen(d, y, text, f, fill): d.text((CX - d.textlength(text, font=f) / 2, y), text, font=f, fill=fill)
+def offer_frame(T, t):
+    im = Image.new("RGB", (W, H), PAPER); d = ImageDraw.Draw(im); lg = logo(132); im.paste(lg, (CX - 66, 270), lg); cen(d, 424, "StudyCrest", font("Bold", 58), INK)
+    for i, (txt, wt, col) in enumerate([("Try StudyCrest free", "Serif", INK), ("for 30 days.", "SerifItalic", BLU)]):
+        a = ease((t - T["o1"] - 0.1 * i) / 0.4); cen(d, 570 + i * 112 + (1 - a) * 22, txt, fit(d, txt, wt, 96, 840), mix(PAPER, col, a))
+    b = ease((t - T["o2"]) / 0.4); cen(d, 850, "$0 for your first 30 days.", font("SemiBold", 52), mix(PAPER, INK, b))
+    c = ease((t - T["o3"]) / 0.4); cen(d, 946, "Cancel before day 30", font("Medium", 42), mix(PAPER, MUTE, c)); cen(d, 1002, "and you're never charged.", font("Medium", 42), mix(PAPER, MUTE, c))
+    e = ease((t - T["o4"]) / 0.35); pf = font("SemiBold", 48); bw = d.textlength("Promo code in bio", font=pf) + 120
+    d.rounded_rectangle((CX - bw / 2, 1110, CX + bw / 2, 1216), 53, fill=mix(PAPER, BLU, e)); cen(d, 1133, "Promo code in bio", pf, mix(PAPER, (255, 255, 255), e))
+    cen(d, 1262, "iPad  ·  iPhone  ·  Mac  ·  Web", font("Medium", 36), mix(PAPER, MUTE, e)); return im
+
+def captions(im, tl, t):
+    """Word by word, in time with the voice: the word being spoken sits in a blue pill."""
+    L = tl["lines"]
+    for k, (st, en, _, text, _) in enumerate(L):
+        nxt = L[k + 1][0] if k + 1 < len(L) else tl["total"]
+        if st - 0.04 <= t < min(en + 0.3, nxt - 0.04): break
+    else: return
+    d = ImageDraw.Draw(im); f = font("ExtraBold", 54); words = text.split(); wts = [len(w) + 2 for w in words]; tot = float(sum(wts)); acc = 0; cur = len(words) - 1
+    for i, wgt in enumerate(wts):
+        if (t - st) < (en - st) * (acc + wgt) / tot: cur = i; break
+        acc += wgt
+    rows = caprows(text, d); y = 1356 if len(rows) > 1 else 1398
+    for row, roww in rows[:2]:
+        x = CX - roww / 2
+        for i, w, ww in row:
+            if i == cur: d.rounded_rectangle((x - 13, y - 5, x + ww + 13, y + 71), 17, fill=BLU)
+            d.text((x, y), w, font=f, fill=(255, 255, 255) if i == cur else (INK if i < cur else (150, 152, 162))); x += ww + 16
+        y += 84
+
+def frame(key, t):
+    S = FIX[key]; tl = timeline(key); T = {l[4]: l[0] for l in tl["lines"]}
+    if t < T["q"] - 0.12: im = hook_frame(S, t)
+    elif t >= T["o1"] - 0.12: im = offer_frame(T, t)
+    else: im = card_frame(S, T, t)
+    captions(im, tl, t); d = ImageDraw.Draw(im); d.rectangle((0, 0, W, 9), fill=(228, 226, 220)); d.rectangle((0, 0, W * min(1.0, t / tl["total"]), 9), fill=BLU); return im
+
+def cover(key):
+    """Designed cover: the problem as the headline, inside the centre square so the profile grid keeps it."""
+    S = FIX[key]; im = Image.new("RGB", (W, H), PAPER); d = ImageDraw.Draw(im)
+    lg = logo(84); f = font("Bold", 58); w = d.textlength("StudyCrest", font=f); x = int((W - w - 84 - 22) / 2); im.paste(lg, (x, 470), lg); d.text((x + 106, 478), "StudyCrest", font=f, fill=INK)
+    lines = S["cover"]; size = min(fit(d, tx, "Serif", 132, W - 150, 70).size for tx in lines); y = 630
+    for i, tx in enumerate(lines): centered(d, W, y, tx, font("SerifItalic" if i == len(lines) - 1 else "Serif", size), BLU if i == len(lines) - 1 else INK); y += int(size * 1.14)
+    y += 40; sh, pad = P.shadowed((900, 190), 40); im.paste(sh, (90 - pad, y - pad), sh); d.rounded_rectangle((90, y, 990, y + 190), 40, fill=(255, 255, 255))
+    P.hand(im, S["lines"][S["wrong"]], (140, y + 42), 92, HANDINK, 1.0, maxw=660); P.flag(d, 900, y + 95, 1.0)
+    tf = font("Bold", 34); tag = "FIXED WITH STUDYCREST · " + S["tag"].split(" · ")[0]; tw = d.textlength(tag, font=tf) + 60; cy = y + 240
+    d.rounded_rectangle(((W - tw) / 2, cy, (W + tw) / 2, cy + 70), 16, fill=(226, 233, 255)); centered(d, W, cy + 14, tag, tf, BLU); return im
+
+def caption(key):
+    S = FIX[key]
+    return (f"{S['hook_caption']}\n\nStudyCrest checks every line of your working while you write: a tick when it's right, a flag on the exact step that's wrong, and a hint to fix it.\n\n"
+            "Try StudyCrest free for 30 days with the promo code in our bio. You pay $0 for the first 30 days, and if you cancel before day 30 you're never charged.\n\n"
+            f"#studytok #studytips #studentlife #examseason {S['hashtags']}")
+
+if __name__ == "__main__":
+    mode, key = sys.argv[1], sys.argv[2]
+    if mode == "audio": sys.exit(0 if build_audio(key) else 1)
+    elif mode == "caption": print(caption(key))
+    elif mode == "cover": cover(key).save(sys.argv[3], quality=92); print("cover", sys.argv[3])
+    elif mode == "stills":
+        tl = timeline(key); ts = [float(x) for x in sys.argv[3:]] or [0.0, 1.5] + [round(l[0] + 0.75 * (l[1] - l[0]), 2) for l in tl["lines"][1:]] + [tl["total"] - 0.3]
+        cols = 6; rows = (len(ts) + 1 + cols - 1) // cols; sheet = Image.new("RGB", (cols * 324, rows * 576), (40, 40, 40))
+        ims = [frame(key, t) for t in ts] + [cover(key)]
+        for i, im in enumerate(ims):
+            th = im.resize((324, 576), Image.LANCZOS); dd = ImageDraw.Draw(th)      # guides: the areas TikTok covers
+            if i < len(ts): dd.line((0, 45, 324, 45), fill=(255, 0, 255)); dd.line((0, 462, 324, 462), fill=(255, 0, 255)); dd.line((279, 0, 279, 576), fill=(255, 0, 255))
+            sheet.paste(th, ((i % cols) * 324, (i // cols) * 576))
+        sheet.save(f"{BASE}/fix-{key}.jpg", quality=88); print("stills", ts)
+    elif mode == "render":
+        tl = timeline(key); os.makedirs(BASE + "/silent", exist_ok=True); os.makedirs(BASE + "/out", exist_ok=True); sil = f"{BASE}/silent/fix-{key}.mp4"; out = f"{BASE}/out/fix-{key}.mp4"
+        p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                              "-c:v", "libx264", "-profile:v", "high", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", sil], stdin=subprocess.PIPE)
+        for i in range(int(tl["total"] * FPS)): p.stdin.write(frame(key, i / FPS).tobytes())
+        p.stdin.close(); assert p.wait() == 0
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", sil, "-i", f"{BASE}/wav/fix-{key}.wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
+                        "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out], check=True)
+        import voice
+        r = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", out, "-ac", "1", "-ar", "48000", "-f", "f64le", "-"], capture_output=True, check=True); a = np.frombuffer(r.stdout, dtype="<f8")
+        heard = " ".join(voice.transcribe(a[int(s * 48000) - 4800: int(e * 48000) + 7200]) for s, e, *_ in tl["lines"])
+        print("rendered", out, "\ntranscript of the finished audio:", heard)

@@ -294,6 +294,7 @@ def build_audio(key, voice="puck"):
         nxt = lines[k + 1][0] if k + 1 < len(lines) else tot
         if ts + len(v) / SR - 0.05 > nxt: bad.append((round(ts, 2), (says + OFFER_SAY)[ci][:40]))
     from scipy import signal
+    vo = A.finish(vo)      # voice.py polish over the whole narration
     env = np.sqrt(signal.sosfilt(signal.butter(1, 6, "lowpass", fs=SR, output="sos"), vo ** 2).clip(0)); duck = 1 - 0.5 * np.clip(env / 0.1, 0, 1)
     fade = np.ones(n); fade[-int(0.8 * SR):] = np.linspace(1, 0, int(0.8 * SR))
     m = np.tanh((bed * duck[:, None] + fxb + vo[:, None]) * fade[:, None]); m = m / np.max(np.abs(m)) * 0.8

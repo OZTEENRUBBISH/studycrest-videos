@@ -1,4 +1,4 @@
-"""Restrained soundtrack for the 'Spot the mistake' ads: pencil, a quiet clock, a soft flag, a warm resolve, optional clean voice.
+"""Restrained soundtrack for the 'Spot the mistake' ads: pencil, a quiet clock, a soft flag, a warm resolve, and the narrator from voice.py.
 Usage: pilot_audio.py <key> <speaker_id>"""
 import os
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -32,20 +32,18 @@ def pad(notes, dur, attack, level):
     t = np.arange(int(dur * SR)) / SR; env = np.minimum(1, t / attack) * np.minimum(1, (dur - t) / 1.2).clip(0)
     return sum(np.sin(2 * np.pi * N(nm) * t + k * 1.3) + 0.25 * np.sin(2 * np.pi * N(nm) * 2 * t + k) for k, nm in enumerate(notes)) * env * level * (1 + 0.08 * np.sin(2 * np.pi * 0.3 * t))
 
-_k = None
-VOICES = {"blend": [("am_puck", 0.6), ("am_fenrir", 0.4)], "puck": [("am_puck", 1.0)], "fenrir": [("am_fenrir", 1.0)]}
-def speak(text, vname):
-    """Kokoro voice (Apache-2.0). 'blend' mixes two voices into one that exists nowhere else."""
-    global _k
-    from kokoro_onnx import Kokoro
-    if _k is None: _k = Kokoro(BASE + "/kokoro/kokoro-v1.0.onnx", BASE + "/kokoro/voices-v1.0.bin")
-    style = sum(_k.get_voice_style(n) * w for n, w in VOICES[vname])
-    a, sr = _k.create(text.replace("StudyCrest", "Study Crest"), voice=style, speed=1.14, lang="en-us"); a = a.astype(np.float64)
-    a = signal.resample_poly(a, SR, sr); idx = np.where(np.abs(a) > 0.01)[0]; a = a[max(0, idx[0] - 200): idx[-1] + 2400]
-    a = signal.sosfilt(signal.butter(2, 90, "highpass", fs=SR, output="sos"), a)
-    a = a + 0.35 * signal.sosfilt(signal.butter(1, 3500, "highpass", fs=SR, output="sos"), a)      # presence lift
-    a = a / np.max(np.abs(a)); a = np.sign(a) * np.abs(a) ** 0.8                                    # gentle compression for punch
-    return a / np.max(np.abs(a))
+import voice as V
+VOICES = ("blend", "puck", "fenrir")      # kept for old command lines: every name now means the one StudyCrest narrator in voice.py
+def speak(text, vname=None, role=None):
+    """One narrated line from voice.py (Kokoro blend, or Chatterbox when it can be reached), checked by transcription."""
+    if role is None: role = "hook" if text.rstrip().endswith("?") else ("offer" if ("thirty days" in text or "pay nothing" in text or "Follow for" in text) else "explain")
+    a, eng, ok, heard = V.speak(text, role)
+    if not ok: print(f"VOICE CHECK FAILED ({eng}): wrote {text!r}, heard {heard!r}: rewrite it more simply", flush=True)
+    return a
+def finish(vo):
+    """voice.py's polish over the whole narration track, back at the level the mix expects."""
+    if not np.any(vo): return vo
+    p = V.polish(vo); return p / np.max(np.abs(p)) * min(1.0, np.max(np.abs(vo)) / 0.6) * 0.6
 
 def swish():
     n = int(0.3 * SR); t = np.arange(n) / SR; return bp(rng.normal(0, 1, n), 900, 5000) * np.sin(np.pi * t / 0.3) ** 2 * 0.07
@@ -84,6 +82,7 @@ def build(key, sid):
         v = speak(txt, sid); v = v[: n - int(ts * SR)]; vo[int(ts * SR): int(ts * SR) + len(v)] += v * 0.6
         tim.append([round(ts, 3), round(len(v) / SR - 0.05, 3), txt])
         nxt = lines[k + 1][0] if k + 1 < len(lines) else tot; rep.append((round(ts, 2), round(len(v) / SR, 2), "OVERLAP" if ts + len(v) / SR - 0.05 > nxt else "ok", txt[:38]))
+    vo = finish(vo)
     env = np.sqrt(signal.sosfilt(signal.butter(1, 6, "lowpass", fs=SR, output="sos"), vo ** 2).clip(0)); duck = 1 - 0.5 * np.clip(env / 0.1, 0, 1)
     fade = np.ones(n); fade[-int(0.8 * SR):] = np.linspace(1, 0, int(0.8 * SR))
     m = np.tanh((bed * duck[:, None] + fxb + vo[:, None]) * fade[:, None]); m = m / np.max(np.abs(m)) * 0.8

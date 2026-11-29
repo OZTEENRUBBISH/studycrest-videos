@@ -1,0 +1,202 @@
+"""The StudyCrest narrator: one voice for every reel, ad and simulation.
+
+    from voice import speak_lines, load, SR
+    path, times = speak_lines([("Lost marks on a question you knew?", "hook"), ("Here's the slip.", "explain"), ...])
+    # path  -> a polished 48 kHz mono wav of the whole narration
+    # times -> [(start, end), ...] one pair per line, in seconds
+
+Roles: hook, explain, reveal, offer. Each line is read on its own, trimmed, then laid out with short gaps
+(the longest pause comes just before the reveal), and the whole track is polished with ffmpeg.
+`at=[t0, t1, ...]` pins lines to a timeline: line k starts at at[k], or straight after line k-1 if that is later.
+
+Engines
+  kokoro      kokoro-onnx (Apache-2.0), a blend of am_puck 0.7 + am_fenrir 0.3. Always available after setup.sh.
+  chatterbox  Resemble AI Chatterbox (MIT), used only when huggingface.co can be reached from the workspace.
+              It is prompted with voice/ref.wav, a SYNTHETIC clip made once with the Kokoro blend, so every video
+              has the same voice. Never point it at a recording of a real person.
+Every line is transcribed with sherpa-onnx Whisper base.en and compared with its text. A Chatterbox line that comes
+back with a missing or wrong word is redone once, then read by Kokoro instead. A Kokoro line that fails is reported:
+rewrite it more simply (shorter, plainer words, numbers as words) and run again.
+
+    python3 voice.py "Line one?|hook" "Line two.|explain"     # quick test -> voice/test.wav
+"""
+import os, re, sys, json, wave, hashlib, subprocess, difflib
+import numpy as np
+from scipy import signal
+
+BASE = os.path.dirname(os.path.abspath(__file__)); VDIR = BASE + "/voice"; CACHE = VDIR + "/cache"; REF = VDIR + "/ref.wav"; SR = 48000
+BLEND = [("am_puck", 0.7), ("am_fenrir", 0.3)]
+SPEED = {"hook": (1.20, 1.18, 1.22), "offer": (1.20, 1.18, 1.22), "explain": (1.14, 1.12, 1.16), "reveal": (1.06, 1.05, 1.08)}   # first choice, then the rest of the allowed range
+GAP = {"hook": 0.20, "explain": 0.16, "reveal": 0.26, "offer": 0.14}      # pause AFTER a line of this role
+GAP_BEFORE_REVEAL = 0.35                                                    # the longest pause in any track
+POLISH = ("highpass=f=80,equalizer=f=220:t=q:w=1:g=1.5,equalizer=f=3200:t=q:w=1.2:g=3,"
+          "acompressor=threshold=-20dB:ratio=3:attack=5:release=80:makeup=3,loudnorm=I=-14:TP=-1.5:LRA=7")
+REF_LINE = "Okay, here's the thing! One tiny slip can cost you the whole question. So let's find it, fix it, and get those marks back!"
+ASR_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-base.en.tar.bz2"
+last_report = []      # [(line number, engine, ok, text, heard)] from the latest speak_lines call
+
+# ---------------------------------------------------------------- engines
+_k = None
+def _kokoro(text, speed):
+    global _k
+    from kokoro_onnx import Kokoro
+    if _k is None: _k = Kokoro(BASE + "/kokoro/kokoro-v1.0.onnx", BASE + "/kokoro/voices-v1.0.bin")
+    style = sum(_k.get_voice_style(n) * w for n, w in BLEND)
+    a, sr = _k.create(text, voice=style, speed=speed, lang="en-us")
+    return signal.resample_poly(a.astype(np.float64), SR, sr)
+
+_hf = None
+def chatterbox_available():
+    """True only when huggingface.co answers (the model is downloaded from there) and the package can be installed."""
+    global _hf
+    if _hf is None:
+        if os.environ.get("VOICE_ENGINE") == "kokoro": _hf = False; return _hf
+        r = subprocess.run(["curl", "-sI", "--max-time", "10", "-o", "/dev/null", "-w", "%{http_code}", "https://huggingface.co"], capture_output=True, text=True)
+        _hf = r.returncode == 0 and r.stdout.strip()[:1] in ("2", "3")
+        if _hf:
+            try: import chatterbox  # noqa
+            except ImportError:
+                _hf = subprocess.run([sys.executable, "-m", "pip", "install", "--break-system-packages", "-q", "chatterbox-tts"]).returncode == 0
+    return _hf
+
+def ref_clip():
+    """The synthetic reference clip (Kokoro blend, 6 to 8 s). Made once, then reused for ever."""
+    if not os.path.exists(REF):
+        os.makedirs(VDIR, exist_ok=True); a = _trim(_kokoro(REF_LINE, 1.12)); a = a / np.max(np.abs(a)) * 0.89; _write(REF, a)
+    return REF
+
+_cb = None
+def _chatterbox(text):
+    global _cb
+    from chatterbox.tts import ChatterboxTTS
+    if _cb is None: _cb = ChatterboxTTS.from_pretrained(device="cpu")
+    w = _cb.generate(text, audio_prompt_path=ref_clip(), exaggeration=0.7, cfg_weight=0.35)
+    a = np.asarray(w.detach().cpu().numpy() if hasattr(w, "detach") else w, dtype=np.float64).reshape(-1)
+    return signal.resample_poly(a, SR, int(_cb.sr))
+
+def engine():
+    return "chatterbox" if chatterbox_available() else "kokoro"
+
+# ---------------------------------------------------------------- helpers
+def _trim(a, thr=0.006, lead=0.03, tail=0.06):
+    """Cut the silence at both ends, keeping a few milliseconds so no consonant is clipped."""
+    idx = np.where(np.abs(a) > thr * max(1e-9, np.max(np.abs(a))))[0]
+    if not len(idx): return a
+    i, j = max(0, idx[0] - int(lead * SR)), min(len(a), idx[-1] + int(tail * SR)); a = a[i:j].copy()
+    f = int(0.006 * SR); a[:f] *= np.linspace(0, 1, f); a[-f:] *= np.linspace(1, 0, f); return a
+
+def _write(path, a):
+    with wave.open(path, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(a, -1, 1) * 32767).astype(np.int16).tobytes())
+
+def load(path):
+    """A wav written by speak_lines -> mono float array at 48 kHz."""
+    with wave.open(path, "rb") as w:
+        assert w.getframerate() == SR; a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float64) / 32768.0
+        return a.reshape(-1, w.getnchannels()).mean(axis=1)
+
+def say_text(text):
+    """What is sent to the voice: the brand name as two words, symbols the way they are said."""
+    t = text.replace("StudyCrest", "Study Crest").replace("$0", "zero dollars").replace("%", " percent").replace("&", " and ")
+    return re.sub(r"\s+", " ", t).strip()
+
+_ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+_TENS = "x x twenty thirty forty fifty sixty seventy eighty ninety".split()
+def _num(n):
+    if n < 20: return _ONES[n]
+    if n < 100: return _TENS[n // 10] + ("" if n % 10 == 0 else " " + _ONES[n % 10])
+    if n < 1000: return _ONES[n // 100] + " hundred" + ("" if n % 100 == 0 else " and " + _num(n % 100))
+    if n < 1000000: return _num(n // 1000) + " thousand" + ("" if n % 1000 == 0 else " " + _num(n % 1000))
+    return _num(n // 1000000) + " million" + ("" if n % 1000000 == 0 else " " + _num(n % 1000000))
+_SAME = {"studycrest": "study crest", "ok": "okay", "percent": "per cent", "metres": "meters", "metre": "meter", "litres": "liters", "kilometres": "kilometers",
+         "its": "it's", "youre": "you're", "dont": "don't", "cant": "can't", "thats": "that's", "heres": "here's", "whats": "what's", "theres": "there's"}
+def _norm(text):
+    t = text.lower().replace("study crest", "studycrest").replace("%", " percent ").replace("$", " dollars ").replace("’", "'")
+    t = re.sub(r"(\d),(\d{3})", r"\1\2", t); t = re.sub(r"dollars\s+([\d.]+)", r"\1 dollars", t); t = re.sub(r"(\d+)\.(\d+)", lambda m: _num(int(m.group(1))) + " point " + " ".join(_ONES[int(c)] for c in m.group(2)), t)
+    t = re.sub(r"\d+", lambda m: " " + _num(int(m.group(0))) + " ", t); t = re.sub(r"[^a-z' ]", " ", t)
+    words = [w.strip("'") for w in t.split()]; out = []
+    for w in words:
+        w = _SAME.get(w.replace("'", ""), w).replace("'", "")
+        out += w.split()
+    return [w for w in out if w not in ("and", "a", "the")]
+
+_asr = None
+def transcribe(a):
+    """Whisper base.en through sherpa-onnx (downloaded on first use)."""
+    global _asr
+    import sherpa_onnx
+    d = BASE + "/asr/sherpa-onnx-whisper-base.en"
+    if not os.path.exists(d + "/base.en-tokens.txt"):
+        os.makedirs(BASE + "/asr", exist_ok=True)
+        subprocess.run(f'curl -sSL "{ASR_URL}" | tar xj -C "{BASE}/asr"', shell=True, check=True)
+    if _asr is None:
+        _asr = sherpa_onnx.OfflineRecognizer.from_whisper(encoder=d + "/base.en-encoder.int8.onnx", decoder=d + "/base.en-decoder.int8.onnx", tokens=d + "/base.en-tokens.txt", num_threads=2)
+    x = signal.resample_poly(a, 16000, SR).astype(np.float32); x = np.concatenate([np.zeros(3200, np.float32), x / max(1e-9, np.max(np.abs(x))) * 0.8, np.zeros(8000, np.float32)])
+    s = _asr.create_stream(); s.accept_waveform(16000, x); _asr.decode_stream(s); return s.result.text.strip()
+
+def check(a, text):
+    """(ok, heard): ok when every word of the line is heard, in order (numbers and spellings normalised)."""
+    heard = transcribe(a); w, h = _norm(text), _norm(heard)
+    return (w == h or difflib.SequenceMatcher(None, w, h).ratio() >= 0.93), heard
+
+def speak(text, role="explain", verify=True):
+    """One line -> (trimmed mono array at 48 kHz, engine used, ok, heard). Cached on disk."""
+    assert role in SPEED, role
+    eng = engine(); key = hashlib.md5(f"{text}|{role}|{eng}|v2".encode()).hexdigest()[:16]; p = f"{CACHE}/{key}"
+    if os.path.exists(p + ".npy"):
+        m = json.load(open(p + ".json")); return np.load(p + ".npy"), m["engine"], m["ok"], m["heard"]
+    os.makedirs(CACHE, exist_ok=True); st = say_text(text); used = eng; ok, heard = True, ""
+    if eng == "chatterbox":
+        for attempt in range(2):
+            try: a = _trim(_chatterbox(st))
+            except Exception as e: print("chatterbox failed:", e, flush=True); ok = False; break
+            ok, heard = check(a, text) if verify else (True, "")
+            if ok: break
+        if not ok: used = "kokoro"
+    if used == "kokoro":
+        for sp in SPEED[role]:      # a fast line can swallow its first consonant: try the other speeds allowed for the role
+            a = _trim(_kokoro(st, sp)); ok, heard = check(a, text) if verify else (True, "")
+            if ok: break
+    a = a / max(1e-9, np.max(np.abs(a))) * 0.9
+    np.save(p + ".npy", a); json.dump(dict(engine=used, ok=bool(ok), heard=heard, text=text, role=role), open(p + ".json", "w")); return a, used, ok, heard
+
+def polish(a):
+    """The finishing chain, run over the whole narration track."""
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f64le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", POLISH, "-ar", str(SR), "-ac", "1", "-f", "f64le", "-"],
+                       input=np.asarray(a, dtype="<f8").tobytes(), capture_output=True, check=True)
+    b = np.frombuffer(r.stdout, dtype="<f8"); b = b[:len(a)] if len(b) >= len(a) else np.concatenate([b, np.zeros(len(a) - len(b))]); return b
+
+def speak_lines(lines, out=None, at=None, lead=0.12, tail=0.4, strict=True, verify=True):
+    """lines = [(text, role), ...] -> (wav path, [(start, end), ...]).
+    at: optional list of earliest start times (None entries just follow on). strict: stop if a line fails its check."""
+    global last_report
+    clips = []; last_report = []
+    for k, (text, role) in enumerate(lines):
+        a, eng, ok, heard = speak(text, role, verify); clips.append(a); last_report.append((k + 1, eng, ok, text, heard))
+    times = []; t = lead
+    for k, ((text, role), a) in enumerate(zip(lines, clips)):
+        if k:
+            prev = lines[k - 1][1]; gap = GAP_BEFORE_REVEAL if role == "reveal" else GAP[prev]; t = times[-1][1] + min(0.35, max(0.12, gap))
+        if at and at[k] is not None: t = max(t, at[k])
+        times.append((round(t, 3), round(t + len(a) / SR, 3)))
+    n = int((times[-1][1] + tail) * SR); track = np.zeros(n)
+    for (s, e), a in zip(times, clips): i = int(s * SR); track[i:i + len(a)] += a[: n - i]
+    track = polish(track)
+    out = out or f"{VDIR}/track-{hashlib.md5(json.dumps(lines).encode()).hexdigest()[:10]}.wav"; os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True); _write(out, track)
+    bad = [r for r in last_report if not r[2]]; engs = sorted({r[1] for r in last_report})
+    for r in bad: print(f"VOICE CHECK FAILED line {r[0]} ({r[1]}): wrote {r[3]!r}, heard {r[4]!r}", flush=True)
+    print("voice:", "+".join(engs), "|", len(lines), "lines |", "all lines clear" if not bad else f"{len(bad)} to rewrite", "|", round(times[-1][1], 2), "s", flush=True)
+    if bad and strict: raise SystemExit("rewrite the failed lines more simply and run again")
+    return out, times
+
+def engines_used():
+    return sorted({r[1] for r in last_report})
+
+def word_times(text, start, end):
+    """Spread a line's words over its spoken time in proportion to their length: [(word, t0, t1), ...] for word-by-word captions."""
+    words = text.split(); w = [len(re.sub(r"[^\w]", "", x)) + 1.6 for x in words]; tot = sum(w); t = start; out = []
+    for x, k in zip(words, w): d = (end - start) * k / tot; out.append((x, round(t, 3), round(t + d, 3))); t += d
+    return out
+
+if __name__ == "__main__":
+    ls = [tuple(x.rsplit("|", 1)) if "|" in x else (x, "explain") for x in sys.argv[1:]] or [("Lost marks on a question you actually understood?", "hook"), ("Here's what went wrong.", "explain"), ("It was line two!", "reveal"), ("Try StudyCrest free for thirty days.", "offer")]
+    p, tm = speak_lines(ls, out=VDIR + "/test.wav", strict=False); print(p, tm, [(r[1], r[2], r[4]) for r in last_report])
