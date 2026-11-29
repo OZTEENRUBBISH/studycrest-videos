@@ -179,6 +179,15 @@ TIPS = {
      T("📄", "Make a one-page summary", "Formulas and key ideas on one sheet, at the front.", "Three. Make a one-page summary of formulas and key ideas."),
      T("🔮", "Do a trial run", "StudyCrest's Test Predictor builds a practice test from your test notice and a past paper.", "Four. Do a trial run. StudyCrest's Test Predictor builds a practice test for you.", SC_TAG),
      T("✍️", "Answer first, look up after", "Write what you know, then open the book only to check.", "Five. Answer first, look up after. Open the book only to check.")]),
+ "remember-formulas": dict(title="5 ways to", accent="remember formulas", emo="🧠", sub="So they're there when the exam starts.", tag="STUDY TIPS",
+    intro_say="Five ways to remember formulas.", hashtags="#formulas #mathstips #revision",
+    hook="5 ways to remember formulas. Save this for your next revision session. 🧠",
+    tips=[
+     T("🔤", "Know what each letter means", "Name every symbol and its unit before you use the formula.", "One. Know what each letter means. Name every symbol and its unit."),
+     T("📝", "Write them out from memory", "Blank page, every formula, then check against your notes.", "Two. Write them out from memory, then check against your notes."),
+     T("🔁", "Use them in new questions", "StudyCrest's Practice Questions turns a question you've done into a fresh one.", "Three. Use them. StudyCrest's Practice Questions writes fresh questions for you.", SC_TAG),
+     T("🗂️", "Group them by topic", "Keep the formulas for one topic together on one card.", "Four. Group them by topic. One card for each topic."),
+     T("🌅", "Go over them the next day", "A quick run through the morning after, then again later in the week.", "Five. Go over them the next day, then again later in the week.")]),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-" ──
  "biz-study-accounting": dict(title="5 ways to study", accent="accounting properly", emo="🧮", sub="Reading the textbook isn't one of them.", tag="ACCOUNTING",
     intro_say="Five ways to study accounting properly.", hashtags="#accountingstudent #accounting #businessstudent",
