@@ -6,3 +6,5 @@ out/
 posts2/
 __pycache__/
 *.jpg
+asr/
+voice/*.npy

@@ -277,5 +277,12 @@
    "due_at": "2026-11-30T00:00:00+11:00",
    "buffer_post_id": "6b0b079122774eb99f079f9b"
   }
+ ],
+ "making": [
+  {
+   "key": "fix-finance-interest",
+   "status": "making",
+   "claimed_at": "2026-11-30T01:20:00+11:00"
+  }
  ]
 }
