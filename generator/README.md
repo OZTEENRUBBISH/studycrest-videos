@@ -238,3 +238,9 @@ calculator ad needs its own screens in `app/` and its own branch in `screens_fra
   Then copy `out/tips-<key>.mp4` and `.jpg` to `queue/business/reels|covers/sb-reel-<next number>-tips-<topic>`,
   and add the caption from `python3 tips.py caption <key>` to `queue/business/captions.json`, replacing
   "the promo code in our bio" with "the promo code in the bio at @studycrestapp". Commit and push.
+- Owner's instruction, 29 Nov 2026: every business reel is now a Problem → Fix reel; tip-list reels are no longer
+  published. Add an entry to `FIX` in `fix.py` with a key starting `biz-`, `biz=True` and a script ending in
+  `+ OFFER_BIZ` (the offer names the bio at @studycrestapp on screen, in the voice and in the caption), on a
+  business-degree problem, then follow "Problem → Fix reels" above. Queue it as
+  `queue/business/reels|covers/sb-reel-<next number>-fix-<topic>` with `python3 fix.py caption <key>` in
+  `queue/business/captions.json`. First one: `biz-econ-elasticity` (30 Nov 2026).

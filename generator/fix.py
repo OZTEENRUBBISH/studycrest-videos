@@ -29,6 +29,8 @@ OFFER = [("Try StudyCrest free for thirty days.", "offer", "o1", "Try StudyCrest
          ("Zero dollars for your first thirty days.", "offer", "o2", "$0 for your first 30 days."),
          ("Cancel before day thirty and you're never charged.", "offer", "o3", "Cancel before day 30 and you're never charged."),
          ("Promo code in bio.", "offer", "o4")]
+# @studycrestbusiness reels: the promo code lives in the bio of the main page, so the last line names it
+OFFER_BIZ = OFFER[:3] + [("The promo code is in the bio on the StudyCrest app page.", "offer", "o4", "The promo code is in the bio at @studycrestapp.")]
 
 FIX = {
  # problem: silly slips losing marks. subject: finance. 5000 x 0.06 x 18 = 5400 (wrong: months used as years); 5000 x 0.06 x 1.5 = 450.
@@ -71,6 +73,29 @@ FIX = {
             ("Now you've sat the test before the test!", "reveal", "result")] + OFFER,
     body="StudyCrest's Test Predictor writes a practice test from your test notice and a past paper: the same number of questions and marks, with new questions. Sit it against the timer, then get it marked.",
     hook_caption="Test on Friday, and no idea what's on it? 😬", hashtags="#physics #dynamics #practicetest"),
+ # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
+ # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
+ # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).
+ "biz-econ-elasticity": dict(biz=True, tag="ECONOMICS · ELASTICITY", problem="a ratio worked upside down", subject="economics",
+    q="Price rises from $20 to $25 and quantity demanded falls from 400 to 320. Find the price elasticity of demand.",
+    lines=["Q: −20%    P: +25%", "PED = 25% ÷ −20%", "= −1.25, elastic"], wrong=1,
+    hint="Hint: which change goes on top?", fix="PED = −20% ÷ 25%", final="= −0.8, inelastic",
+    hook=Q3("Elasticity", "answer", "upside down?"), cover=("Elasticity", "answer", "upside down?"),
+    heads=dict(problem=("You knew the formula.", "So why is it wrong?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right answer:", "−0.8, inelastic.")),
+    script=[("Was your elasticity answer upside down?", "hook", "hook"),
+            ("Price jumps from twenty dollars to twenty-five.", "explain", "q", "Price jumps from $20 to $25."),
+            ("Demand drops twenty percent, so you divide.", "explain", "w0", "Demand drops 20%, so you divide."),
+            ("That gives you minus one point two five.", "explain", "w2", "That gives you −1.25."),
+            ("So it's elastic? But demand moved less than price!", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one gets a tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, which goes on top?", "explain", "hint"),
+            ("Quantity goes on top, price underneath.", "explain", "fix"),
+            ("The real answer? Negative zero point eight!", "reveal", "final", "The real answer? −0.8!"),
+            ("Caught while you're still writing.", "explain", "result")] + OFFER_BIZ,
+    hook_caption="Was your elasticity answer upside down? 🙃", hashtags="#economics #elasticity #economicsstudent #businessstudent"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
@@ -279,14 +304,14 @@ def screens_frame(S, T, t):
     return im
 
 def cen(d, y, text, f, fill): d.text((CX - d.textlength(text, font=f) / 2, y), text, font=f, fill=fill)
-def offer_frame(T, t):
+def offer_frame(T, t, S=None):
     im = Image.new("RGB", (W, H), PAPER); d = ImageDraw.Draw(im); lg = logo(132); im.paste(lg, (CX - 66, 270), lg); cen(d, 424, "StudyCrest", font("Bold", 58), INK)
     for i, (txt, wt, col) in enumerate([("Try StudyCrest free", "Serif", INK), ("for 30 days.", "SerifItalic", BLU)]):
         a = ease((t - T["o1"] - 0.1 * i) / 0.4); cen(d, 570 + i * 112 + (1 - a) * 22, txt, fit(d, txt, wt, 96, 840), mix(PAPER, col, a))
     b = ease((t - T["o2"]) / 0.4); cen(d, 850, "$0 for your first 30 days.", font("SemiBold", 52), mix(PAPER, INK, b))
     c = ease((t - T["o3"]) / 0.4); cen(d, 946, "Cancel before day 30", font("Medium", 42), mix(PAPER, MUTE, c)); cen(d, 1002, "and you're never charged.", font("Medium", 42), mix(PAPER, MUTE, c))
-    e = ease((t - T["o4"]) / 0.35); pf = font("SemiBold", 48); bw = d.textlength("Promo code in bio", font=pf) + 120
-    d.rounded_rectangle((CX - bw / 2, 1110, CX + bw / 2, 1216), 53, fill=mix(PAPER, BLU, e)); cen(d, 1133, "Promo code in bio", pf, mix(PAPER, (255, 255, 255), e))
+    e = ease((t - T["o4"]) / 0.35); pill = "Promo code in bio at @studycrestapp" if (S or {}).get("biz") else "Promo code in bio"; pf = fit(d, pill, "SemiBold", 48, 760); bw = d.textlength(pill, font=pf) + 120
+    d.rounded_rectangle((CX - bw / 2, 1110, CX + bw / 2, 1216), 53, fill=mix(PAPER, BLU, e)); cen(d, 1163 - pf.size * 0.62, pill, pf, mix(PAPER, (255, 255, 255), e))
     cen(d, 1262, "iPad  ·  iPhone  ·  Mac  ·  Web", font("Medium", 36), mix(PAPER, MUTE, e)); return im
 
 def captions(im, tl, t):
@@ -311,7 +336,7 @@ def captions(im, tl, t):
 def frame(key, t):
     S = FIX[key]; tl = timeline(key); T = {l[4]: l[0] for l in tl["lines"]}
     if t < T["q"] - 0.12: im = hook_frame(S, t)
-    elif t >= T["o1"] - 0.12: im = offer_frame(T, t)
+    elif t >= T["o1"] - 0.12: im = offer_frame(T, t, S)
     elif S.get("kind") == "screens": im = screens_frame(S, T, t)
     else: im = card_frame(S, T, t)
     captions(im, tl, t); d = ImageDraw.Draw(im); d.rectangle((0, 0, W, 9), fill=(228, 226, 220)); d.rectangle((0, 0, W * min(1.0, t / tl["total"]), 9), fill=BLU); return im
@@ -332,7 +357,7 @@ def caption(key):
     S = FIX[key]
     body = S.get("body") or "StudyCrest checks every line of your working while you write: a tick when it's right, a flag on the exact step that's wrong, and a hint to fix it."
     return (f"{S['hook_caption']}\n\n{body}\n\n"
-            "Try StudyCrest free for 30 days with the promo code in our bio. You pay $0 for the first 30 days, and if you cancel before day 30 you're never charged.\n\n"
+            f"Try StudyCrest free for 30 days with the promo code in {'the bio at @studycrestapp' if S.get('biz') else 'our bio'}. You pay $0 for the first 30 days, and if you cancel before day 30 you're never charged.\n\n"
             f"#studytok #studytips #studentlife #examseason {S['hashtags']}")
 
 if __name__ == "__main__":
