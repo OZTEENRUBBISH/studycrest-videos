@@ -187,6 +187,9 @@ POSTS = {
     salary("blue", "🏭", "Industrial Engineer", "$102,440", "Finds ways to cut waste in how things are made.", 4, n),
     salary("blue", "🌉", "Civil Engineer", "$100,840", "Designs and oversees roads, bridges, buildings and water systems.", 5, n),
     cta_slide("blue", 6, n, kicker="First, you have to pass the degree.")],
+ "N-would-your-working-pass": lambda n=2: [
+    question("blue", "🔎", "Would your working pass a line-by-line check?", "Try StudyCrest free for 30 days and find out."),
+    cta_slide("blue", 1, n, kicker="It checks every line of your working.")],
 }
 
 if __name__ == "__main__":
