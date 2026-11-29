@@ -52,6 +52,25 @@ FIX = {
             ("The real interest? Four hundred and fifty dollars!", "reveal", "final", "The real interest? $450!"),
             ("Caught while you're still writing.", "explain", "result")] + OFFER,
     hook_caption="Lost marks on a question you actually understood? 😩", hashtags="#finance #simpleinterest #businessstudies"),
+ # problem: not knowing what will be on the test. subject: physics. Feature: Test Predictor, shown with the real screens in app/ (the app's own sample
+ # predicted test: Year 11 Physics, Dynamics, 10 questions, 22 marks, 35 min; sections 6 + 10 + 6 = 22 marks).
+ "physics-test-predictor": dict(kind="screens", tag="PHYSICS · TEST PREDICTOR", problem="not knowing what will be on the test", subject="physics",
+    notice=("Year 11 Physics", "Module 2: Dynamics", ["In class, this Friday", "10 questions · 22 marks · 35 minutes", "Forces, Newton's laws, friction,", "momentum, energy and impulse"]),
+    doubt="but which questions?",
+    hook=Q3("Test on Friday.", "No idea", "what's on it?"), cover=("Test on Friday.", "No idea", "what's on it?"), cover_hand="Test: Friday", hook_marks="?",
+    heads=dict(problem=("The notice gives the topic.", "Not the questions."), check=("Test Predictor builds", "a practice test to match."),
+               struct=("Same sections.", "Same 35 minutes."), result=("Sit the test", "before the test.")),
+    script=[("Test on Friday, and no idea what's on it?", "hook", "hook"),
+            ("The notice says dynamics. Ten questions, twenty-two marks.", "explain", "q", "The notice says dynamics. 10 questions, 22 marks."),
+            ("But which questions? Nobody tells you that.", "explain", "doubt"),
+            ("Now give that notice to StudyCrest.", "explain", "scan"),
+            ("Its Test Predictor builds a practice test to match.", "explain", "match"),
+            ("Multiple choice, short answer, extended response.", "explain", "sections"),
+            ("A timer gives you the same thirty-five minutes.", "explain", "timer", "A timer gives you the same 35 minutes."),
+            ("Sit it with your pen, then get it marked.", "explain", "mark"),
+            ("Now you've sat the test before the test!", "reveal", "result")] + OFFER,
+    body="StudyCrest's Test Predictor writes a practice test from your test notice and a past paper: the same number of questions and marks, with new questions. Sit it against the timer, then get it marked.",
+    hook_caption="Test on Friday, and no idea what's on it? 😬", hashtags="#physics #dynamics #practicetest"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
@@ -85,16 +104,25 @@ def build_audio(key):
     os.makedirs(BASE + "/wav", exist_ok=True); os.makedirs(BASE + "/timings", exist_ok=True)
     path, times = voice.speak_lines([(e[0], e[1]) for e in sc], out=f"{BASE}/wav/fix-{key}-voice.wav", lead=0.15)
     tot = round(times[-1][1] + 1.0, 3); n = int(tot * SR); vo = np.zeros(n); v = voice.load(path)[:n]; vo[:len(v)] = v
-    T = {e[2]: times[i][0] for i, e in enumerate(sc)}; nw = S["wrong"]
-    bed = music_bed(tot, lift_at=T["fix"]); fx = np.zeros((n, 2))
-    for c in ("q", "scan", "o1"): place(fx, whoosh(), T[c] - 0.22)                     # a whoosh on each cut
-    for c, off in (("w0", 0.0), ("w0", 1.0), ("w2", 0.0)): place(fx, pencil(0.85), T[c] + off + 0.05, pan=-0.15)
-    place(fx, tickfx(1568), T["tick"] + 0.55)                                           # line 1 gets its tick
-    place(fx, hit(), T["flag"] + 0.42)                                                  # soft hit when the mistake is flagged
-    place(fx, tickfx(1175, 0.045), T["hint"] + 0.1)
-    place(fx, pencil(0.8), T["fix"] + 0.1, pan=-0.15); place(fx, chime(), T["fix"] + 0.95)          # bright chime on the fix
-    place(fx, pencil(0.7), T["final"] + 0.6, pan=-0.15); place(fx, chime(("A5", "C#6", "E6"), 0.085), T["final"] + 1.35)
-    place(fx, tickfx(2093, 0.05), T["o4"] + 0.05)
+    T = {e[2]: times[i][0] for i, e in enumerate(sc)}; fx = np.zeros((n, 2)); scr = S.get("kind") == "screens"
+    bed = music_bed(tot, lift_at=T["result" if scr else "fix"])
+    for c in (("q", "scan", "match", "o1") if scr else ("q", "scan", "o1")): place(fx, whoosh(), T[c] - 0.22)                     # a whoosh on each cut
+    if scr:      # real-screen kind: a soft hit on the doubt, ticks as each part of the test is pointed out, a bright chime on the result
+        place(fx, pencil(0.8), T["doubt"] + 0.1, pan=-0.15); place(fx, hit(0.26), T["doubt"] + 0.75)
+        place(fx, tickfx(1568), T["match"] + 1.5)
+        for k in range(3): place(fx, tickfx(1175 + 196 * k, 0.05), T["sections"] + 0.15 + k * (times[[e[2] for e in sc].index("sections")][1] - T["sections"]) / 3)
+        place(fx, tickfx(1568), T["timer"] + 0.5); place(fx, tickfx(1760, 0.05), T["mark"] + 1.3)
+        place(fx, chime(), T["result"] + 0.5); place(fx, chime(("A5", "C#6", "E6"), 0.085), T["result"] + 1.5)
+        place(fx, tickfx(2093, 0.05), T["o4"] + 0.05)
+    nw = S.get("wrong", 0)
+    if not scr:      # the working-engine effects belong to the line-by-line kind only
+        for c, off in (("w0", 0.0), ("w0", 1.0), ("w2", 0.0)): place(fx, pencil(0.85), T[c] + off + 0.05, pan=-0.15)
+        place(fx, tickfx(1568), T["tick"] + 0.55)                                           # line 1 gets its tick
+        place(fx, hit(), T["flag"] + 0.42)                                                  # soft hit when the mistake is flagged
+        place(fx, tickfx(1175, 0.045), T["hint"] + 0.1)
+        place(fx, pencil(0.8), T["fix"] + 0.1, pan=-0.15); place(fx, chime(), T["fix"] + 0.95)          # bright chime on the fix
+        place(fx, pencil(0.7), T["final"] + 0.6, pan=-0.15); place(fx, chime(("A5", "C#6", "E6"), 0.085), T["final"] + 1.35)
+        place(fx, tickfx(2093, 0.05), T["o4"] + 0.05)
     env = np.sqrt(signal.sosfilt(signal.butter(1, 6, "lowpass", fs=SR, output="sos"), vo ** 2).clip(0)); duck = 1 - 0.6 * np.clip(env / 0.05, 0, 1)
     fade = np.ones(n); fade[-int(0.7 * SR):] = np.linspace(1, 0, int(0.7 * SR))
     m = np.tanh(((bed + fx) * duck[:, None] * 0.9 + vo[:, None] * 0.9) * fade[:, None]); m = m / np.max(np.abs(m)) * 0.85
@@ -118,9 +146,10 @@ def hook_frame(S, t):
     size = min(fit(d, tx, wt, 122, X1 - 80, 60).size for tx, wt, _ in S["hook"])
     for i, (text, weight, col) in enumerate(S["hook"]):
         a = 1.0 if i < 2 else ease((t + 0.25) / 0.4); d.text((64, 430 + i * int(size * 1.16) + (1 - a) * 20), text, font=font(weight, size), fill=mix(PAPER, col, a))
+    mk = S.get("hook_marks")
     for k, (txt, x, y, st) in enumerate([("−2", 560, 850, 0.35), ("−1", 250, 975, 0.8), ("−3", 600, 1095, 1.25)]):      # red-pen marks landing
         if t < st: continue
-        a = ease((t - st) / 0.25); P.hand(im, txt, (x, y), 150, FLAG, a)
+        a = ease((t - st) / 0.25); P.hand(im, mk or txt, (x + (48 if mk else 0), y), 150, FLAG, a)
         d.arc((x - 40, y - 10, x + 190, y + 190), 20, 20 + int(340 * a), fill=FLAG, width=7)
     return im
 
@@ -187,6 +216,68 @@ def card_frame(S, T, t):
         if t >= tfinal + 0.75: P.tick(d, X1 - 84, FINAL_Y + 48, ease((t - tfinal - 0.75) / 0.25), OK)
     return im
 
+# ---- the real-screen kind (Test Predictor, Practice Questions): the situation on paper, then real screens from app/
+_shots = {}
+def shot(name, box, w):
+    k = (name, box, w)
+    if k not in _shots:
+        src = _shots.setdefault(name, Image.open(f"{BASE}/app/{name}").convert("RGB")); h = int(w * (box[3] - box[1]) / (box[2] - box[0]))
+        _shots[k] = rounded(src.resize((w, h), Image.LANCZOS, box=box), 26)
+    return _shots[k]
+def window(im, d, name, box, y, a, w=860):
+    """A real screen crop on a soft card, sliding up as it appears. Returns (x, y, scale) for highlights."""
+    c = shot(name, box, w); x = CX - w // 2; y = int(y + (1 - a) * 36)
+    if a <= 0: return x, y, w / (box[2] - box[0])
+    sh, pad = P.shadowed((w + 20, c.size[1] + 20), 36); im.paste(sh, (x - 10 - pad, y - 10 - pad), sh)
+    d.rounded_rectangle((x - 10, y - 10, x + w + 10, y + c.size[1] + 10), 34, fill=(236, 240, 255)); im.paste(c, (x, y), c); return x, y, w / (box[2] - box[0])
+def ring(d, win, box, src, a, col=None):
+    """Highlight a part of the screen: src is the rectangle in the screenshot's own pixels."""
+    if a <= 0: return
+    x, y, k = win; r = (x + (src[0] - box[0]) * k - 10, y + (src[1] - box[1]) * k - 8, x + (src[2] - box[0]) * k + 10, y + (src[3] - box[1]) * k + 8)
+    d.rounded_rectangle(r, 16, outline=mix(PAPER, col or FLAG, a), width=6)
+SAMPLE_TOP, SAMPLE_SEC = (0, 36, 860, 350), (18, 590, 700, 898)
+def notice_base(S):
+    if ("n", S["tag"]) in _base: return _base[("n", S["tag"])]
+    im = Image.new("RGB", (W, H), PAPER); cw, ch = X1 - X0, 640; y0 = 560
+    sh, pad = P.shadowed((cw, ch), 40); im.paste(sh, (X0 - pad, y0 - pad), sh); d = ImageDraw.Draw(im); d.rounded_rectangle((X0, y0, X1, y0 + ch), 40, fill=(255, 255, 255))
+    tf = font("Bold", 25); tw = d.textlength("TEST NOTICE", font=tf) + 36; d.rounded_rectangle((X0 + 40, y0 + 34, X0 + 40 + tw, y0 + 78), 10, fill=(234, 239, 255)); d.text((X0 + 58, y0 + 41), "TEST NOTICE", font=tf, fill=BLU)
+    a, b, rows = S["notice"]; d.text((X0 + 40, y0 + 104), a, font=font("Serif", 62), fill=INK); d.text((X0 + 40, y0 + 184), b, font=font("SerifItalic", 50), fill=BLU)
+    d.line((X0 + 40, y0 + 270, X1 - 40, y0 + 270), fill=(228, 230, 240), width=2); y = y0 + 296
+    for r in rows: d.text((X0 + 40, y), r, font=fit(d, r, "Medium", 38, cw - 80), fill=INK if r is rows[0] or r is rows[1] else MUTE); y += 58
+    brand(im, d); _base[("n", S["tag"])] = im; return im
+def screens_frame(S, T, t):
+    hd = S["heads"]
+    if t < T["scan"] - 0.12:      # the situation: the notice, and the doubt written across it
+        im = notice_base(S).copy(); d = ImageDraw.Draw(im); headline(d, 252, *hd["problem"], t - T["q"])
+        if t >= T["doubt"] + 0.1:
+            a = (t - T["doubt"] - 0.1) / 0.8; w = P.hand(im, S["doubt"], (X0 + 150, 1068), 104, FLAG, a, maxw=700)
+            if a >= 1: pp = ease((t - T["doubt"] - 0.9) / 0.3); d.line((X0 + 146, 1176, X0 + 146 + (w + 12) * pp, 1168), fill=FLAG, width=7)
+        return im
+    im = Image.new("RGB", (W, H), PAPER); d = ImageDraw.Draw(im); brand(im, d)
+    if t < T["sections"] - 0.1: headline(d, 252, *hd["check"], t - T["scan"])
+    elif t < T["result"] - 0.1: headline(d, 252, *hd["struct"], t - T["sections"] + 0.1)
+    else: headline(d, 252, *hd["result"], t - T["result"] + 0.1, b_col=OK)
+    lf = font("SemiBold", 28); d.text((64, 446), "Real screens from the StudyCrest app (sample test)", font=lf, fill=mix(PAPER, BLU, ease((t - T["scan"]) / 0.4)))
+    if t < T["match"] - 0.12:      # Test Predictor itself, then the predicted test waiting in it
+        window(im, d, "tp_landing.png", (20, 18, 720, 150), 500, ease((t - T["scan"]) / 0.45))
+        window(im, d, "tp_landing.png", (4, 420, 770, 680), 708, ease((t - T["scan"] - 0.7) / 0.45)); return im
+    w1 = window(im, d, "tp_sample.png", SAMPLE_TOP, 500, ease((t - T["match"] + 0.12) / 0.45))
+    ring(d, w1, SAMPLE_TOP, (14, 146, 432, 178), ease((t - T["match"] - 1.5) / 0.3) if t < T["sections"] else 0)                 # 10 questions, 22 marks, 35 min
+    if t >= T["timer"] and t < T["mark"]: ring(d, w1, SAMPLE_TOP, (40, 226, 850, 342), ease((t - T["timer"] - 0.5) / 0.3), BLU)   # Start test + the timer line
+    y2 = 500 + w1[2] * (SAMPLE_TOP[3] - SAMPLE_TOP[1]) + 46
+    if t >= T["sections"] - 0.1 and t < T["result"] - 0.1:
+        w2 = window(im, d, "tp_sample.png", SAMPLE_SEC, y2, ease((t - T["sections"] + 0.1) / 0.45)); en = T["timer"]
+        if t < en:
+            k = min(2, int(3 * (t - T["sections"]) / max(0.1, en - T["sections"]))); ys = [(634, 708), (722, 794), (808, 884)][k]
+            ring(d, w2, SAMPLE_SEC, (30, ys[0], 690, ys[1]), ease((t - T["sections"] - k * (en - T["sections"]) / 3) / 0.25), BLU)
+        if t >= T["mark"]:      # sat with a pen, then marked: a handwritten tick-and-mark stamp over the test
+            a = (t - T["mark"] - 0.9) / 0.5
+            if a > 0: P.hand(im, "marked", (X1 - 400, int(y2) + 262), 84, OK, a); P.tick(d, X1 - 440, int(y2) + 310, ease(a), OK)
+    elif t >= T["result"] - 0.1:
+        a = ease((t - T["result"] + 0.1) / 0.45); window(im, d, "tp_landing.png", (20, 462, 756, 672), y2, a)
+        if t >= T["result"] + 0.5: P.hand(im, "done!", (X1 - 330, int(y2) + 300), 110, OK, (t - T["result"] - 0.5) / 0.5)
+    return im
+
 def cen(d, y, text, f, fill): d.text((CX - d.textlength(text, font=f) / 2, y), text, font=f, fill=fill)
 def offer_frame(T, t):
     im = Image.new("RGB", (W, H), PAPER); d = ImageDraw.Draw(im); lg = logo(132); im.paste(lg, (CX - 66, 270), lg); cen(d, 424, "StudyCrest", font("Bold", 58), INK)
@@ -221,6 +312,7 @@ def frame(key, t):
     S = FIX[key]; tl = timeline(key); T = {l[4]: l[0] for l in tl["lines"]}
     if t < T["q"] - 0.12: im = hook_frame(S, t)
     elif t >= T["o1"] - 0.12: im = offer_frame(T, t)
+    elif S.get("kind") == "screens": im = screens_frame(S, T, t)
     else: im = card_frame(S, T, t)
     captions(im, tl, t); d = ImageDraw.Draw(im); d.rectangle((0, 0, W, 9), fill=(228, 226, 220)); d.rectangle((0, 0, W * min(1.0, t / tl["total"]), 9), fill=BLU); return im
 
@@ -231,13 +323,15 @@ def cover(key):
     lines = S["cover"]; size = min(fit(d, tx, "Serif", 132, W - 150, 70).size for tx in lines); y = 630
     for i, tx in enumerate(lines): centered(d, W, y, tx, font("SerifItalic" if i == len(lines) - 1 else "Serif", size), BLU if i == len(lines) - 1 else INK); y += int(size * 1.14)
     y += 40; sh, pad = P.shadowed((900, 190), 40); im.paste(sh, (90 - pad, y - pad), sh); d.rounded_rectangle((90, y, 990, y + 190), 40, fill=(255, 255, 255))
-    P.hand(im, S["lines"][S["wrong"]], (140, y + 42), 92, HANDINK, 1.0, maxw=660); P.flag(d, 900, y + 95, 1.0)
+    if S.get("kind") == "screens": P.hand(im, S["cover_hand"], (140, y + 36), 104, HANDINK, 1.0, maxw=660); P.hand(im, "?", (880, y + 22), 130, FLAG, 1.0)
+    else: P.hand(im, S["lines"][S["wrong"]], (140, y + 42), 92, HANDINK, 1.0, maxw=660); P.flag(d, 900, y + 95, 1.0)
     tf = font("Bold", 34); tag = "FIXED WITH STUDYCREST · " + S["tag"].split(" · ")[0]; tw = d.textlength(tag, font=tf) + 60; cy = y + 240
     d.rounded_rectangle(((W - tw) / 2, cy, (W + tw) / 2, cy + 70), 16, fill=(226, 233, 255)); centered(d, W, cy + 14, tag, tf, BLU); return im
 
 def caption(key):
     S = FIX[key]
-    return (f"{S['hook_caption']}\n\nStudyCrest checks every line of your working while you write: a tick when it's right, a flag on the exact step that's wrong, and a hint to fix it.\n\n"
+    body = S.get("body") or "StudyCrest checks every line of your working while you write: a tick when it's right, a flag on the exact step that's wrong, and a hint to fix it."
+    return (f"{S['hook_caption']}\n\n{body}\n\n"
             "Try StudyCrest free for 30 days with the promo code in our bio. You pay $0 for the first 30 days, and if you cancel before day 30 you're never charged.\n\n"
             f"#studytok #studytips #studentlife #examseason {S['hashtags']}")
 

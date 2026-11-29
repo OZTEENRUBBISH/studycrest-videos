@@ -215,8 +215,14 @@ Rotate the problem (never the same one two ads running): silly slips losing mark
 running out of practice questions; not knowing what will be on the test; not knowing the mark you need; leaving study
 to the night before. Rotate subjects: maths, physics, chemistry, engineering, nursing dosage, law, accounting, finance,
 economics. Only claim what StudyCrest really does. No statistics, testimonials, user numbers, "most students" claims
-or guarantees. Other kinds (Test Predictor, Practice Questions, grade calculator) use the real screens in `app/`;
-add a frame function for them to `fix.py` when the first one is made.
+or guarantees.
+
+The real-screen kind (`kind="screens"`, first one: `physics-test-predictor`, 30 Nov 2026) shows the situation on paper
+(`notice`, with the `doubt` written across it) and then real screens from `app/` with the part being talked about ringed.
+Its cues are `hook, q, doubt, scan, match, sections, timer, mark, result`, then `+ OFFER`; its caption body is the entry's
+`body`. Say only what the screens show (Test Predictor: same number of questions and marks, new questions, a timer, sit it
+with pen or keyboard, get it marked), and keep the "sample test" label on screen. A Practice Questions or grade
+calculator ad needs its own screens in `app/` and its own branch in `screens_frame`.
 
 ## StudyCrest Business reels (owner's instruction, 15 Nov 2026: 2 reels + 1 swipe post a day)
 
