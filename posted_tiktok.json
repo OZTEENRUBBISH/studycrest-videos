@@ -1,5 +1,5 @@
 {
- "note": "Log of videos scheduled on the TikTok account @studycrest through Buffer (channel 6af80ae262b70b94b029534d). Slots: 12:00am, 6:00am and 6:00pm = simulation (queue/sims), 12:00pm = ad (queue/reels, kind spot or feature). Separate from posted.json (Instagram).",
+ "note": "Log of videos scheduled on the TikTok account @studycrest through Buffer (channel 6af80ae262b70b94b029534d). From 29 Nov 2026: 6:00am and 12:00pm = Problem → Fix ad (queue/reels, kind fix); 12:00am and 6:00pm = simulation (queue/sims). 'making' lists fix ads being built right now (claims). Separate from posted.json (Instagram).",
  "scheduled": [
   {
    "file": "sim-01-gravity",
@@ -276,13 +276,13 @@
    "kind": "sim",
    "due_at": "2026-11-30T00:00:00+11:00",
    "buffer_post_id": "6b0b079122774eb99f079f9b"
+  },
+  {
+   "file": "studycrest-36-fix-finance-interest",
+   "kind": "fix",
+   "due_at": "2026-11-30T06:00:00+11:00",
+   "buffer_post_id": "6b0c35bff3fb6202563aece2"
   }
  ],
- "making": [
-  {
-   "key": "fix-finance-interest",
-   "status": "making",
-   "claimed_at": "2026-11-30T01:20:00+11:00"
-  }
- ]
+ "making": []
 }
