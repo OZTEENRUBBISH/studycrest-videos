@@ -109,8 +109,13 @@ def _num(n):
     return _num(n // 1000000) + " million" + ("" if n % 1000000 == 0 else " " + _num(n % 1000000))
 _SAME = {"studycrest": "study crest", "ok": "okay", "percent": "per cent", "metres": "meters", "metre": "meter", "litres": "liters", "kilometres": "kilometers",
          "its": "it's", "youre": "you're", "dont": "don't", "cant": "can't", "thats": "that's", "heres": "here's", "whats": "what's", "theres": "there's"}
-def _norm(text):
-    t = text.lower().replace("study crest", "studycrest").replace("%", " percent ").replace("$", " dollars ").replace("’", "'")
+def _year(m):
+    n = int(m.group(0)); a, b = n // 100, n % 100
+    return " " + _num(a) + " " + ("hundred" if b == 0 else ("oh " + _num(b) if b < 10 else _num(b))) + " "
+def _norm(text, years=False):
+    t = text.lower()
+    if years: t = re.sub(r"(?<![\d.,$])(1[1-9]|20)\d\d(?!\d)", _year, t)      # 1971 -> nineteen seventy one
+    t = t.replace("study crest", "studycrest").replace("%", " percent ").replace("$", " dollars ").replace("’", "'")
     t = re.sub(r"(\d),(\d{3})", r"\1\2", t); t = re.sub(r"dollars\s+([\d.]+)", r"\1 dollars", t); t = re.sub(r"(\d+)\.(\d+)", lambda m: _num(int(m.group(1))) + " point " + " ".join(_ONES[int(c)] for c in m.group(2)), t)
     t = re.sub(r"\d+", lambda m: " " + _num(int(m.group(0))) + " ", t); t = re.sub(r"[^a-z' ]", " ", t)
     words = [w.strip("'") for w in t.split()]; out = []
@@ -135,13 +140,13 @@ def transcribe(a):
 
 def check(a, text):
     """(ok, heard): ok when every word of the line is heard, in order (numbers and spellings normalised)."""
-    heard = transcribe(a); w, h = _norm(text), _norm(heard)
-    return (w == h or difflib.SequenceMatcher(None, w, h).ratio() >= 0.93), heard
+    heard = transcribe(a); w = _norm(text)
+    return any(w == h or difflib.SequenceMatcher(None, w, h).ratio() >= 0.93 for h in (_norm(heard), _norm(heard, years=True))), heard
 
 def speak(text, role="explain", verify=True):
     """One line -> (trimmed mono array at 48 kHz, engine used, ok, heard). Cached on disk."""
     assert role in SPEED, role
-    eng = engine(); key = hashlib.md5(f"{text}|{role}|{eng}|v2".encode()).hexdigest()[:16]; p = f"{CACHE}/{key}"
+    eng = engine(); key = hashlib.md5(f"{text}|{role}|{eng}|v5".encode()).hexdigest()[:16]; p = f"{CACHE}/{key}"
     if os.path.exists(p + ".npy"):
         m = json.load(open(p + ".json")); return np.load(p + ".npy"), m["engine"], m["ok"], m["heard"]
     os.makedirs(CACHE, exist_ok=True); st = say_text(text); used = eng; ok, heard = True, ""

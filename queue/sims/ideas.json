@@ -1,5 +1,5 @@
 {
- "note": "Week-ahead plan of simulation ideas for TikTok @studycrest, in making order. Planned by Max and Claude on 14 Nov 2026. Each 'point' is the angle only: every figure and fact must be worked out and verified when the video is made (generator/README.md, Simulation videos, step 2); if the point does not survive checking, tell the true version or skip the idea.",
+ "note": "Week-ahead plan of simulation ideas for TikTok @studycrest, in making order. Planned by Max and Claude on 14 Nov 2026. Each 'point' is the angle only: every figure and fact must be worked out and verified when the video is made (generator/README.md, Simulation videos, step 2); if the point does not survive checking, tell the true version or skip the idea. From 29 Nov 2026 every simulation is told as a problem being solved: the hook poses the problem in the first second, the film works it out step by step with the real numbers on screen, then gives the surprising answer. Rephrase an older hook that way when its video is made.",
  "ideas": [
   {
    "title": "What if the Sun vanished right now?",
@@ -432,6 +432,30 @@
    "setting": "A bathroom scale on a beach on the equator, then the same scale on the sea ice at the North Pole",
    "hook": "What if you weighed yourself at the equator, then at the North Pole?",
    "the surprising true point": "The same you reads about half a percent heavier at the pole: the Earth's spin and its bulge make gravity slightly weaker at the equator",
+   "status": "planned"
+  },
+  {
+   "title": "How many balloons would it take to lift you?",
+   "kind": "what-if",
+   "hook": "How many party balloons would it take to lift you off the ground?",
+   "setting": "A fairground on a clear day: you in a harness, a helium cylinder, and a bunch of balloons that keeps growing, with a running count",
+   "the surprising true point": "Far more than films suggest: a litre of helium lifts only about a gram, so one ordinary party balloon lifts roughly the weight of a few sheets of paper and a person needs thousands of them (work the count out from the balloon's volume and the densities of air and helium)",
+   "status": "planned"
+  },
+  {
+   "title": "What if you threw a ball so hard it never came down?",
+   "kind": "what-if",
+   "hook": "How hard would you have to throw a ball so it never came down?",
+   "setting": "A beach with you throwing a ball harder and harder, then the whole Earth with each throw's path drawn around it",
+   "the surprising true point": "It does not have to leave the Earth to never land: thrown sideways at about 28,000 km/h (and with no air) it falls around the planet for ever, which is all an orbit is; about 40,000 km/h takes it away for good",
+   "status": "planned"
+  },
+  {
+   "title": "How far away was that lightning?",
+   "kind": "what-if",
+   "hook": "You see a flash, then count five seconds to the thunder. How far away was the lightning?",
+   "setting": "A bedroom window at night looking over a town towards a storm, with the flash and the sound drawn as two waves crossing the map",
+   "the surprising true point": "Light arrives almost at once but sound crawls at about a third of a kilometre a second, so every three seconds you count is about one kilometre: five seconds puts the strike under two kilometres away",
    "status": "planned"
   }
  ]

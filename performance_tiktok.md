@@ -75,3 +75,37 @@ Outside this window: sim-01-gravity (15 Nov) stood at 127,853 views at the 22 No
 - New ideas added from now on: about three what-ifs for every real event (was two to one), and each what-if must put "you" in the picture in the first line. Real events are kept to ones with a single dramatic physical turn that can be shown in the first 6 seconds, not slow build-ups.
 - For every simulation, real events included: open on the most striking moment and the surprising claim, then go back to the start.
 - Ads: new spot-the-mistake reels are maths or physics for now (the best-watched subjects); law and engineering are rested.
+
+## Week to Monday 30 November 2026 (reviewed 30 Nov, about 1:50am Sydney)
+
+16 posts went out through Buffer between 23 Nov 12:03am and 30 Nov 12:02am: 10 simulations and 6 ads (all spot-the-mistake). Nothing was sent between 12:02pm on 26 Nov and 6:02am on 28 Nov (six slots missed). Buffer last refreshed the numbers at 3:31am on 29 November, so the four posts of 28 Nov have early readings and the four newest have none. No post has status error.
+
+| Rank | Post | Kind | Sent (Sydney) | Views | Likes | Comments | Shares | Avg watch |
+|---|---|---|---|---|---|---|---|---|
+| 1 | studycrest-21-physics-speed | ad, spot the mistake | 23 Nov 12:02pm | 1,031 | 1 | 0 | 0 | 2.4 s of 20 s |
+| 2 | studycrest-26-physics-energy | ad, spot the mistake | 25 Nov 12:02pm | 875 | 1 | 0 | 0 | 1.6 s of 17 s |
+| 3 | studycrest-24-maths-percentages | ad, spot the mistake | 24 Nov 12:02pm | 747 | 1 | 0 | 0 | 1.6 s of 20 s |
+| 4 | studycrest-29-maths-equations | ad, spot the mistake | 26 Nov 12:02pm | 503 | 1 | 0 | 0 | 2.1 s of 20 s |
+| 5 | sim-25-sthelens (Mount St. Helens, second by second) | simulation, real event | 28 Nov 6:02am | 196 | 6 | 0 | 0 | 6.4 s (21 h reading) |
+| 6 | sim-22-pompeii (Pompeii, hour by hour) | simulation, real event | 24 Nov 6:02pm | 152 | 6 | 0 | 0 | 8.5 s |
+| 7 | sim-21-lift (What if the lift cable snapped?) | simulation, what-if | 24 Nov 6:02am | 121 | 8 | 0 | 0 | 13.1 s |
+| 8 | studycrest-30-chemistry-moles | ad, spot the mistake | 28 Nov 12:01pm | 106 | 1 | 0 | 0 | 1.7 s (15 h reading) |
+| 9 | sim-24-breath (What if you held your breath?) | simulation, what-if | 28 Nov 6:02pm | 73 | 1 | 0 | 0 | 9.7 s (9 h reading) |
+| 10 | sim-20-tunguska (Tunguska, second by second) | simulation, real event | 23 Nov 12:03am | 72 | 1 | 0 | 0 | 2.8 s |
+| 11 | sim-23-ocean (What if you sank to the deepest point in the ocean?) | simulation, what-if | 25 Nov 12:05am | 67 | 1 | 0 | 0 | 9.5 s |
+| 12 | sim-26-lightning (What if lightning struck your plane?) | simulation, what-if | 29 Nov 12:03am | 28 | 0 | 0 | 0 | 11.6 s (3.5 h reading) |
+| – | sim-27-moonclose | simulation, what-if | 29 Nov 6:01am | no reading yet | | | | |
+| – | studycrest-31-nursing-dose | ad, spot the mistake | 29 Nov 12:02pm | no reading yet | | | | |
+| – | sim-28-jupiter | simulation, what-if | 29 Nov 6:01pm | no reading yet | | | | |
+| – | sim-29-tacoma | simulation, real event | 30 Nov 12:02am | no reading yet | | | | |
+
+### What it says
+- Ads and simulations have swapped places since last week. The four ads with a settled reading had 503 to 1,031 views (middle value 811); the four settled simulations had 67 to 152 (middle value 96.5). Last week it was 148 against about 600.
+- But the ads are shown, not watched: 1.6 to 2.4 seconds on average and one like each (0.1 to 0.2% of views). The simulations are watched for 8 to 13 seconds by the few who see them (Tunguska, 2.8 s, is the exception) and liked far more often (1.5 to 6.6%).
+- So neither kind is doing its job yet: ads reach people who leave before the app appears, and simulations hold people but are no longer being handed out. Every simulation since 21 Nov has stopped under about 220 views.
+- Subjects: physics ads are the top two, maths next. Among simulations the lift cable (your own body, one clear physical question) is watched longest; the slow historical build-ups are watched least.
+
+### Changes to the plan
+- Ads: from 30 Nov every ad is a Problem → Fix reel (owner's instruction, 29 Nov). It opens on the student's problem in the first second instead of a "spot the mistake" game, which is aimed squarely at the 2-second watch time. Compare next week: average watch of fix ads against 1.6 to 2.4 s for spot ads.
+- Simulations: from 30 Nov each one is told as a problem being solved, with the question in the first second and the numbers worked on screen. Tonight's is the hammer and the feather on the Moon, taken ahead of plan order because its answer can be worked out exactly on screen.
+- New ideas now lean to what-ifs that put a number on a question about you (how many balloons to lift you, how hard to throw a ball so it never lands, how far away the lightning was): three added tonight. Real events drop to about one in four and only ones with a single physical turn.
