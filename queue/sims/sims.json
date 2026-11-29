@@ -408,6 +408,19 @@
     "https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html",
     "https://britannica.com/video/148908/David-Scott-Apollo-15-falcon-feather-hammer-Aug-2-1971"
    ]
+  },
+  {
+   "file": "sim-31-balloons.mp4",
+   "title": "How many party balloons would it take to lift you?",
+   "made": "2026-11-30",
+   "caption": "How many party balloons would it take to lift you? Work it out: a litre of helium lifts about one gram, a party balloon carries about 10 grams, so a 60 kg person needs about 6,000 of them, a bunch six metres across. 🎈\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #helium #balloons #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Densities at 1 atm and 300 K: air 1.18 g/L ('about one point two grams'), helium 0.164 g/L (card '0.16 g'), so 'a one-liter balloon of helium can lift a mass of (1.18-0.164) = 1.02 g' (UCSB lecture demonstrations 36.39), said as 'about one gram'. Cross-check: 1000 cubic feet of helium lifts 68.5 lb at sea level (CRC Handbook, quoted by the University of Illinois physics department) = 31,071 g / 28,317 L = 1.10 g/L. An 11 inch (28 cm) latex party balloon: gas capacity 0.5 cu ft (0.015 m3), lift ability 0.35 oz (10 g), flying time 18 to 24 hours (Qualatex helium chart; Burton and Burton chart gives the same 0.5 cf and 10 g). 0.5 cu ft = 14.16 L ('about fourteen litres'); 14.16 x 1.02 = 14.4 g gross lift ('about fourteen grams'); the maker's 10 g is what is left after the balloon's own weight, so the film says the balloon 'has to carry its own skin' and gives no figure for the skin. Two sheets of paper: A4 is 0.210 x 0.297 m = 0.0624 m2, at 80 g/m2 that is 4.99 g a sheet, so 10 g is two sheets. You: 60 kg = 60,000 g; 60,000 / 10 = 6,000 balloons, which balances the weight exactly ('only just balances'), so a few more are needed to rise. The bunch is drawn to scale: 6,000 balloons 28 cm across on a close-packed lattice 30 cm apart (52 per cubic metre) fill 115 m3, a ball 6.0 m across ('about six metres across'); the house beside it is 6 m wide. 'Within a day they start to sink' is the maker's 18 to 24 hour flying time. The rise at the end is an illustration (its speed is not calculated). Voice: Kokoro blend through voice.py, every line checked by transcription.",
+   "sources": [
+    "https://web.physics.ucsb.edu/~lecturedemonstrations/Composer/Pages/36.39.html",
+    "https://van.physics.illinois.edu/ask/listing/2124",
+    "https://cdn.shopify.com/s/files/1/2705/4268/files/Qualatex-Helium-Chart_5.pdf",
+    "https://www.burtonandburton.com/_images/Helium_Balloon_Chart.pdf"
+   ]
   }
  ]
 }

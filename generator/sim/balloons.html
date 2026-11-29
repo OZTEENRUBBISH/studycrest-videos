@@ -1,0 +1,123 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How many party balloons would it take to lift you?  Told as a problem being solved: the question, why helium lifts (air 1.2 g/L, helium far less,
+// so about 1 g of lift per litre), one balloon (14 L, 14 g, about 10 g after its own skin), you (60 kg = 60,000 g), the answer (6,000), drawn to scale.
+// Every balloon in the bunch is drawn: 6,000 balloons 28 cm across, packed about 30 cm apart, make a ball about 6 m wide.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, cloud, skyDome, overlay, capAt, proj, tower, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/47.7/*END*/, NB = 6000;
+const L = /*L*/[0.35, 2.693, 4.361, 6.415, 9.09, 10.711, 13.746, 16.134, 17.921, 19.95, 22.135, 24.287, 26.073, 29.186, 32.359, 34.041, 36.15, 38.965, 41.595, 44.631]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.31, 6.36, "Helium floats because<br>it's <em>lighter than air</em>."], [6.37, 9.03, "Each litre of air weighs<br>about <em>1.2 grams</em>."], [9.04, 10.65, "Helium weighs<br><em>much less</em> than that."], [10.66, 13.34, "So each litre of helium<br>lifts about <em>one gram</em>."], [13.7, 16.07, "A party balloon holds<br>about <em>14 litres</em>."], [16.08, 17.86, "That's about<br><em>14 grams</em> of lift."], [17.87, 19.89, "But the balloon has to<br>carry its <em>own skin</em>."], [19.9, 22.08, "So each one lifts<br>only about <em>10 grams</em>."], [22.09, 23.78, "That's about<br><em>two sheets of paper</em>."], [24.24, 26.01, "Let's say you weigh<br><em>60 kilograms</em>."], [26.02, 28.64, "That's <em>60,000 grams</em>,<br>at 10 grams each."], [29.14, 31.05, "You would need<br><em>6,000 balloons</em>!"], [32.31, 33.98, "A bunch about<br><em>six metres</em> across."], [33.99, 35.94, "And that only just<br><em>balances</em> your weight."], [36.1, 37.76, "Add a few more,<br>and <em>up you go</em>!"], [38.92, 40.78, "But within a day,<br>they <em>start to sink</em>."], [41.55, 44.12, "Helium lifts very little,<br>because <em>air is so light</em>."]]/*END*/;
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:560px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.74);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:48px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #calc .n{font-weight:700;font-size:24px;letter-spacing:2.5px;text-transform:uppercase;color:#ffd64a;margin-top:12px}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.66),rgba(8,12,30,.36) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// =====================================================  the park and the fair
+const park = new THREE.Scene(); park.fog = new THREE.Fog(0xd6e7f3, 140, 900);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 3000);
+park.add(skyDome(0x2a74d6, 0xcfe6f7, 0xc3d7e4)); park.add(new THREE.HemisphereLight(0xdcecff, 0x9fb58a, 1.35));
+const sun = new THREE.DirectionalLight(0xffe7c4, 3.0); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; park.add(sun); park.add(sun.target);
+const setSun = (c, r) => { sun.target.position.copy(c); sun.position.set(c.x - 14, c.y + 24, c.z + 12); Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 110 }); sun.shadow.camera.updateProjectionMatrix(); };
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), mat(0x6fb35a)); g.receiveShadow = true; park.add(g); const p = box(3.4, 0.04, 400, 0xe2d6b8, -5.4, 0.02, 0); p.castShadow = false; park.add(p);
+  const Rt = rng(11); for (let i = 0; i < 80; i++) { const x = (Rt() - 0.5) * 200, z = -16 - Rt() * 150; if (Math.abs(x + 5.4) < 4) continue; const t = new THREE.Group(), h = 2 + Rt() * 2.5; t.add(box(0.4, h, 0.4, 0x7a5a3c, 0, h / 2, 0)); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5 + Rt() * 1.3, 0), mat([0x3fa35a, 0x2e8b4a, 0x58b868][k])); c.position.set((Rt() - 0.5) * 1.6, h + 0.8 + k * 0.8, (Rt() - 0.5) * 1.6); t.add(c); } t.position.set(x, 0, z); park.add(shadowAll(t)); }
+  for (let i = 0; i < 24; i++) { const tw = tower(Rt, 16 + Rt() * 12, 40 + Math.pow(Rt(), 1.6) * 130, 16 + Rt() * 12, {}); tw.position.set(-290 + i * 25 + Rt() * 8, 0, -240 - Rt() * 90); park.add(tw); }
+  for (let i = 0; i < 10; i++) { const c = cloud(Rt); c.position.set(-320 + i * 72 + Rt() * 30, 110 + Rt() * 80, -320 - Rt() * 200); c.scale.setScalar(1.6 + Rt() * 1.6); park.add(c); }
+  for (let i = 0; i < 60; i++) { const f = box(0.06, 0.06, 0.06, [0xffffff, 0xf2c94c, 0xff7eb6][i % 3], (Rt() - 0.5) * 22, 0.06, (Rt() - 0.5) * 16 - 1); f.castShadow = false; park.add(f); }
+  // fair tents (striped) and a big wheel in the distance
+  for (const [x, z, c] of [[-13, -13, 0xe2574c], [12.5, -15, 0x2f56d6], [20, -8, 0xf2c94c], [-21, -7, 0x2bb673]]) { const t = new THREE.Group(); t.add(box(4.4, 2.3, 4.4, 0xf7f3ea, 0, 1.15, 0)); for (let k = 0; k < 8; k++) { const m = new THREE.Mesh(new THREE.ConeGeometry(3.5, 2.2, 8, 1, false, k / 8 * 6.283, 0.7854), mat(k % 2 ? c : 0xffffff, { side: THREE.DoubleSide })); m.position.y = 3.4; t.add(m); } t.add(box(0.08, 1.0, 0.08, 0x8d8d8d, 0, 4.9, 0)); t.add(box(0.7, 0.4, 0.04, c, 0.38, 5.2, 0)); t.position.set(x, 0, z); t.rotation.y = Rt() * 0.6; park.add(shadowAll(t)); }
+  { const w = new THREE.Group(), rim = new THREE.Mesh(new THREE.TorusGeometry(15, 0.35, 6, 28), mat(0xe9ecf2)); w.add(rim); for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, s = box(0.18, 15, 0.18, 0xcfd4dc, Math.cos(a) * 7.5, Math.sin(a) * 7.5, 0); s.rotation.z = a - Math.PI / 2; w.add(s); w.add(box(1.8, 1.5, 1.4, [0xe2574c, 0xf2c94c, 0x2f56d6, 0x2bb673][k % 4], Math.cos(a) * 15, Math.sin(a) * 15 - 1.0, 0)); }
+    w.position.set(34, 17.5, -70); w.rotation.y = -0.35; park.add(shadowAll(w)); const l1 = box(0.5, 19, 0.5, 0xcfd4dc, 30.5, 9, -70.6), l2 = box(0.5, 19, 0.5, 0xcfd4dc, 37.5, 9, -69.4); l1.rotation.z = -0.19; l2.rotation.z = 0.19; park.add(l1); park.add(l2); }
+  // a house, for scale: 6 m wide
+  { const h = new THREE.Group(); h.add(box(6, 3.0, 5, 0xf1e6d2, 0, 1.5, 0)); const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 3.9, 2.1, 4, 1), mat(0xb5533c)); roof.rotation.y = Math.PI / 4; roof.scale.set(1.12, 1, 0.95); roof.position.y = 4.05; h.add(roof); h.add(box(1.0, 2.0, 0.08, 0x6b4a2e, 0, 1.0, 2.52)); for (const x of [-1.9, 1.9]) h.add(box(1.1, 1.0, 0.08, 0x9fc3e8, x, 1.75, 2.52)); h.add(box(0.6, 1.2, 0.6, 0x9b6a55, 1.6, 4.6, -0.6));
+    h.position.set(-11.5, 0, -3.5); h.rotation.y = 0.35; park.add(shadowAll(h)); }
+  const bench = new THREE.Group(); bench.add(box(1.8, 0.08, 0.5, 0x8a6d3b, 0, 0.5, 0)); bench.add(box(1.8, 0.5, 0.08, 0x8a6d3b, 0, 0.85, -0.24)); for (const x of [-0.8, 0.8]) bench.add(box(0.08, 0.5, 0.45, 0x3a3f47, x, 0.25, 0)); bench.position.set(4.6, 0, -3.2); bench.rotation.y = -0.35; park.add(shadowAll(bench));
+  // the helium cylinder beside you
+  { const c = new THREE.Group(), cy = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 1.3, 12), mat(0x8a5a2b, { metalness: 0.5, roughness: 0.5 })); cy.position.y = 0.65; c.add(cy); const top = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 6, 0, 6.283, 0, 1.57), mat(0x8a5a2b, { metalness: 0.5, roughness: 0.5 })); top.position.y = 1.3; c.add(top); c.add(box(0.08, 0.14, 0.08, 0xc9ccd2, 0, 1.47, 0)); c.add(box(0.3, 0.05, 0.05, 0xc9ccd2, 0.1, 1.5, 0)); c.position.set(1.5, 0, -0.5); park.add(shadowAll(c)); }
+  const Rp = rng(4); for (const [x, z, k, ry] of [[4.4, -3.15, 'sit', -0.35], [-5.6, -7, 'walk', 0], [-5.0, 9, 'walk', Math.PI], [6.5, -6, 'stand', -0.8], [-4.2, -2.5, 'stand', 0.9], [8.5, 1.5, 'stand', -1.2], [-8, 3.5, 'stand', 1.1], [3.2, -8.5, 'stand', -0.3]]) { const p = person(Rp, k); p.position.set(x, k === 'sit' ? 0.12 : 0, z); p.rotation.y = ry; p.userData.pose(1.2, k); park.add(p); } }
+
+// =====================================================  you, the harness and the bunch
+const rig = new THREE.Group(); park.add(rig);
+const hero = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12 }); hero.scale.setScalar(1.12); rig.add(hero);
+{ const h = hero.userData.hips; h.add(box(0.5, 0.09, 0.3, 0x2a2d33, 0, 0.5, 0)); h.add(box(0.5, 0.09, 0.3, 0x2a2d33, 0, 0.16, 0)); for (const x of [-0.15, 0.15]) h.add(box(0.07, 0.5, 0.3, 0x2a2d33, x, 0.36, 0)); }
+const KNOT = V(0, 2.75, 0), RB = 3.1, CY = 0.5 + RB;      // the knot above your head; the bunch is a ball of radius RB whose centre is CY above the knot
+const bunch = new THREE.Group(); bunch.position.copy(KNOT); rig.add(bunch);
+const PTS = []; { const a = 0.30 / Math.SQRT2, m = Math.ceil(RB / a) + 1, Rj = rng(60); for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) for (let k = -m; k <= m; k++) { if ((i + j + k) & 1) continue; const x = i * a, y = j * a, z = k * a; if (x * x + y * y + z * z > RB * RB) continue; PTS.push([x + (Rj() - 0.5) * 0.06, CY + y + (Rj() - 0.5) * 0.06, z + (Rj() - 0.5) * 0.06, Rj()]); }
+  PTS.sort((p, q) => Math.hypot(p[0], p[1], p[2]) - Math.hypot(q[0], q[1], q[2])); if (PTS.length < NB) throw new Error('bunch too small: ' + PTS.length); PTS.length = NB; }
+const COLS = [0xe53935, 0xffc107, 0x1e88e5, 0x43a047, 0xff7043, 0x8e24aa, 0xec407a, 0x26c6da, 0xfdd835, 0xffffff];
+const bGeo = new THREE.IcosahedronGeometry(0.14, 1); bGeo.scale(1, 1.17, 1);
+const balloons = new THREE.InstancedMesh(bGeo, new THREE.MeshLambertMaterial({ flatShading: true, emissive: 0x222222 }), NB); balloons.castShadow = true; balloons.receiveShadow = false; balloons.frustumCulled = false;
+{ const d = new THREE.Object3D(), c = new THREE.Color(); for (let i = 0; i < NB; i++) { const p = PTS[i]; d.position.set(p[0], p[1], p[2]); d.rotation.set((p[3] - 0.5) * 0.5, p[3] * 6, (p[3] * 7 % 1 - 0.5) * 0.5); d.updateMatrix(); balloons.setMatrixAt(i, d.matrix); balloons.setColorAt(i, c.set(COLS[Math.floor(p[3] * 977) % COLS.length])); } balloons.instanceMatrix.needsUpdate = true; balloons.instanceColor.needsUpdate = true; }
+bunch.add(balloons);
+const NS = 700, strings = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf4f4f4, transparent: true, opacity: 0.75 })); { const a = new Float32Array(NS * 6); for (let i = 0; i < NS; i++) { const p = PTS[i < 120 ? i : Math.floor(120 + (i - 120) * (NB - 121) / (NS - 120))]; a.set([0, 0, 0, p[0], p[1] - 0.16, p[2]], i * 6); } strings.geometry.setAttribute('position', new THREE.BufferAttribute(a, 3)); strings.frustumCulled = false; } bunch.add(strings);
+const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 5), mat(0xf4f4f4)); rig.add(rope);
+// one small card hanging under the single balloon: its 10 g load, two sheets of paper
+const sheets = new THREE.Group(); for (const k of [0, 1]) { const s = box(0.21, 0.297, 0.004, 0xffffff, k * 0.03, -0.15 - k * 0.012, k * 0.012); s.rotation.z = k * 0.12; sheets.add(s); } park.add(sheets);
+const post = makePost(renderer, park, cam, { bloom: 0.14, bloomThreshold: 0.95, warm: 0.03, sat: 1.18 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { calc: L[2] - 0.3, one: L[6] - 0.3, you: L[11] - 0.3, g0: L[11] + 0.3, g1: L[13] + 0.25, rev: L[13] - 0.3, wide: L[14] - 0.35, bal: L[15] - 0.3, up: L[16] + 0.55, sink: L[17] - 0.35, fin: L[18] - 0.3, end: L[19] - 0.25 };
+function count(t) { if (t < T.calc) return 12; if (t < T.g0) return 1; if (t < T.g1) return Math.max(1, Math.min(NB, Math.round(Math.pow(NB, easeIn(seg(t, T.g0, T.g1)) * 0.35 + seg(t, T.g0, T.g1) * 0.65)))); return NB; }
+function rigY(t) { if (t < T.bal) return 0; if (t < T.up) return 0.05 * smooth(seg(t, T.bal, T.bal + 1)) * (1 + 0.5 * Math.sin((t - T.bal) * 2.2)); if (t < T.sink) { const s = t - T.up; return 0.075 + 0.5 * 0.55 * s * s; } if (t < T.fin) return 0; return 1.3 + 0.32 * (t - T.fin); }
+function camPath(keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); }
+function frame(t) {
+  const n = count(t), y = rigY(t), air = y > 0.04, sinking = t >= T.sink && t < T.fin;
+  balloons.count = n; strings.geometry.setDrawRange(0, Math.min(NS, n <= 120 ? n : 120 + Math.floor((n - 120) * (NS - 120) / (NB - 120))) * 2);
+  rig.position.y = y; const u = hero.userData; u.pose(t * 1.1, air && t >= T.up ? 'float' : 'stand'); u.aL.rotation.x = u.aR.rotation.x = -2.95; u.aL.rotation.z = -0.16; u.aR.rotation.z = 0.16; if (air && t >= T.up) { u.lL.rotation.x = 0.25 + Math.sin(t * 2.1) * 0.3; u.lR.rotation.x = -0.2 + Math.cos(t * 1.7) * 0.3; }
+  const sw = Math.sin(t * 0.8) * 0.02 + Math.sin(t * 1.9) * 0.008; bunch.rotation.set(Math.cos(t * 0.6) * 0.012, t * (n > 200 ? 0.02 : 0.1), sw); const sq = sinking ? 1 - 0.1 * smooth(seg(t, T.sink, T.fin)) : 1; bunch.scale.set(sinking ? 1.04 : 1, sq, sinking ? 1.04 : 1); bunch.position.y = KNOT.y - (sinking ? 0.5 * smooth(seg(t, T.sink, T.fin)) : 0);
+  rope.position.set(0, (bunch.position.y + 2.28) / 2, 0); rope.scale.y = Math.max(0.01, bunch.position.y - 2.28);
+  const one = t >= T.one + 0.3 && t < T.you; sheets.visible = t >= L[10] + 0.2 && t < T.you; if (sheets.visible) { const p = PTS[0], a = easeOut(seg(t, L[10] + 0.2, L[10] + 0.6)); sheets.position.set(p[0] * 0.55, KNOT.y + p[1] * 0.55 + 0.02 - 0.0, p[2] * 0.55); sheets.scale.setScalar(a); sheets.rotation.y = 0.5 + Math.sin(t * 1.3) * 0.25; }
+  const c = V(0, 4 + y, 0); let r = 9;
+  if (t < T.calc) camPath([[0, V(3.4, 1.5, 8.6), V(-0.2, 2.9, 0), 50], [L[1], V(2.2, 1.6, 6.6), V(-0.3, 2.9, 0), 46], [T.calc, V(1.7, 1.7, 5.8), V(-0.3, 2.9, 0), 46]], t);
+  else if (t < T.one) camPath([[T.calc, V(-0.2, 2.5, 4.3), V(-0.75, 2.75, 0), 44], [T.one, V(-0.1, 2.6, 3.9), V(-0.7, 2.85, 0), 44]], t), r = 6;
+  else if (t < T.you) camPath([[T.one, V(-1.5, 2.5, 3.9), V(-0.6, 2.85, 0), 44], [T.you, V(-1.2, 2.6, 3.5), V(-0.55, 2.95, 0), 44]], t), r = 6;
+  else if (t < T.rev) camPath([[T.you, V(1.2, 1.5, 6.4), V(-0.8, 2.6, 0), 48], [T.g0 + 1.2, V(1.6, 1.6, 8.5), V(-1.0, 3.2, 0), 50], [T.rev, V(3.2, 1.7, 14.5), V(-1.6, 5.2, 0), 52]], t), r = 10;
+  else if (t < T.wide) camPath([[T.rev, V(4.5, 1.6, 17.5), V(-1.8, 5.6, 0), 54], [T.wide, V(3.2, 1.5, 19.5), V(-1.8, 5.9, 0), 54]], t), r = 12;
+  else if (t < T.bal) camPath([[T.wide, V(7.5, 3.4, 23), V(-5.2, 5.0, -1), 50], [T.bal, V(9.5, 4.2, 23.5), V(-5.2, 5.0, -1), 50]], t), r = 16;
+  else if (t < T.sink) camPath([[T.bal, V(2.3, 0.45, 4.4), V(-0.35, 1.35, 0), 46], [T.up, V(2.1, 0.4, 4.2), V(-0.35, 1.4, 0), 46], [T.up + 1.0, V(2.4, 0.5, 5.2), V(-0.4, 1.8, 0), 48], [T.sink, V(3.4, 0.7, 8.5), V(-0.8, 3.6, 0), 52]], t), r = 10;
+  else if (t < T.fin) camPath([[T.sink, V(-3.5, 1.5, 15.5), V(-1.4, 4.6, 0), 54], [T.fin, V(-2.5, 1.5, 14.5), V(-1.4, 4.5, 0), 54]], t), r = 12;
+  else camPath([[T.fin, V(5, 1.2, 15), V(-1.6, 6.0, 0), 56], [L[19], V(7, 1.6, 19), V(-1.8, 7.0, 0), 56], [DUR, V(8, 2.0, 21), V(-1.9, 7.8, 0), 56]], t), r = 13;
+  setSun(c, r); post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const fmt = (x) => Math.round(x).toLocaleString('en-US');
+function overlayFrame(t) {
+  const ta = t < T.calc - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.calc - 0.5, T.calc - 0.1)) : 0;
+  O.set(O.title, 'How many <em>balloons</em><br>would it take<br>to <em>lift you</em>?'); O.show(O.title, ta); O.title.style.top = '900px'; O.title.style.fontSize = '84px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1250px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  if (t >= T.rev + 0.2 && t < T.bal) { chip = 'Drawn to scale'; cha = win(T.rev + 0.2, T.bal); } else if (t >= T.sink + 0.2 && t < T.fin) { chip = 'The next day'; cha = win(T.sink + 0.2, T.fin); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px';
+  // the sum, built line by line as it is spoken: three cards, one per step of the problem
+  let html = '', ca2 = 0;
+  if (t >= T.calc && t < T.one) { ca2 = win(T.calc, T.one); html = '<div class="h">Step 1 · one litre</div>' + row(seg(t, L[3] + 0.3, L[3] + 0.6), 'Air ≈ <b>1.2 g</b>') + row(seg(t, L[4] + 0.3, L[4] + 0.6), 'Helium ≈ <b>0.16 g</b>') + row(seg(t, L[5] + 0.4, L[5] + 0.7), 'Lift ≈ <b>1 g</b> per litre'); }
+  else if (t >= T.one && t < T.you) { ca2 = win(T.one, T.you); html = '<div class="h">Step 2 · one balloon</div>' + row(seg(t, L[6] + 0.3, L[6] + 0.6), 'Holds ≈ <b>14 L</b>') + row(seg(t, L[7] + 0.3, L[7] + 0.6), 'Lift ≈ <b>14 g</b>') + row(seg(t, L[8] + 0.5, L[8] + 0.8), '<i>minus its own skin</i>') + row(seg(t, L[9] + 0.4, L[9] + 0.7), 'Carries ≈ <b>10 g</b>') + `<div class="n" style="opacity:${seg(t, L[10] + 0.3, L[10] + 0.6).toFixed(3)}">About two sheets of A4 paper</div>`; }
+  else if (t >= T.you && t < T.wide) { ca2 = win(T.you, T.wide); html = '<div class="h">Step 3 · you</div>' + row(seg(t, L[11] + 0.4, L[11] + 0.7), 'You = <b>60 kg</b>') + row(seg(t, L[12] + 0.3, L[12] + 0.6), '= <b>60,000 g</b>') + row(seg(t, L[12] + 1.5, L[12] + 1.8), '60,000 ÷ 10') + row(seg(t, L[13] + 0.25, L[13] + 0.5), '= <b>6,000 balloons</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; const n = count(t);
+  if (t >= T.g0 && t < T.wide) { O.hudSet('Balloons', fmt(n), 'Lift ≈ ' + (n * 10 >= 1000 ? (n / 100).toFixed(n >= 1000 ? 0 : 1) + ' kg' : n * 10 + ' g') + ' of 60 kg'); ha = win(T.g0, T.wide + 0.05); O.hud.style.top = '840px'; }
+  else if (t >= T.wide + 0.1 && t < T.bal) { O.hudSet('Balloons', '6,000', 'Each 28 cm across\nBunch ≈ 6 m wide'); ha = win(T.wide + 0.1, T.bal); O.hud.style.top = '410px'; }
+  else if (t >= T.bal + 0.1 && t < T.sink) { O.hudSet('Lift', t < T.up ? '60 kg' : 'Over 60 kg', t < T.up ? '6,000 balloons × 10 g\nYour weight: 60 kg' : 'A few more balloons\nUp you go'); ha = win(T.bal + 0.1, T.sink); O.hud.style.top = '410px'; }
+  else if (t >= T.sink + 0.3 && t < T.fin) { O.hudSet('Float time', 'About a day', 'Helium leaks out\nthrough the rubber'); ha = win(T.sink + 0.3, T.fin); O.hud.style.top = '410px'; }
+  else if (t >= T.fin + 0.3 && t < T.end) { O.hudSet('To lift 60 kg', '6,000', 'Party balloons\n10 g of lift each'); ha = win(T.fin + 0.3, T.end); O.hud.style.top = '410px'; }
+  O.show(O.hud, ha); O.hud.style.left = '56px';
+  let lab = ''; const Lb = (x, y, a, html, al) => `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)};${al || ''}">${html}</div>`;
+  if (t >= T.wide + 0.5 && t < T.bal) { const a = win(T.wide + 0.5, T.bal), p = proj(V(-11.5, 5.6, -3.5), cam); lab += Lb(clamp(p[0] - 110, 50, 700), p[1] - 70, a, 'A house<br>6 m wide'); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, d, k] of [[T.calc, 0.3, 0.6], [T.one, 0.3, 0.5], [T.you, 0.3, 0.5], [T.rev, 0.25, 0.35], [T.wide, 0.3, 0.5], [T.bal, 0.3, 0.5], [T.sink, 0.3, 0.6], [T.fin, 0.3, 0.5]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>
