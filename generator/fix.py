@@ -73,6 +73,28 @@ FIX = {
             ("Now you've sat the test before the test!", "reveal", "result")] + OFFER,
     body="StudyCrest's Test Predictor writes a practice test from your test notice and a past paper: the same number of questions and marks, with new questions. Sit it against the timer, then get it marked.",
     hook_caption="Test on Friday, and no idea what's on it? 😬", hashtags="#physics #dynamics #practicetest"),
+ # problem: not knowing why an answer is wrong. subject: chemistry. CaCO3: 40 + 12 + 3 x 16 = 100 g/mol; 0.25 x 100 = 25 g.
+ # wrong: one oxygen counted, 40 + 12 + 16 = 68; 0.25 x 68 = 17 g.
+ "chemistry-molar-mass": dict(tag="CHEMISTRY · MOLAR MASS", problem="not knowing why an answer is wrong", subject="chemistry",
+    q="Find the mass of 0.25 mol of calcium carbonate, CaCO3. (Ca = 40, C = 12, O = 16)",
+    lines=["m = n × M", "M = 40 + 12 + 16 = 68", "m = 0.25 × 68 = 17 g"], wrong=1,
+    hint="Hint: how many oxygens are in CO3?", fix="M = 40 + 12 + 48 = 100", final="m = 0.25 × 100 = 25 g",
+    hook=Q3("Wrong answer.", "And no idea", "why?"), cover=("Wrong answer.", "And no idea", "why?"),
+    heads=dict(problem=("Your answer doesn't match.", "But which line is wrong?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Now you know why:", "25 g, not 17 g.")),
+    script=[("Got it wrong, and no idea why?", "hook", "hook"),
+            ("A quarter of a mole of calcium carbonate.", "explain", "q", "0.25 mol of calcium carbonate."),
+            ("Mass is moles times molar mass.", "explain", "w0"),
+            ("And you get seventeen grams.", "explain", "w2", "And you get 17 grams."),
+            ("The answer key says twenty-five. But why?", "explain", "doubt", "The answer key says 25. But why?"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, how many oxygens?", "explain", "hint"),
+            ("Three oxygens make forty-eight, not sixteen.", "explain", "fix", "Three oxygens make 48, not 16."),
+            ("The mass? Twenty-five grams!", "reveal", "final", "The mass? 25 grams!"),
+            ("Now you know exactly where it went wrong.", "explain", "result")] + OFFER,
+    hook_caption="Got it wrong, and no idea why? 🤔", hashtags="#chemistry #moles #chemistrystudent"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).
