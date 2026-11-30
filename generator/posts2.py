@@ -190,6 +190,12 @@ POSTS = {
  "N-would-your-working-pass": lambda n=2: [
     question("blue", "🔎", "Would your working pass a line-by-line check?", "Try StudyCrest free for 30 days and find out."),
     cta_slide("blue", 1, n, kicker="It checks every line of your working.")],
+ "O-practise-on-a-test-like-yours": lambda n=5: [
+    cover("ink", "⏳", "Test this week?", "StudyCrest's Test Predictor writes a practice test from your test notice and a past paper.", 0, n, accent="Sit a practice one"),
+    shot_slide("ink", "It follows your test notice", "tp_sample.png", (0, 570, 1316, 910), "Same number of questions and marks as your real test.", 1, n),
+    shot_slide("ink", "Sit it on the clock", "tp_sample.png", (0, 40, 1300, 380), "A timer shows the time you'd have in the real test.", 2, n),
+    steps_slide("ink", "Then find out where you stand", [("Answer your way", "Type, write with your pen, or photograph it"), ("Get it marked", "Question by question"), ("Know what to fix", "Your mistakes and what to study next")], 3, n),
+    cta_slide("ink", 4, n)],
 }
 
 if __name__ == "__main__":
