@@ -176,7 +176,7 @@ Owner's instruction, 29 Nov 2026: the voice must be engaging, not dull. One narr
   Known trap: "StudyCrest" in the middle of a sentence before a verb is slurred; put the name at the end of the line
   or at the start of one ("Now every line gets checked by StudyCrest.").
   The check reads Whisper's short units as words ("8 km", "5 m", "28,000 km/h" match "eight kilometres", "five metres",
-  "twenty-eight thousand kilometres an hour"); a failed line is cached in `voice/cache`, so delete its entry after fixing the check.
+  "twenty-eight thousand kilometres an hour"), also "km/s", "m/s" and "cm", and accepts a one-word line that Whisper writes several times over ("Four."); a failed line is cached in `voice/cache`, so delete its entry after fixing the check.
 - `soundlib.py` holds the original sound: `music_bed` (a quiet bed), `whoosh` (each cut), `hit` (the mistake is
   flagged), `chime` (the fix), `pencil`, `tickfx`. Everything is synthesised here; never use copyrighted music.
   Bed and effects are ducked under the voice. Captions run word by word in time with the voice.
@@ -227,7 +227,8 @@ with pen or keyboard, get it marked), and keep the "sample test" label on screen
 calculator ad needs its own screens in `app/` and its own branch in `screens_frame`.
 
 Made so far: `finance-interest` (silly slips), `physics-test-predictor` (what is on the test), `chemistry-molar-mass` (not knowing
-why an answer is wrong: the answer key disagrees, the check flags the line and the hint says where to look; 1 Dec 2026).
+why an answer is wrong: the answer key disagrees, the check flags the line and the hint says where to look; 1 Dec 2026),
+`maths-pythagoras` (silly slips: the squares added when the hypotenuse was given; 1 Dec 2026).
 
 ## StudyCrest Business reels (owner's instruction, 15 Nov 2026: 2 reels + 1 swipe post a day)
 

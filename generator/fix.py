@@ -95,6 +95,28 @@ FIX = {
             ("The mass? Twenty-five grams!", "reveal", "final", "The mass? 25 grams!"),
             ("Now you know exactly where it went wrong.", "explain", "result")] + OFFER,
     hook_caption="Got it wrong, and no idea why? 🤔", hashtags="#chemistry #moles #chemistrystudent"),
+ # problem: silly slips losing marks. subject: maths. Hypotenuse 13, side 5: x² = 13² − 5² = 144, x = 12 cm.
+ # wrong: the squares added as if x were the hypotenuse, 13² + 5² = 194, x = 13.9 cm (longer than the hypotenuse).
+ "maths-pythagoras": dict(tag="MATHS · PYTHAGORAS", problem="silly slips losing marks", subject="maths",
+    q="A right-angled triangle has a hypotenuse of 13 cm and one side of 5 cm. Find the length of the other side, x.",
+    lines=["a² + b² = c²", "x² = 13² + 5² = 194", "x ≈ 13.9 cm"], wrong=1,
+    hint="Hint: which side is the hypotenuse?", fix="x² = 13² − 5² = 144", final="x = 12 cm",
+    hook=Q3("One small slip.", "Whole answer", "gone?"), cover=("One small slip.", "Whole answer", "gone?"),
+    heads=dict(problem=("You knew the rule.", "One slip took the marks."), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right answer:", "x = 12 cm.")),
+    script=[("One small slip, and the whole answer is gone?", "hook", "hook"),
+            ("A right triangle. Hypotenuse thirteen, one side five.", "explain", "q", "A right triangle. Hypotenuse 13, one side 5."),
+            ("You know Pythagoras, so you write it out.", "explain", "w0"),
+            ("You get thirteen point nine centimetres.", "explain", "w2", "You get 13.9 centimetres."),
+            ("Longer than the hypotenuse? That can't be right.", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, which side is the hypotenuse?", "explain", "hint"),
+            ("Thirteen is the longest side, so you subtract.", "explain", "fix", "13 is the longest side, so you subtract."),
+            ("The missing side? Twelve centimetres!", "reveal", "final", "The missing side? 12 centimetres!"),
+            ("Caught while you're still writing.", "explain", "result")] + OFFER,
+    hook_caption="One small slip, and the whole answer is gone? 😩", hashtags="#maths #pythagoras #mathshelp"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).

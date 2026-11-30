@@ -107,7 +107,7 @@ def _num(n):
     if n < 1000: return _ONES[n // 100] + " hundred" + ("" if n % 100 == 0 else " and " + _num(n % 100))
     if n < 1000000: return _num(n // 1000) + " thousand" + ("" if n % 1000 == 0 else " " + _num(n % 1000))
     return _num(n // 1000000) + " million" + ("" if n % 1000000 == 0 else " " + _num(n % 1000000))
-_SAME = {"studycrest": "study crest", "ok": "okay", "percent": "per cent", "metres": "meters", "metre": "meter", "litres": "liters", "litre": "liter", "kilometres": "kilometers",
+_SAME = {"studycrest": "study crest", "ok": "okay", "percent": "per cent", "metres": "meters", "metre": "meter", "litres": "liters", "litre": "liter", "kilometres": "kilometers", "centimetres": "centimeters", "centimetre": "centimeter", "millimetres": "millimeters", "kilometre": "kilometers", "kilometer": "kilometers",
          "its": "it's", "youre": "you're", "dont": "don't", "cant": "can't", "thats": "that's", "heres": "here's", "whats": "what's", "theres": "there's"}
 def _year(m):
     n = int(m.group(0)); a, b = n // 100, n % 100
@@ -117,7 +117,7 @@ def _norm(text, years=False):
     if years: t = re.sub(r"(?<![\d.,$])(1[1-9]|20)\d\d(?!\d)", _year, t)      # 1971 -> nineteen seventy one
     t = t.replace("study crest", "studycrest").replace("%", " percent ").replace("$", " dollars ").replace("’", "'")
     t = re.sub(r"(\d),(\d{3})", r"\1\2", t); t = re.sub(r"dollars\s+([\d.]+)", r"\1 dollars", t); t = re.sub(r"(\d+)\.(\d+)", lambda m: _num(int(m.group(1))) + " point " + " ".join(_ONES[int(c)] for c in m.group(2)), t)
-    t = re.sub(r"(\d)\s*km/h\b", r"\1 kilometers an hour", t); t = re.sub(r"(\d)\s*km\b", r"\1 kilometers", t); t = re.sub(r"(\d)\s*m\b", r"\1 meters", t)      # Whisper writes units short: 8 km, 5 m, 28,000 km/h
+    t = re.sub(r"(\d)\s*km/s\b", r"\1 kilometers a second", t); t = re.sub(r"(\d)\s*m/s\b", r"\1 meters a second", t); t = re.sub(r"(\d)\s*km/h\b", r"\1 kilometers an hour", t); t = re.sub(r"(\d)\s*km\b", r"\1 kilometers", t); t = re.sub(r"(\d)\s*m\b", r"\1 meters", t)      # Whisper writes units short: 8 km, 5 m, 28,000 km/h
     t = re.sub(r"\d+", lambda m: " " + _num(int(m.group(0))) + " ", t); t = re.sub(r"[^a-z' ]", " ", t)
     words = [w.strip("'") for w in t.split()]; out = []
     for w in words:
@@ -142,6 +142,7 @@ def transcribe(a):
 def check(a, text):
     """(ok, heard): ok when every word of the line is heard, in order (numbers and spellings normalised)."""
     heard = transcribe(a); w = _norm(text)
+    if len(w) == 1 and set(_norm(heard)) == set(w): return True, heard      # a one-word line ("Four."): Whisper can loop on a very short clip and write the word several times
     return any(w == h or difflib.SequenceMatcher(None, w, h).ratio() >= 0.93 for h in (_norm(heard), _norm(heard, years=True))), heard
 
 def speak(text, role="explain", verify=True):
