@@ -434,6 +434,19 @@
     "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-the-international-space-station/",
     "https://coolcosmos.ipac.caltech.edu/ask/282-How-fast-does-the-Space-Station-travel-"
    ]
+  },
+  {
+   "file": "sim-33-thunder.mp4",
+   "title": "You see a flash, then count five seconds to the thunder. How far away was the lightning?",
+   "made": "2026-12-01",
+   "caption": "You see a flash, then count five seconds to the thunder. How far away was the lightning? Work it out: light arrives almost at once, but sound crawls at about 340 metres a second, so five seconds puts the strike about 1.7 km away. Three seconds is about one kilometre, and if you can hear thunder, you're in range. ⚡\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #lightning #thunder #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Arithmetic run in Python. Light: 299,792 km/s, said as 'three hundred thousand kilometres a second'; across 1.7 km it takes 1,715 / 299,792,458 = 0.0000057 s (HUD: 'Light took 0.000006 s'). Sound in air: 331.3 x sqrt(1 + T/273.15) = 343.2 m/s at 20 C, said and shown as 'about 340 metres a second'. The count is in real time: the flash is at T0, the words One to Five are centred on T0 + 1 ... T0 + 5 s, the sound ring crosses the town at 34 units a second (1 unit = 10 m) and reaches the house, 170 units away, at T0 + 5.0 s, when the thunder is heard. The sum: 5 s x 340 m/s = 1,700 m = 1.7 km ('under two kilometres'); with 343 m/s it is 1,716 m. Shortcut: 1 km / 343 m/s = 2.9 s, so 'three seconds is about one kilometre' (NOAA: divide the seconds by five for miles, by three for kilometres). The catch: NOAA says lightning can strike more than 10 miles (16.1 km) away from the location of rainfall and that if you can hear thunder you are within striking distance; said as 'Lightning can strike sixteen kilometres from the rain'. Advice on the HUD is NOAA's: when thunder roars, go indoors, and stay there until 30 minutes after the last thunder. The opening strike also has its thunder five real seconds after its flash. Houses, people, the mast and the bolts are drawn far too big, so the map scenes are labelled 'Not to scale'. Voice: Kokoro blend through voice.py (huggingface.co not reachable), every line checked by transcription; finished audio transcribed again after the mux.",
+   "sources": [
+    "https://www.noaa.gov/jetstream/lightning-safety",
+    "https://www.weather.gov/shv/awarenessweek_severe_lightning",
+    "https://www.weather.gov/media/ilm/Lightning_NWSILM.pdf",
+    "https://scied.ucar.edu/kids/thunderstorms/safe-during-thunderstorm"
+   ]
   }
  ]
 }

@@ -1,0 +1,169 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// You see a flash, then count five seconds to the thunder. How far away was the lightning?  Told as a problem being solved: the question, the two
+// speeds (light about 300,000 km/s, sound about 340 m/s), the count in real time (the flash is at T0, the sound ring crosses the town at 340 m/s
+// and reaches your house at T0 + 5 s), the sum (5 x 340 = 1,700 m), the shortcut (3 seconds is about 1 km), the catch (lightning can strike more
+// than 10 miles, 16 km, from the rain: NOAA) and what to do (get indoors). One unit of the world is 10 m along the road: the strike is 170 units
+// (1.7 km) from the house. Houses, people and the bolt are drawn far too big, so the map scenes are labelled "not to scale".
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, person, skyDome, overlay, capAt, proj, tower, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/48.7/*END*/, T0 = /*T0*/18.09/*END*/;
+const L = /*L*/[0.35, 2.621, 3.925, 5.475, 8.444, 10.738, 12.895, 15.76, 18.861, 19.838, 20.834, 21.827, 22.831, 24.59, 27.557, 30.24, 33.361, 36.721, 37.784, 40.777, 43.304, 45.64]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[5.42, 8.38, "Light is fast. <em>300,000</em><br>kilometres a second."], [8.39, 10.53, "The flash reaches you<br><em>almost instantly</em>."], [10.69, 12.83, "But sound is slow. It<br><em>crawls</em> through the air."], [12.84, 15.35, "About <em>340 metres</em><br>a second."], [15.71, 17.59, "Start counting when<br>you <em>see the flash</em>."], [18.81, 19.57, "<em>One.</em>"], [19.79, 20.59, "<em>Two.</em>"], [20.78, 21.6, "<em>Three.</em>"], [21.78, 22.6, "<em>Four.</em>"], [22.78, 23.6, "<em>Five.</em>"], [24.54, 27.5, "Thunder! <em>5 seconds</em><br>at <em>340 metres</em>."], [27.51, 29.74, "That's <em>1,700 metres</em>."], [30.19, 32.45, "The strike was under<br><em>two kilometres</em> away!"], [33.31, 36.11, "Quick rule: <em>3 seconds</em><br>is about <em>1 kilometre</em>."], [36.67, 37.72, "But here's <em>the catch</em>."], [37.73, 40.57, "Lightning can strike<br><em>16 kilometres</em> from the rain."], [40.73, 42.89, "So if you can hear thunder,<br><em>you're in range</em>."], [43.25, 45.13, "Count the seconds,<br>then <em>get indoors</em>."]]/*END*/;
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:560px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.78);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:48px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #calc .n{font-weight:700;font-size:24px;letter-spacing:2.5px;text-transform:uppercase;color:#ffd64a;margin-top:12px}
+  #cap{background:rgba(8,12,30,.55);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.72),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{background:rgba(8,12,30,.55);padding:6px 14px;border-radius:12px}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const D = 170, VS = 34;      // the strike is 170 units (1.7 km) up the road; sound covers 34 units (340 m) a second
+
+// =====================================================  the town at night
+const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x0d1424, 150, 620);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.1, 3000);
+scene.add(skyDome(0x070b18, 0x1b2740, 0x0a0f1a));
+const hemi = new THREE.HemisphereLight(0x8fa6d8, 0x1a2230, 1.25); scene.add(hemi);
+const moon = new THREE.DirectionalLight(0x9db4e6, 0.9); moon.position.set(60, 120, 80); scene.add(moon);
+const flashD = new THREE.DirectionalLight(0xcfdcff, 0); flashD.position.set(0, 90, -D - 20); scene.add(flashD);
+const GLOW = (c, k = 1) => { const m = new THREE.MeshBasicMaterial({ color: c, fog: false }); m.color.multiplyScalar(k); return m; };
+const WIN = GLOW(0xffd98a, 1.5), WIN2 = GLOW(0xfff0c0, 2.2), LAMP = GLOW(0xffe2a0, 2.4);
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), mat(0x1d3327)); scene.add(g);
+  const road = box(7, 0.06, D + 60, 0x2a2f3a, 0, 0.03, -D / 2 + 10); scene.add(road);
+  for (let z = 12; z > -D - 16; z -= 6) scene.add(box(0.3, 0.02, 2.6, 0xc9ccd6, 0, 0.08, z));
+  const R = rng(343);
+  // houses on both sides of the road, lit windows facing the camera
+  const roofs = [0x7a3b34, 0x4a5568, 0x6b4a3a, 0x39465a, 0x8a5a44], walls = [0xc9c2b8, 0xd8d2c6, 0xa9b4bf, 0xb7a58f, 0xe2d9c8];
+  const house = (x, z, s = 1) => { const g = new THREE.Group(), w = (5 + R() * 3) * s, h = (3.6 + R() * 2.2) * s, d = (5 + R() * 2.5) * s; g.add(box(w, h, d, walls[Math.floor(R() * 5)], 0, h / 2, 0));
+    const rf = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 2.4 * s, 4), mat(roofs[Math.floor(R() * 5)])); rf.rotation.y = Math.PI / 4; rf.position.y = h + 1.2 * s; rf.scale.set(1, 1, d / w); g.add(rf);
+    for (let i = 0; i < 3; i++) if (R() < 0.75) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.0 * s, 1.1 * s, 0.1), R() < 0.3 ? WIN2 : WIN); m.position.set((i - 1) * w * 0.3, h * 0.55, d / 2 + 0.03); g.add(m); }
+    for (let i = 0; i < 2; i++) if (R() < 0.6) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.1 * s, 1.0 * s), WIN); m.position.set((x < 0 ? 1 : -1) * (w / 2 + 0.03), h * 0.55, (i - 0.5) * d * 0.5); g.add(m); }
+    g.position.set(x, 0, z); g.rotation.y = (R() - 0.5) * 0.2; scene.add(g); };
+  for (let z = -14; z > -D + 14; z -= 9.5) for (const sx of [-1, 1]) for (let c = 0; c < 6; c++) { if (R() < 0.2) continue; const x = sx * (10 + c * 11.5 + R() * 3); if (Math.abs(z + 92) < 26 && c > 0 && c < 5) continue; house(x, z + R() * 3); }
+  // a small downtown half way: taller blocks with lit windows
+  for (let i = 0; i < 14; i++) { const sx = i % 2 ? 1 : -1, tw = tower(R, 9 + R() * 5, 16 + R() * 30, 9 + R() * 5, { night: true }); tw.position.set(sx * (22 + R() * 30), 0, -72 - R() * 44); scene.add(tw); }
+  // trees, street lamps
+  const TG = new THREE.ConeGeometry(1.7, 5, 6), TM = mat(0x1f4a33), TM2 = mat(0x275a3c); for (let i = 0; i < 260; i++) { const x = (R() - 0.5) * 260, z = 20 - R() * (D + 90); if (Math.abs(x) < 6) continue; const t = new THREE.Mesh(TG, R() < 0.5 ? TM : TM2); const s = 0.7 + R() * 0.9; t.scale.setScalar(s); t.position.set(x, 2.5 * s + 0.6, z); scene.add(t); }
+  const LG = new THREE.SphereGeometry(0.42, 8, 6); for (let z = 4; z > -D + 6; z -= 14) for (const sx of [-1, 1]) { scene.add(box(0.16, 4.4, 0.16, 0x3a3f47, sx * 4.6, 2.2, z)); const l = new THREE.Mesh(LG, LAMP); l.position.set(sx * 4.3, 4.5, z); scene.add(l); }
+  // hills behind the storm and the hill the bolt hits, with a radio mast
+  const HM = mat(0x16261e); for (let i = 0; i < 9; i++) { const h = new THREE.Mesh(new THREE.ConeGeometry(60 + R() * 50, 26 + R() * 30, 7), HM); h.position.set(-260 + i * 64 + R() * 20, 10, -D - 90 - R() * 80); scene.add(h); }
+  const hill = new THREE.Mesh(new THREE.ConeGeometry(26, 9, 9), mat(0x1c3024)); hill.position.set(0, 4.5, -D - 1); scene.add(hill);
+  scene.add(box(0.5, 12, 0.5, 0xb9c0cc, 0, 14.5, -D)); for (let k = 0; k < 4; k++) scene.add(box(2.6 - k * 0.5, 0.2, 0.2, 0xb9c0cc, 0, 11 + k * 2.6, -D)); const tip = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), GLOW(0xff3020, 2)); tip.position.set(0, 20.8, -D); scene.add(tip); }
+// distance posts across the road every 500 m: they light up as the sound passes
+const posts = []; for (const [k, z] of [[0, -D + 50], [1, -D + 100], [2, -D + 150]]) { const m = new THREE.MeshBasicMaterial({ color: 0x5b86ff, fog: false }); const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(22, 0.25, 0.7), m)); for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6, 0.5), m); p.position.set(sx * 11, 3, 0); g.add(p); } g.position.set(0, 0.2, z); scene.add(g); posts.push({ g, m, z, d: (k + 1) * 50 }); }
+// your house, with a balcony facing the storm, and you on it
+const HB = 5.2; { const g = new THREE.Group(); g.add(box(11, 9.6, 9, 0xe2d9c8, 0, 4.8, 3)); const rf = new THREE.Mesh(new THREE.ConeGeometry(9.4, 4, 4), mat(0x7a3b34)); rf.rotation.y = Math.PI / 4; rf.position.set(0, 11.6, 3); g.add(rf);
+  g.add(box(8, 0.3, 3.4, 0xcfc6b4, 0, HB - 0.15, -3.1)); for (const x of [-3.9, 3.9]) g.add(box(0.2, 1.3, 3.4, 0xf4f1e8, x, HB + 0.65, -3.1)); g.add(box(8, 0.14, 0.14, 0xf4f1e8, 0, HB + 1.3, -4.7)); for (let x = -3.6; x <= 3.6; x += 0.9) g.add(box(0.1, 1.3, 0.1, 0xf4f1e8, x, HB + 0.65, -4.7));
+  for (const x of [-4.6, 4.6]) g.add(box(0.3, HB, 0.3, 0xcfc6b4, x * 0.8, HB / 2, -4.6));
+  const door = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.4, 0.1), WIN); door.position.set(0, HB + 1.7, -1.52); g.add(door); for (const x of [-3.6, 3.6]) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 0.1), WIN); m.position.set(x, 2.4, -1.52); g.add(m); }
+  for (const z of [1, 5]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.6, 1.6), WIN); m.position.set(5.53, 7, z); g.add(m); const m2 = m.clone(); m2.position.set(-5.53, 2.6, z); g.add(m2); } scene.add(g); }
+const hero = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: false, skin: 0xe0ac7e, hair: 0x2b1b12 }); hero.scale.setScalar(1.9); hero.position.set(0, HB, -3.6); hero.rotation.y = Math.PI; scene.add(hero);
+const tree = new THREE.Group(); { tree.add(box(0.7, 5, 0.7, 0x5a3f2a, 0, 2.5, 0)); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(3.6, 1), mat(0x2a6a44)); c.position.y = 7.2; tree.add(c); tree.position.set(17, 0, -22); scene.add(tree); }
+// ---------- the storm: dark cloud deck over the far end of the town, rain under it
+const CM = [0x39414f, 0x2c3340, 0x4a5362].map(c => new THREE.MeshLambertMaterial({ color: c, flatShading: true, emissive: 0x9fb4ff, emissiveIntensity: 0, fog: false }));
+{ const Rc = rng(5); for (let i = 0; i < 58; i++) { const g = new THREE.Group(), n = 4 + Math.floor(Rc() * 4), m = CM[i % 3]; for (let k = 0; k < n; k++) { const s = 12 + Rc() * 16, b = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), m); b.position.set((k - n / 2) * 15 + Rc() * 8, Rc() * 8 - 4, Rc() * 14 - 7); b.scale.y = 0.55; g.add(b); }
+  g.position.set((Rc() - 0.5) * 420, 92 + Rc() * 34, -D - 130 + Rc() * 210); g.scale.setScalar(0.9 + Rc() * 0.8); scene.add(g); } }
+const RN = 900, rainGeo = new THREE.BufferGeometry(), rainPos = new Float32Array(RN * 6), RD = []; { const Rr = rng(9); for (let i = 0; i < RN; i++) RD.push([(Rr() - 0.5) * 260, Rr() * 90, -D - 70 + Rr() * 150, 0.7 + Rr() * 0.6]); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3)); }
+const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xaec2e6, transparent: true, opacity: 0.3, depthWrite: false, fog: false })); rain.frustumCulled = false; scene.add(rain);
+// ---------- lightning bolts
+const CORE = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }); CORE.color.setRGB(3.2, 3.5, 4.6);
+function mkBolt(seed, a, b, n, jag, rad, branches = 2) { const Rb = rng(seed), g = new THREE.Group(), halo = new THREE.MeshBasicMaterial({ color: 0x7f9cff, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const path = (a, b, n, jag) => { const pts = [], d = b.clone().sub(a), L = d.length(), u = V(0, 1, 0).cross(d).normalize(); if (u.lengthSq() < 0.01) u.set(1, 0, 0); const w = d.clone().cross(u).normalize(); for (let i = 0; i <= n; i++) { const f = i / n, e = Math.pow(Math.sin(Math.PI * f), 0.6) * jag * L / n; pts.push(a.clone().lerp(b, f).addScaledVector(u, (Rb() - 0.5) * 2 * e).addScaledVector(w, (Rb() - 0.5) * 2 * e)); } return pts; };
+  const lay = (pts, r) => { for (let i = 0; i < pts.length - 1; i++) { const d = pts[i + 1].clone().sub(pts[i]), L = d.length(), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize()); for (const [m, k] of [[CORE, 1], [halo, 2.6]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r * k, r * k, L * 1.04, 6), m); c.position.copy(pts[i]).addScaledVector(d, 0.5); c.quaternion.copy(q); c.frustumCulled = false; g.add(c); } } };
+  const main = path(a, b, n, jag); lay(main, rad);
+  for (let k = 0; k < branches; k++) { const i = 2 + Math.floor(Rb() * (n - 4)), p = main[i], dir = b.clone().sub(a).normalize().multiplyScalar(0.22 * a.distanceTo(b)).add(V((Rb() - 0.5), (Rb() - 0.5) * 0.3, (Rb() - 0.5) * 0.5).multiplyScalar(0.3 * a.distanceTo(b))); lay(path(p, p.clone().add(dir), 5, jag * 0.9), rad * 0.5); }
+  g.userData = { halo, set(k) { g.visible = k > 0.04; halo.opacity = 0.24 * k; } }; g.visible = false; scene.add(g); return g; }
+const STR = V(0, 21, -D);
+const boltA = mkBolt(11, V(9, 96, -D - 8), STR, 16, 1.5, 0.75, 3), boltB = mkBolt(23, V(-7, 96, -D - 6), STR, 16, 1.5, 0.75, 3), boltFar = mkBolt(31, V(-70, 100, -D - 60), V(-58, 6, -D - 50), 12, 1.4, 0.5, 2);
+const boltSide = mkBolt(47, V(10, 96, -D + 14), V(17, 10.5, -22), 20, 1.1, 0.6, 2);      // the catch: a bolt reaching far out from the storm
+// ---------- the sound ring (crawls along the ground at 340 m/s) and the light pulse
+const ringM = new THREE.MeshBasicMaterial({ color: 0x8fc0ff, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false }); ringM.color.multiplyScalar(1.6);
+const ringM2 = new THREE.MeshBasicMaterial({ color: 0x5b86ff, transparent: true, opacity: 0.22, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false });
+const ring = new THREE.Group(); ring.add(new THREE.Mesh(new THREE.RingGeometry(0.982, 1, 160).rotateX(-Math.PI / 2), ringM)); ring.add(new THREE.Mesh(new THREE.RingGeometry(0.86, 0.982, 160).rotateX(-Math.PI / 2), ringM2)); ring.position.set(0, 0.5, -D); ring.renderOrder = 5; scene.add(ring);
+const lightM = new THREE.MeshBasicMaterial({ color: 0xffe37a, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false }); lightM.color.multiplyScalar(1.8);
+const lring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 160).rotateX(-Math.PI / 2), lightM); lring.position.set(0, 0.6, -D); lring.renderOrder = 6; scene.add(lring);
+const rule = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.2, 1), GLOW(0xffd23c, 1.6)); rule.material.depthTest = false; rule.renderOrder = 7; scene.add(rule);
+const post = makePost(renderer, scene, cam, { bloom: 0.5, bloomRadius: 0.6, bloomThreshold: 0.88, sat: 1.16, con: 1.08 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { two: L[3] - 0.3, light: L[3] + 1.2, sound: L[5] + 0.2, count: L[7] - 0.3, boom: T0 + 5, sum: L[13] - 0.3, rev: L[15], rule: L[16] - 0.3, catch_: L[17] - 0.3, side: L[18] + 1.2, in_: L[20] - 0.3, end: L[21] - 0.25 };
+// strikes: [time, bolt, strength]; a bolt flickers twice and fades in half a second
+const STRIKES = [[0.3, boltA, 1], [T.light - 0.05, boltB, 1], [T0, boltA, 1], [T.side, boltSide, 1], [2.9, boltFar, 0.5], [T.sum + 1.4, boltFar, 0.4], [T.rule + 1.6, boltFar, 0.4], [T.in_ + 1.2, boltFar, 0.5]];
+const fk = (t, t0) => { const w = t - t0; return w < 0 || w > 0.6 ? 0 : (w < 0.07 ? 1 : (w < 0.13 ? 0.25 : (w < 0.22 ? 0.9 : 0.9 * (1 - seg(w, 0.22, 0.6))))); };
+function camPath(c, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); c.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); c.fov = lerp(a[3], b[3], u); c.up.set(0, 1, 0); c.lookAt(l); c.updateProjectionMatrix(); }
+const MAPP = V(-19, 96, 84), MAPL = V(-12, 0, -84);      // the map view: your house at the bottom, the storm at the top, the road running up the right of the frame
+const soundR = (t) => t >= T0 && t < T.sum ? Math.min(D + 26, (t - T0) * VS) : (t >= T.sound && t < T.count ? (t - T.sound) * VS : (t >= T.rule + 0.4 && t < T.catch_ ? Math.min(D, (t - T.rule - 0.4) * VS * 2.4) : 0));
+function frame(t) {
+  let K = 0, KF = 0; for (const [t0, b, s] of STRIKES) { const k = fk(t, t0) * s; b === boltFar ? (KF = Math.max(KF, k)) : (K = Math.max(K, k)); }
+  for (const b of [boltA, boltB, boltFar, boltSide]) b.userData.set(0); for (const [t0, b, s] of STRIKES) { const k = fk(t, t0); if (k > 0) b.userData.set(k); }
+  hemi.intensity = 1.25 + K * 5 + KF * 1.6; flashD.intensity = K * 5 + KF * 1.2; for (const m of CM) m.emissiveIntensity = 0.05 + K * 0.9 + KF * 0.5;
+  for (let i = 0; i < RN; i++) { const R_ = RD[i], y = ((R_[1] - t * 60 * R_[3]) % 90 + 90) % 90, x = R_[0] - (90 - y) * 0.12; rainPos[i * 6] = x; rainPos[i * 6 + 1] = y; rainPos[i * 6 + 2] = R_[2]; rainPos[i * 6 + 3] = x - 0.5; rainPos[i * 6 + 4] = y - 4.2; rainPos[i * 6 + 5] = R_[2]; } rainGeo.attributes.position.needsUpdate = true;
+  // the sound ring and the light pulse
+  const r = soundR(t); ring.visible = r > 0.5; if (ring.visible) { ring.scale.setScalar(r); const fade = t >= T0 ? 1 - seg(t, T.boom + 0.5, T.boom + 1.2) : (t < T.count ? 1 - seg(t, T.count - 0.5, T.count) : 1 - seg(t, T.catch_ - 0.4, T.catch_)); ringM.opacity = 0.95 * fade; ringM2.opacity = 0.22 * fade; }
+  const lw = t - T.light; lring.visible = lw >= 0 && lw < 0.5; if (lring.visible) { lring.scale.setScalar(Math.max(1, (D + 30) * seg(lw, 0, 0.16))); lightM.opacity = 0.9 * (1 - seg(lw, 0.14, 0.5)); }
+  for (const p of posts) { const hitT = t >= T0 ? clamp(1 - Math.abs(r - p.d) / 14) : 0, on = t >= T.rule && t < T.catch_ ? 0.5 + 0.5 * Math.sin((t - T.rule) * 7) : 0; p.m.color.setRGB(0.36 + 2.2 * Math.max(hitT, on * 0.6), 0.52 + 2.0 * Math.max(hitT, on * 0.6), 1 + 1.6 * Math.max(hitT, on * 0.6)); }
+  const g = t >= T.sum + 0.6 && t < T.rule ? easeOut(seg(t, T.sum + 0.6, T.sum + 2.2)) : 0; rule.visible = g > 0; if (rule.visible) { rule.scale.z = Math.max(0.01, (D - 6) * g); rule.position.set(0, 0.7, -D + (D - 6) * g / 2); }
+  // you: watching from the balcony; a jump at the thunder; indoors at the end
+  const u = hero.userData; u.pose(t * 1.1, 'stand'); hero.position.set(0, HB, -3.6); hero.rotation.y = Math.PI; hero.visible = true;
+  if (t >= T.count && t < T.boom) { u.aR.rotation.x = -2.3; u.aR.rotation.z = 0.25; }      // hand up, counting
+  if (t >= T.boom && t < T.boom + 0.7) hero.position.y = HB + 0.5 * Math.sin(Math.PI * seg(t, T.boom, T.boom + 0.45));
+  if (t >= T.in_ + 0.5) { const w = seg(t, T.in_ + 0.5, T.in_ + 2.3); hero.rotation.y = lerp(Math.PI, 0, smooth(seg(w, 0, 0.3))); hero.position.z = lerp(-3.6, -1.2, smooth(w)); u.pose(t * 9, 'walk'); hero.visible = w < 0.97; }
+  let sh = 0; for (const [a, k] of [[5.3, 0.15], [T.boom, 1], [T.side + 0.25, 0.6]]) if (t >= a && t < a + 0.9) sh = Math.max(sh, k * (1 - seg(t, a, a + 0.9)));
+  if (t < T.two) camPath(cam, [[0, V(9.5, 9.6, 3.4), V(-6, 24, -D), 52], [L[2], V(8.6, 9.3, 2.2), V(-6, 26, -D), 50], [T.two, V(8.2, 9.2, 1.8), V(-6, 27, -D), 50]], t);
+  else if (t < T.count) camPath(cam, [[T.two, MAPP, MAPL, 50], [T.count, MAPP.clone().add(V(0, -6, -6)), MAPL, 50]], t);
+  else if (t < T0 - 0.25) camPath(cam, [[T.count, V(-7, 8.6, -12.5), V(0.4, 6.9, -3.6), 40], [T0 - 0.25, V(-6, 8.4, -11.5), V(0.4, 6.9, -3.6), 40]], t);
+  else if (t < T.sum) camPath(cam, [[T0 - 0.25, MAPP, MAPL, 50], [T.boom - 0.6, V(-18, 70, 70), V(-11, 0, -70), 50], [T.boom + 0.4, V(-22, 34, 40), V(-10, 4, -30), 50], [T.sum, V(-22, 34, 40), V(-10, 4, -30), 50]], t);
+  else if (t < T.catch_) camPath(cam, [[T.sum, MAPP, MAPL, 50], [T.rule, MAPP.clone().add(V(0, -5, -5)), MAPL, 50], [T.catch_, MAPP.clone().add(V(0, -9, -9)), MAPL, 50]], t);
+  else if (t < T.in_) camPath(cam, [[T.catch_, V(34, 15, 30), V(4, 34, -80), 58], [T.side, V(32, 14, 27), V(6, 32, -74), 58], [T.in_, V(30, 13, 25), V(8, 28, -66), 58]], t);
+  else camPath(cam, [[T.in_, V(-9, 9.5, -17), V(0, 6.6, -2), 42], [DUR, V(-7, 9, -14.5), V(0, 6.8, -2), 42]], t);
+  if (sh > 0) { cam.position.x += Math.sin(t * 61) * 0.5 * sh; cam.position.y += Math.sin(t * 47 + 1) * 0.6 * sh; }
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const fmt = (n) => n.toLocaleString('en-US');
+function overlayFrame(t) {
+  const ta = t < T.two - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.two - 0.5, T.two - 0.1)) : 0;
+  O.set(O.title, 'Flash… then <em>5 seconds</em><br>to the thunder.<br><em>How far away</em> was it?'); O.show(O.title, ta); O.title.style.top = '1000px'; O.title.style.fontSize = '76px'; O.title.style.left = '40px'; O.title.style.width = '900px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1250px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  const counting = t >= T0 - 0.25 && t < T.boom + 0.3; O.cap.style.fontSize = counting && t >= L[8] - 0.1 ? '120px' : '55px';
+  let chip = '', cha = 0; const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  if (t >= T.two + 0.3 && t < T.count) { chip = 'Not to scale'; cha = win(T.two + 0.3, T.count); } else if (t >= T0 + 0.3 && t < T.catch_) { chip = 'Not to scale'; cha = win(T0 + 0.3, T.catch_); } else if (t >= T.catch_ + 0.3 && t < T.in_) { chip = 'Not to scale'; cha = win(T.catch_ + 0.3, T.in_); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '300px';
+  // the sum, built line by line as it is spoken: three cards, one per step of the problem
+  let html = '', ca2 = 0;
+  if (t >= T.two && t < T.count) { ca2 = win(T.two, T.count); html = '<div class="h">Step 1 · two speeds</div>' + row(seg(t, L[3] + 1.0, L[3] + 1.3), 'Light ≈ <b>300,000 km/s</b>') + row(seg(t, L[4] + 0.9, L[4] + 1.2), '<i>here almost instantly</i>') + row(seg(t, L[6] + 0.5, L[6] + 0.8), 'Sound ≈ <b>340 m/s</b>') + `<div class="n" style="opacity:${seg(t, L[6] + 1.6, L[6] + 1.9).toFixed(3)}">So the thunder arrives late</div>`; }
+  else if (t >= T.sum && t < T.rule) { ca2 = win(T.sum, T.rule); html = '<div class="h">Step 2 · the sum</div>' + row(seg(t, L[13] + 0.9, L[13] + 1.2), '<b>5 s</b> × <b>340 m/s</b>') + row(seg(t, L[14] + 0.5, L[14] + 0.8), '= <b>1,700 m</b>') + row(seg(t, L[15] + 0.3, L[15] + 0.55), '≈ <b>1.7 km</b> away') + `<div class="n" style="opacity:${seg(t, L[15] + 1.7, L[15] + 2.0).toFixed(3)}">Under two kilometres</div>`; }
+  else if (t >= T.rule && t < T.catch_) { ca2 = win(T.rule, T.catch_); html = '<div class="h">The shortcut</div>' + row(seg(t, L[16] + 0.8, L[16] + 1.1), '<b>3 seconds</b> ≈ <b>1 km</b>') + row(seg(t, L[16] + 1.6, L[16] + 1.9), '<i>6 seconds ≈ 2 km</i>') + row(seg(t, L[16] + 2.1, L[16] + 2.4), '<i>9 seconds ≈ 3 km</i>') + `<div class="n" style="opacity:${seg(t, L[16] + 2.5, L[16] + 2.8).toFixed(3)}">Count from flash to bang</div>`; }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.top = '840px';
+  if (t < T.two) { const w = clamp(t - 0.3, 0, 5); O.hudSet('Since the flash', w.toFixed(1) + ' s', t < 5.3 ? 'Flash seen\nNo sound yet' : 'Thunder'); ha = Math.min(seg(t, 0.5, 0.8), 1 - seg(t, T.two - 0.4, T.two)); O.hud.style.top = '420px'; }
+  else if (t >= T.sound && t < T.count) { const w = t - T.sound; O.hudSet('Sound so far', fmt(Math.round(w * 340 / 10) * 10) + ' m', 'After ' + w.toFixed(1) + ' s\nLight took 0.000006 s'); ha = win(T.sound, T.count); O.hud.style.top = '1030px'; }
+  else if (t >= T.count + 0.3 && t < T0 - 0.25) { O.hudSet('Get ready', 'Count', 'From the flash\nTo the thunder'); ha = win(T.count + 0.3, T0 - 0.25); O.hud.style.top = '420px'; }
+  else if (t >= T0 - 0.25 && t < T.sum) { const w = clamp(t - T0, 0, 5); O.hudSet(t < T.boom ? 'Since the flash' : 'Thunder!', w.toFixed(1) + ' s', 'Sound has travelled\n' + fmt(Math.round(w * 340 / 10) * 10) + ' m'); ha = Math.min(seg(t, T0 - 0.2, T0), 1 - seg(t, T.sum - 0.3, T.sum)); O.hud.style.top = '420px'; }
+  else if (t >= T.catch_ + 0.3 && t < T.in_) { O.hudSet('Strike range', '16 km', t < L[19] ? 'More than 10 miles\nFrom the rain (NOAA)' : 'If you can hear thunder\nYou are within range'); ha = win(T.catch_ + 0.3, T.in_); O.hud.style.top = '420px'; }
+  else if (t >= T.in_ + 0.3 && t < T.end) { O.hudSet('When thunder roars', 'Go indoors', 'Wait 30 minutes after\nThe last thunder (NOAA)'); ha = win(T.in_ + 0.3, T.end); O.hud.style.top = '420px'; }
+  O.show(O.hud, ha); O.hud.style.left = '56px';
+  let lab = ''; const Lb = (x, y, a, html, al) => `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)};${al || ''}">${html}</div>`;
+  const map = (t >= T.two + 0.5 && t < T.count) || (t >= T0 - 0.2 && t < T.boom - 0.6) || (t >= T.sum + 0.4 && t < T.catch_);
+  if (map) { const a = t < T.count ? win(T.two + 0.5, T.count) : (t < T.sum ? win(T0 - 0.2, T.boom - 0.6) : win(T.sum + 0.4, T.catch_)); const p = proj(V(0, 24, -D), cam), q = proj(V(0, HB + 4.5, -3), cam);
+    lab += Lb(p[0] + 110, p[1] + 30, a, 'The strike'); lab += Lb(q[0] + 60, q[1] - 30, a, 'You');
+    for (const [k, p_] of posts.entries()) { const s = proj(V(5, 1, p_.z), cam); lab += Lb(s[0] + 6, s[1] - 24, a * (t >= T.rule && t < T.catch_ ? 1 : 0.85), t >= T.rule && t < T.catch_ && k === 1 ? '1 km · 3 s' : ['500 m', '1 km', '1.5 km'][k]); } }
+  if (t >= T.sum + 1.6 && t < T.rule) { const a = win(T.sum + 1.6, T.rule), p = proj(V(0, 1, -D / 2 - 26), cam); lab += Lb(p[0] - 250, p[1] - 30, a, '<b>1.7 km</b>', 'color:#ffd64a'); }
+  if (t >= T.side + 0.5 && t < T.in_) { const a = win(T.side + 0.5, T.in_), p = proj(V(17, 12, -22), cam); lab += Lb(p[0] - 30, p[1] - 150, a, 'Far from<br>the rain'); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, d, k] of [[T.two, 0.3, 0.5], [T.count, 0.3, 0.5], [T.sum, 0.3, 0.5], [T.rule, 0.3, 0.4], [T.catch_, 0.3, 0.5], [T.in_, 0.3, 0.5]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  for (const [t0, b, s] of STRIKES) if (b !== boltFar) fl = Math.max(fl, fk(t, t0) * (b === boltSide ? 0.28 : 0.45));
+  O.flash.style.background = `rgba(235,240,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>
