@@ -318,6 +318,12 @@
    "kind": "fix",
    "due_at": "2026-12-02T06:00:00+11:00",
    "buffer_post_id": "6b0da44acb5091d5944d29d0"
+  },
+  {
+   "file": "sim-33-thunder",
+   "kind": "sim",
+   "due_at": "2026-12-02T00:00:00+11:00",
+   "buffer_post_id": "6b0da864ddc952e725041559"
   }
  ],
  "making": []
