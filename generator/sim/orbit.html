@@ -1,0 +1,153 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How hard would you have to throw a ball so it never came down?  Told as a problem being solved: the question, the fall (5 m in the first second,
+// however hard you throw), the curve of the Earth (the ground drops 5 m every 8 km), the answer (8 km every second, about 28,000 km/h), the fastest
+// pitch for comparison (about 170 km/h), one lap (about 84 minutes), and what an orbit is: falling and missing the ground (the space station).
+// The beach throws are real: released 5 m up, g = 9.81, so every throw lands after 1.0 s. The globe scenes are labelled "not to scale".
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, palm, umbrella, cloud, skyDome, stars, globe, overlay, capAt, proj, tower, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/50.6/*END*/;
+const L = /*L*/[0.35, 2.592, 4.142, 6.687, 8.987, 11.517, 13.327, 16.401, 18.684, 21.239, 23.871, 26.685, 30.087, 33.521, 35.717, 38.35, 41.843, 44.431, 47.544]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.09, 6.63, "Throw a ball sideways,<br>and <em>gravity</em> pulls it down."], [6.64, 8.93, "In one second, it falls<br>about <em>five metres</em>."], [8.94, 11.06, "Throw harder, and it<br>lands <em>further away</em>."], [11.47, 13.27, "But the Earth isn't flat.<br>It <em>curves</em>!"], [13.28, 16.19, "Every <em>8 kilometres</em>, the<br>ground drops <em>5 metres</em>."], [16.35, 18.62, "So cover <em>8 kilometres</em><br>in that one second."], [18.63, 21.18, "The ball falls 5 metres.<br><em>So does the ground</em>!"], [21.19, 23.66, "It keeps falling, but<br><em>never gets any closer</em>."], [23.82, 26.14, "That's <em>8 kilometres</em><br>every single second."], [26.63, 29.08, "About <em>28,000</em><br>kilometres an hour!"], [30.04, 33.01, "The fastest pitch ever<br>was about <em>170</em>."], [33.47, 35.66, "With no air, your ball<br>would <em>circle the Earth</em>."], [35.67, 37.74, "One lap takes about<br><em>84 minutes</em>."], [38.3, 41.23, "That's all an orbit is. Falling,<br>and <em>missing the ground</em>."], [41.79, 44.02, "The <em>space station</em><br>is doing it right now."], [44.38, 47.03, "Astronauts float because<br>they <em>never stop falling</em>."]]/*END*/;
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:560px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.74);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:48px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #calc .n{font-weight:700;font-size:24px;letter-spacing:2.5px;text-transform:uppercase;color:#ffd64a;margin-top:12px}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.66),rgba(8,12,30,.36) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const BALL = new THREE.MeshBasicMaterial({ color: 0xffd23c }), DOT = new THREE.MeshBasicMaterial({ color: 0xffe37a }), BALLA = new THREE.MeshBasicMaterial({ color: 0xff4a1c }), DOTA = new THREE.MeshBasicMaterial({ color: 0xff5a2a });
+
+// =====================================================  the beach
+const beach = new THREE.Scene(); beach.fog = new THREE.Fog(0xd6e7f3, 160, 900);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 3000);
+beach.add(skyDome(0x2a74d6, 0xcfe6f7, 0xc3d7e4)); beach.add(new THREE.HemisphereLight(0xdcecff, 0xd8c79a, 1.35));
+const sun = new THREE.DirectionalLight(0xffe7c4, 3.0); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; beach.add(sun); beach.add(sun.target);
+const setSun = (c, r) => { sun.target.position.copy(c); sun.position.set(c.x - 14, c.y + 26, c.z + 16); Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 130 }); sun.shadow.camera.updateProjectionMatrix(); };
+const HX = -9, PH = 3.4, RELY = 5.0;      // the lifeguard tower: platform 3.4 m up, so the ball leaves your hand 5 m above the sand
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), mat(0xe9d6a4)); g.receiveShadow = true; beach.add(g);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(3000, 1500).rotateX(-Math.PI / 2), mat(0x2f8fd0)); sea.position.set(0, 0.03, -774); beach.add(sea);
+  const foam = box(3000, 0.05, 1.6, 0xf4fbff, 0, 0.03, -23.4); foam.castShadow = false; beach.add(foam); const wet = box(3000, 0.04, 5, 0xcdb98a, 0, 0.02, -20.5); wet.castShadow = false; beach.add(wet);
+  const Rt = rng(21);
+  for (let i = 0; i < 16; i++) { const p = palm(Rt); p.position.set(-60 + i * 11 + Rt() * 6, 0, 9 + Rt() * 10); p.scale.setScalar(0.9 + Rt() * 0.3); beach.add(p); }
+  for (let i = 0; i < 9; i++) { const u = umbrella(Rt); u.position.set(-24 + i * 9.5 + Rt() * 3, 0, -9 - Rt() * 7); beach.add(u); const tw = box(1.9, 0.05, 0.9, [0xe2574c, 0x2f56d6, 0xf2c94c, 0x2bb673][i % 4], u.position.x + 0.9, 0.04, u.position.z + 0.6); tw.castShadow = false; beach.add(tw); }
+  for (let i = 0; i < 10; i++) { const c = cloud(Rt); c.position.set(-340 + i * 76 + Rt() * 30, 100 + Rt() * 80, -420 - Rt() * 200); c.scale.setScalar(1.6 + Rt() * 1.6); beach.add(c); }
+  for (let i = 0; i < 14; i++) { const tw = tower(Rt, 16 + Rt() * 12, 40 + Math.pow(Rt(), 1.6) * 110, 16 + Rt() * 12, {}); tw.position.set(150 + i * 26 + Rt() * 8, 0, 60 + Rt() * 120); beach.add(tw); }
+  for (let i = 0; i < 5; i++) { const b = new THREE.Group(); b.add(box(2.6, 0.5, 0.9, 0xffffff, 0, 0.3, 0)); const s = new THREE.Mesh(new THREE.ConeGeometry(1.1, 3.2, 3), mat([0xffffff, 0xe2574c, 0xf2c94c][i % 3])); s.position.set(0, 2.2, 0); s.scale.z = 0.12; b.add(s); b.position.set(-90 + i * 48 + Rt() * 20, 0, -70 - Rt() * 90); beach.add(b); }
+  // distance flags every 10 m along the throw line
+  for (let d = 10; d <= 50; d += 10) { const f = new THREE.Group(); f.add(box(0.07, 1.6, 0.07, 0xffffff, 0, 0.8, 0)); f.add(box(0.7, 0.42, 0.03, 0xe2574c, 0.38, 1.36, 0)); f.position.set(HX + 0.5 + d, 0, -1.6); beach.add(shadowAll(f)); }
+  // the lifeguard tower
+  { const t = new THREE.Group(); for (const [x, z] of [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]]) t.add(box(0.2, PH, 0.2, 0xf4f1e8, x, PH / 2, z)); t.add(box(2.9, 0.16, 2.9, 0xf4f1e8, 0, PH - 0.08, 0)); t.add(box(1.5, 1.9, 1.3, 0xe2574c, -0.6, PH + 0.95, -0.7)); t.add(box(1.9, 0.14, 1.7, 0xf4f1e8, -0.6, PH + 1.95, -0.7));
+    for (const z of [-1.4, 1.4]) t.add(box(2.9, 0.08, 0.08, 0xf4f1e8, 0, PH + 0.95, z)); for (let k = 0; k < 6; k++) { const s = box(0.9, 0.08, 0.4, 0xf4f1e8, -1.75 - k * 0.42, PH - 0.3 - k * 0.56, 0.6); t.add(s); }
+    t.position.set(HX - 0.6, 0, 0); beach.add(shadowAll(t)); }
+  // a 5 m rule beside the tower
+  { const r = new THREE.Group(); r.add(box(0.1, RELY, 0.1, 0xffffff, 0, RELY / 2, 0)); for (let k = 0; k <= 5; k++) r.add(box(0.5, 0.06, 0.06, k % 5 ? 0xffffff : 0xffd23c, 0.2, k * RELY / 5, 0)); r.position.set(HX + 1.6, 0, 1.3); beach.add(r); }
+  const Rp = rng(9); for (const [x, z, k, ry] of [[-3, -8, 'stand', 0.4], [5, -11, 'walk', 1.3], [12, -7.5, 'stand', -0.6], [-12, -13, 'walk', -1.4], [20, -12, 'stand', 0.2], [-4, 6.5, 'stand', 2.6], [3.5, 7.5, 'stand', 2.9], [15, 6, 'walk', 1.6], [31, -9, 'stand', -0.4], [-15, -6, 'sit', 0.8]]) { const p = person(Rp, k); p.position.set(x, k === 'sit' ? 0.12 : 0, z); p.rotation.y = ry; p.userData.pose(1.2, k); beach.add(p); } }
+const hero = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12 }); hero.scale.setScalar(1.12); hero.position.set(HX, PH, 0); hero.rotation.y = Math.PI / 2; beach.add(hero);
+const ball = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), BALLA); beach.add(ball);
+const NDOT = 120, dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 8, 6), DOTA, NDOT); dots.frustumCulled = false; beach.add(dots);
+const postA = makePost(renderer, beach, cam, { bloom: 0.14, bloomThreshold: 0.95, warm: 0.03, sat: 1.18 });
+const THROWS = [[L[2] + 0.5, 7], [L[4] + 0.45, 17], [L[12] + 0.55, 47.3]];      // release time, speed in m/s (47.3 m/s = 170 km/h)
+const TFALL = Math.sqrt(2 * (RELY - 0.16) / 9.81);
+function throwPos(k, t) { const [t0, v] = THROWS[k], dt = clamp(t - t0, 0, TFALL); return V(HX + 0.55 + v * dt, RELY - 4.905 * dt * dt, 0); }
+
+// =====================================================  the Earth, the ball going round it, and the space station
+const space = new THREE.Scene(); const camB = new THREE.PerspectiveCamera(40, W / H, 0.05, 6000);
+space.add(skyDome(0x02030a, 0x04061a, 0x02030a)); space.add(stars(rng(3), 2600, 2500));
+space.add(new THREE.AmbientLight(0x8fa4d8, 0.75)); const sunB = new THREE.DirectionalLight(0xfff4e0, 3.0); sunB.position.set(-50, 45, 80); space.add(sunB);
+const RE = 10, RO = 10.55, RS = 11.5; const earthG = new THREE.Group(); space.add(earthG); const G = globe(RE, 24); G.rotation.set(-1.0, -0.9, 0.2); earthG.add(G);
+const P = (r, a) => V(r * Math.sin(a), r * Math.cos(a), 0);      // a point on a circle round the Earth: angle 0 is the top, going clockwise as the camera sees it
+const hero2 = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12 }); hero2.scale.setScalar(0.4); hero2.position.set(0, RE - 0.01, 0); hero2.rotation.y = Math.PI / 2; space.add(hero2);
+const ball2 = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), BALL); space.add(ball2);
+const NRING = 300, ring = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 8, 6), DOT, NRING); ring.frustumCulled = false; space.add(ring);
+{ const d = new THREE.Object3D(); for (let i = 0; i < NRING; i++) { d.position.copy(P(RO, (i + 0.5) / NRING * Math.PI * 2)); d.updateMatrix(); ring.setMatrixAt(i, d.matrix); } ring.instanceMatrix.needsUpdate = true; }
+// the level line and the drop: 8 km along, 5 m down (drawn far too big to see)
+const LX = 3.6, level = new THREE.Group(); { const m = new THREE.MeshBasicMaterial({ color: 0xffd23c }), r = new THREE.MeshBasicMaterial({ color: 0xff6a4d }); const a = new THREE.Mesh(new THREE.BoxGeometry(LX, 0.06, 0.06), m); a.position.set(LX / 2, RE + 0.03, 0); level.add(a);
+  const yS = Math.sqrt(RE * RE - LX * LX), b = new THREE.Mesh(new THREE.BoxGeometry(0.08, RE - yS, 0.08), r); b.position.set(LX, (RE + yS) / 2, 0); level.add(b); level.userData = { yS }; } space.add(level);
+// the space station: a truss, modules and eight solar wings
+const station = new THREE.Group(); { const s = new THREE.Group(); s.add(box(3.0, 0.1, 0.1, 0xc9ccd2)); for (const x of [-1.25, -0.8, 0.8, 1.25]) for (const z of [-0.62, 0.62]) { const p = box(0.36, 0.02, 0.95, 0x2f56d6, x, 0, z, { emissive: 0x16307a }); s.add(p); }
+  for (const [l, x, z, ry] of [[1.1, 0, 0.2, Math.PI / 2], [0.7, 0, -0.5, Math.PI / 2], [0.6, 0.32, 0.5, 0], [0.6, -0.32, 0.5, 0]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, l, 10), mat(0xe9ecf2)); c.rotation.z = Math.PI / 2; c.rotation.y = ry; c.position.set(x, 0, z); s.add(c); }
+  for (const x of [-0.35, 0.35]) s.add(box(0.5, 0.02, 0.3, 0xf2f2f2, x, 0.12, -0.2)); s.scale.setScalar(0.5); station.add(s); } space.add(station);
+const astro = person(rng(5), 'stand', { shirt: 0xf4f4f4, pants: 0xf4f4f4, sleeve: 0xf4f4f4, shorts: false, skin: 0xe9edf5, hair: 0xf4f4f4, shoe: 0xd0d4dc }); astro.scale.setScalar(0.3); space.add(astro);
+const postB = makePost(renderer, space, camB, { bloom: 0.32, bloomRadius: 0.6, bloomThreshold: 0.9, sat: 1.14 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { calc: L[2] - 0.3, curve: L[5] - 0.3, level: L[6] - 0.1, go: L[7] + 0.35, chase: L[8] - 0.3, wide: L[10] - 0.3, rev: L[11], pitch: L[12] - 0.3, lap: L[13] - 0.3, lap0: L[13] + 0.3, lap1: L[15] - 0.3, orbit: L[15] - 0.3, iss: L[16] - 0.3, astro: L[17] - 0.3, end: L[18] - 0.25 };
+const LAPT = T.lap1 - T.lap0;      // seconds of film for one lap of the ball
+function ballAngle(t) { return t < T.lap ? (t - T.go) / 7.2 * Math.PI * 2 : (t - T.lap0) / LAPT * Math.PI * 2; }      // 0 = at your hand
+const stationAngle = (t) => 0.55 + (t - T.iss) * 0.05;
+function camPath(c, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); c.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); c.fov = lerp(a[3], b[3], u); c.up.set(0, 1, 0); c.lookAt(l); c.updateProjectionMatrix(); }
+const onBeach = (t) => t < T.curve || (t >= T.pitch && t < T.lap);
+const _d = new THREE.Object3D();
+function frameBeach(t) {
+  const u = hero.userData; u.pose(t * 1.1, 'stand'); let k = t >= T.pitch ? 2 : (t >= THROWS[1][0] - 1.0 ? 1 : 0); const [t0] = THROWS[k], w = t - t0;
+  // the arm: wound back, over the top, follow through
+  u.aR.rotation.x = w < -0.7 ? -0.3 : (w < 0 ? lerp(-0.3, -3.3, smooth(seg(w, -0.7, -0.15))) + 2.6 * easeIn(seg(w, -0.12, 0)) : lerp(-0.7, 0.5, easeOut(seg(w, 0, 0.25)))); u.hips.rotation.x = w > -0.2 && w < 0.5 ? 0.18 : 0;
+  if (t < THROWS[0][0] - 1.2) { u.aR.rotation.x = -1.2 + Math.sin(t * 5) * 0.12; }
+  const hand = V(HX + 0.25, PH + 1.55, -0.34); ball.position.copy(w < 0 ? (k > 0 && w < -0.9 ? throwPos(k - 1, t) : hand) : throwPos(k, t)); if (w < 0 && !(k > 0 && w < -0.9)) { const a = u.aR.rotation.x; ball.position.set(HX + 0.1 - Math.sin(a) * 0.75, PH + 1.6 - Math.cos(a) * 0.75 * 0.9, -0.36); }
+  let n = 0; for (let j = (k === 2 ? 2 : 0); j <= k; j++) { const [tj, vj] = THROWS[j]; for (let s = 0.03; s <= Math.min(t - tj, TFALL); s += (vj > 30 ? 0.016 : 0.04)) { if (n >= NDOT) break; const p = V(HX + 0.55 + vj * s, RELY - 4.905 * s * s, 0); _d.position.copy(p); _d.scale.setScalar(vj > 30 ? 1.5 : 1); _d.updateMatrix(); dots.setMatrixAt(n++, _d.matrix); } }
+  dots.count = n; dots.instanceMatrix.needsUpdate = true;
+  let c = V(HX + 6, 2, 0), r = 22;
+  if (t < T.calc) camPath(cam, [[0, V(-2.6, 6.0, 9.0), V(-8.3, 3.2, 0), 46], [L[1], V(-3.6, 5.8, 7.6), V(-8.4, 3.4, 0), 44], [T.calc, V(-4.0, 5.7, 7.0), V(-8.4, 3.4, 0), 44]], t), c = V(HX, 3, 0), r = 10;
+  else if (t < T.curve) camPath(cam, [[T.calc, V(-21, 7.6, 8.5), V(-3, 3.4, -1), 50], [L[4], V(-23, 8.4, 9.5), V(0, 3.2, -1.5), 52], [T.curve, V(-24, 9.0, 10), V(2, 3.0, -1.5), 52]], t);
+  else camPath(cam, [[T.pitch, V(-21, 7.6, 8.5), V(-3, 3.4, -1), 50], [THROWS[2][0] + 0.2, V(-22, 8.4, 9), V(2, 3.2, -1.5), 52], [T.lap, V(-24, 10, 10), V(10, 2.6, -1.5), 54]], t), r = 34, c = V(HX + 20, 2, 0);
+  setSun(c, r); postA.render();
+}
+function frameSpace(t) {
+  const going = t >= T.go, a = going ? ballAngle(t) : 0; G.rotation.y = -0.9 + t * 0.01;
+  ball2.visible = going && t < T.iss; ball2.position.copy(P(RO, a)); const lapN = t >= T.lap ? clamp(a / (Math.PI * 2), 0, 1) : clamp(a / (Math.PI * 2), 0, 1);
+  ring.visible = going && t < T.iss; ring.count = Math.floor(NRING * lapN);
+  level.visible = t >= T.level && t < T.chase; if (level.visible) { const g = easeOut(seg(t, T.level, T.level + 0.7)); level.children[0].scale.x = Math.max(0.001, g); level.children[0].position.x = LX * g / 2; level.children[1].visible = t >= L[6] + 1.5; }
+  hero2.visible = t < T.iss; const hu = hero2.userData; hu.pose(t, 'stand'); const w = t - T.go; hu.aR.rotation.x = w < -0.7 ? -0.3 : (w < 0 ? lerp(-0.3, -3.3, smooth(seg(w, -0.7, -0.15))) + 2.6 * easeIn(seg(w, -0.12, 0)) : lerp(-0.7, 0.5, easeOut(seg(w, 0, 0.25))));
+  station.visible = astro.visible = t >= T.iss; if (station.visible) { const sa = stationAngle(t), sp = P(RS, sa); station.position.copy(sp); station.rotation.set(0.5, 0.4, -sa); const out = sp.clone().normalize(), tan = V(Math.cos(sa), -Math.sin(sa), 0);
+    astro.position.copy(sp).addScaledVector(out, -0.55).addScaledVector(tan, 0.75).add(V(0, 0, 0.9)); astro.rotation.set(0.5 + t * 0.12, 0.6 + t * 0.2, -sa + 0.4); astro.userData.pose(t * 1.3, 'float'); }
+  if (t < T.chase) camPath(camB, [[T.curve, V(0, 8, 72), V(0, 5.0, 0), 40], [T.level, V(1.9, 10.9, 14), V(1.9, 9.6, 0), 40], [T.go, V(1.9, 10.9, 13.5), V(1.9, 9.55, 0), 40], [T.chase, V(2.6, 11.1, 15), V(2.6, 9.3, 0), 42]], t);
+  else if (t < T.wide) { const b = P(RO, a), a2 = a - 0.12; camB.position.copy(P(RO + 0.6, a2)).add(V(0, 0, 16)); camB.up.copy(P(1, a2)); camB.fov = 46; camB.lookAt(P(RO - 0.6, a2)); camB.updateProjectionMatrix(); }
+  else if (t < T.iss) camPath(camB, [[T.wide, V(0, 9, 68), V(0, 5.0, 0), 40], [T.pitch, V(0, 8, 72), V(0, 5.0, 0), 40], [T.lap, V(0, 8, 72), V(0, 5.0, 0), 40], [T.iss, V(4, 10, 66), V(0, 5.0, 0), 40]], t);
+  else { const sa = stationAngle(t), sp = P(RS, sa), out = sp.clone().normalize(); if (t < T.astro) { camB.position.copy(sp).addScaledVector(out, 1.6).add(V(-1.2, 0, 5.2 - 0.5 * seg(t, T.iss, T.astro))); camB.up.copy(out); camB.fov = 40; camB.lookAt(sp.clone().addScaledVector(out, -0.7)); }
+    else { const ap = astro.position; camB.position.copy(ap).addScaledVector(out, 0.7).add(V(0, 0, 3.6 - 0.4 * seg(t, T.astro, DUR))); camB.up.copy(out); camB.fov = 40; camB.lookAt(ap.clone().addScaledVector(out, 0.2)); } camB.updateProjectionMatrix(); }
+  postB.render();
+}
+function frame(t) { if (onBeach(t)) frameBeach(t); else frameSpace(t); }
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const ta = t < T.calc - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.calc - 0.5, T.calc - 0.1)) : 0;
+  O.set(O.title, 'How hard must you<br><em>throw a ball</em> so it<br><em>never comes down</em>?'); O.show(O.title, ta); O.title.style.top = '1010px'; O.title.style.fontSize = '80px'; O.title.style.left = '40px'; O.title.style.width = '900px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1250px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  if (t >= T.curve + 0.3 && t < T.pitch) { chip = 'Not to scale · no air'; cha = win(T.curve + 0.3, T.pitch); } else if (t >= T.lap + 0.2 && t < T.iss) { chip = 'Not to scale · no air'; cha = win(T.lap + 0.2, T.iss); } else if (t >= T.iss + 0.2 && t < T.end) { chip = 'Not to scale'; cha = win(T.iss + 0.2, T.end); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '300px';
+  // the sum, built line by line as it is spoken: three cards, one per step of the problem
+  let html = '', ca2 = 0;
+  if (t >= T.calc && t < T.curve) { ca2 = win(T.calc, T.curve); html = '<div class="h">Step 1 · the fall</div>' + row(seg(t, L[2] + 1.6, L[2] + 1.9), 'Gravity pulls it <b>down</b>') + row(seg(t, L[3] + 0.9, L[3] + 1.2), 'In 1 s it falls ≈ <b>5 m</b>') + row(seg(t, L[4] + 1.5, L[4] + 1.8), '<i>harder = further</i>') + `<div class="n" style="opacity:${seg(t, L[4] + 1.9, L[4] + 2.2).toFixed(3)}">Same fall time every throw</div>`; }
+  else if (t >= T.level - 0.2 && t < T.wide) { ca2 = win(T.level - 0.2, T.wide); html = '<div class="h">Step 2 · the curve</div>' + row(seg(t, L[6] + 0.4, L[6] + 0.7), 'Every <b>8 km</b> along') + row(seg(t, L[6] + 1.6, L[6] + 1.9), 'ground drops ≈ <b>5 m</b>') + row(seg(t, L[8] + 0.3, L[8] + 0.6), 'Ball falls ≈ <b>5 m</b> too') + `<div class="n" style="opacity:${seg(t, L[9] + 0.8, L[9] + 1.1).toFixed(3)}">So it never gets closer</div>`; }
+  else if (t >= T.wide && t < T.pitch) { ca2 = win(T.wide, T.pitch); html = '<div class="h">Step 3 · the speed</div>' + row(seg(t, L[10] + 0.4, L[10] + 0.7), 'About <b>8 km</b> a second') + row(seg(t, L[10] + 1.6, L[10] + 1.9), '× 3,600 s in an hour') + row(seg(t, L[11] + 0.3, L[11] + 0.55), '≈ <b>28,000 km/h</b>') + `<div class="n" style="opacity:${seg(t, L[11] + 1.6, L[11] + 1.9).toFixed(3)}">More exactly 7.9 km/s</div>`; }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.top = '840px';
+  const clock = (k) => clamp(t - THROWS[k][0], 0, TFALL).toFixed(2) + ' s';
+  if (t >= T.calc + 0.3 && t < T.curve) { const k = t >= THROWS[1][0] - 0.6 ? 1 : 0; O.hudSet('Fall time', clock(k), 'Released 5 m up\n' + (k ? 'Thrown at 60 km/h' : 'Thrown at 25 km/h')); ha = win(T.calc + 0.3, T.curve); O.hud.style.top = '1030px'; }
+  else if (t >= T.chase + 0.2 && t < T.wide) { O.hudSet('Speed', '8 km/s', 'Falling 5 m a second\nGround curving away'); ha = win(T.chase + 0.2, T.wide); O.hud.style.top = '1010px'; }
+  else if (t >= T.pitch + 0.2 && t < T.lap) { O.hudSet('Fastest pitch', '170 km/h', 'Recorded in 2010 (105.8 mph)\nOrbit needs about 28,000 km/h'); ha = win(T.pitch + 0.2, T.lap); O.hud.style.top = '410px'; }
+  else if (t >= T.lap + 0.2 && t < T.iss) { const m = Math.round(84 * clamp((t - T.lap0) / LAPT)); O.hudSet(t < T.orbit ? 'Lap time' : 'An orbit', t < T.orbit ? m + ' min' : 'Falling', t < T.orbit ? 'Speed ≈ 28,000 km/h\nOne lap ≈ 84 minutes' : 'Always falling\nAlways missing the ground'); ha = win(T.lap + 0.2, T.iss); O.hud.style.top = '410px'; }
+  else if (t >= T.iss + 0.3 && t < T.end) { O.hudSet('Space station', '28,000 km/h', t < T.astro ? 'About 400 km up\nA lap about every 90 minutes' : 'The crew float because\nthey fall with the station'); ha = win(T.iss + 0.3, T.end); O.hud.style.top = '410px'; }
+  O.show(O.hud, ha); O.hud.style.left = '56px';
+  let lab = ''; const Lb = (x, y, a, html, al) => `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)};${al || ''}">${html}</div>`;
+  if (t >= T.calc + 0.6 && t < T.curve) { const a = win(T.calc + 0.6, T.curve), p = proj(V(HX + 1.6, 2.6, 1.3), cam); lab += Lb(p[0] + 26, p[1] - 30, a, '<b>5 m</b>'); }
+  if (t >= T.level + 0.5 && t < T.chase) { const a = win(T.level + 0.5, T.chase), p = proj(V(LX / 2, RE + 0.1, 0), camB), q = proj(V(LX, (RE + level.userData.yS) / 2, 0), camB); lab += Lb(p[0] - 190, p[1] + 16, a, 'A level line<b>8 km</b>');
+    if (t >= L[6] + 1.5) lab += Lb(q[0] - 150, q[1] - 10, a * seg(t, L[6] + 1.5, L[6] + 1.8), 'Drop<b>5 m</b>', 'color:#ffb09c'); }
+  if (t >= T.wide + 0.6 && t < T.pitch) { const a = win(T.wide + 0.6, T.pitch), p = proj(V(0, RE + 0.5, 0), camB); lab += Lb(p[0] - 60, p[1] - 80, a, 'You'); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, d, k] of [[T.calc, 0.3, 0.5], [T.curve, 0.3, 0.6], [T.chase, 0.3, 0.4], [T.wide, 0.3, 0.5], [T.rev, 0.25, 0.3], [T.pitch, 0.3, 0.5], [T.lap, 0.3, 0.6], [T.iss, 0.3, 0.5], [T.astro, 0.3, 0.4]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

@@ -421,6 +421,19 @@
     "https://cdn.shopify.com/s/files/1/2705/4268/files/Qualatex-Helium-Chart_5.pdf",
     "https://www.burtonandburton.com/_images/Helium_Balloon_Chart.pdf"
    ]
+  },
+  {
+   "file": "sim-32-orbit.mp4",
+   "title": "How hard would you have to throw a ball so it never came down?",
+   "made": "2026-12-01",
+   "caption": "How hard would you have to throw a ball so it never came down? Work it out: a ball falls about 5 metres in a second, and the Earth curves away about 5 metres every 8 kilometres, so at 8 kilometres a second (about 28,000 km/h, with no air) it keeps falling and keeps missing the ground. That's an orbit. 🌍\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #orbit #space #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026); this is Newton's cannonball, from his posthumously published 1728 work De mundi systemate (A Treatise of the System of the World). Arithmetic run in Python. Fall in the first second: 0.5 x 9.81 x 1^2 = 4.9 m ('about five metres'); the fall does not depend on the sideways speed, so the two beach throws (7 m/s = 25 km/h and 17 m/s = 61 km/h, released 5 m up) are both drawn landing after 1.0 s, 7 m and 17 m away. Curve of the Earth: with radius 6,371 km the ground lies d^2 / 2R below a level line, 8000^2 / (2 x 6,371,000) = 5.02 m at 8 km ('every eight kilometres the ground drops five metres'). Speed for a circular orbit at the surface with no air: sqrt(g R) = sqrt(9.81 x 6,371,000) = 7,906 m/s, said as 'eight kilometres every single second' with the card adding 'more exactly 7.9 km/s'; x 3.6 = 28,460 km/h ('about twenty-eight thousand kilometres an hour'). One lap: 2 pi R / v = 5,063 s = 84.4 min ('about eighty-four minutes'). Fastest recorded baseball pitch: 105.8 mph (170.27 km/h), 24 September 2010 (Guinness World Records), said as 'about a hundred and seventy'; the third beach throw is drawn at 47.3 m/s and still lands after 1.0 s. Space station: NASA gives 17,500 mph (28,160 km/h), a lap every 90 minutes, about 250 miles (400 km) up; Caltech's Cool Cosmos gives about 17,150 mph and 92 minutes, so the HUD says '28,000 km/h', 'about 400 km up', 'a lap about every 90 minutes'. Astronauts float because they and the station are in free fall together (NASA: microgravity). The globe scenes are labelled 'Not to scale · no air': the thrower, the ball's height, the level line and the station are drawn far too big, and the lap is sped up (the lap clock counts to 84 min). Escape speed (sqrt 2 times faster, about 40,000 km/h) is left out of the film. Voice: Kokoro blend through voice.py (huggingface.co not reachable), every line checked by transcription; finished audio transcribed again after the mux.",
+   "sources": [
+    "https://guinnessworldrecords.com/world-records/fastest-baseball-pitch-male",
+    "https://en.wikipedia.org/wiki/Newton%27s_cannonball",
+    "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-the-international-space-station/",
+    "https://coolcosmos.ipac.caltech.edu/ask/282-How-fast-does-the-Space-Station-travel-"
+   ]
   }
  ]
 }
