@@ -233,3 +233,30 @@ What stands out: the judged posts have barely moved since yesterday (no post gai
 | sim-29-tacoma | simulation | 30 Nov 12:02am | 5 h | 21 | 0 | 0 | 0 | not judged yet |
 
 What stands out: the first ad since the restart, studycrest-30-chemistry-moles, has 118 views after 41 hours, the first ad this week to land "slow"; the four ads before it reached 503 to 1,031, and the next ad (studycrest-31) is at 95 after 17 hours. Ads: 5 judged, 4 "seen" and 1 "slow", 118 to 1,031 views (middle value 747), average watch time 1.6 to 2.4 s. Simulations: 6 judged, all "slow", 69 to 212 views (middle value 148.5), average watch time 7.0 to 13.1 s; the simulations since the restart (141 to 212) are a little above those of 24 to 25 Nov (69 to 156) but still well short of 300. Older posts have stopped moving (no post from before 28 Nov gained more than 4 views). sim-28-jupiter has the first comments of the week (2). Metrics were refreshed at 2:32am on 30 Nov, so each reading is about 3 hours younger than the "live for" column. Best of the week: studycrest-21-physics-speed (1,031). Worst judged: sim-23-ocean (69).
+
+## 2026-12-01 (checked 5:14am Sydney)
+
+**Overall: watch.** All eight judged posts from the last 3 days are "slow" (114 to 217 views), and views are not rising day on day. Posting is on schedule: four posts went out in the last 24 hours (studycrest-36 at 6:01am, studycrest-33 at 12:02pm, sim-30 at 6:02pm on 30 Nov, sim-31 at 12:04am on 1 Dec). No posts with status error. Across the 14 judged posts this week: 3 "seen" (the ads of 24 to 26 Nov), 11 "slow", none "not travelling".
+
+| Post | Kind | Sent (Sydney) | Live for | Views | Likes | Comments | Shares | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| sim-21-lift | simulation | 24 Nov 6:02am | 167 h | 121 | 8 | 0 | 0 | slow |
+| studycrest-24-maths-percentages | ad (spot) | 24 Nov 12:02pm | 161 h | 747 | 1 | 0 | 0 | seen |
+| sim-22-pompeii | simulation | 24 Nov 6:02pm | 155 h | 159 | 6 | 0 | 0 | slow |
+| sim-23-ocean | simulation | 25 Nov 12:05am | 149 h | 69 | 1 | 0 | 0 | slow |
+| studycrest-26-physics-energy | ad (spot) | 25 Nov 12:02pm | 137 h | 875 | 2 | 0 | 0 | seen |
+| studycrest-29-maths-equations | ad (spot) | 26 Nov 12:02pm | 113 h | 503 | 1 | 0 | 0 | seen |
+| sim-25-sthelens | simulation | 28 Nov 6:02am | 71 h | 217 | 7 | 0 | 0 | slow |
+| studycrest-30-chemistry-moles | ad (spot) | 28 Nov 12:01pm | 65 h | 134 | 2 | 0 | 0 | slow |
+| sim-24-breath | simulation | 28 Nov 6:02pm | 59 h | 159 | 1 | 0 | 0 | slow |
+| sim-26-lightning | simulation | 29 Nov 12:03am | 53 h | 153 | 3 | 0 | 0 | slow |
+| sim-27-moonclose | simulation | 29 Nov 6:01am | 47 h | 184 | 6 | 0 | 0 | slow |
+| studycrest-31-nursing-dose | ad (spot) | 29 Nov 12:02pm | 41 h | 114 | 0 | 0 | 0 | slow |
+| sim-28-jupiter | simulation | 29 Nov 6:01pm | 35 h | 164 | 3 | 2 | 0 | slow |
+| sim-29-tacoma | simulation | 30 Nov 12:02am | 29 h | 198 | 1 | 0 | 0 | slow |
+| studycrest-36-fix-finance-interest | ad (fix) | 30 Nov 6:01am | 23 h | 140 | 1 | 0 | 0 | not judged yet |
+| studycrest-33-maths-averages | ad (spot) | 30 Nov 12:02pm | 17 h | 143 | 0 | 0 | 0 | not judged yet |
+| sim-30-hammer | simulation | 30 Nov 6:02pm | 11 h | 59 | 2 | 0 | 0 | not judged yet |
+| sim-31-balloons | simulation | 1 Dec 12:04am | 5 h | 2 | 0 | 0 | 0 | not judged yet |
+
+What stands out: every post since the restart on 28 Nov has landed in a narrow band of 114 to 217 views, ads and simulations alike. Ads: 5 judged, 3 "seen" and 2 "slow", 114 to 875 views (middle value 503), average watch time 1.6 to 2.1 s; the two ads since the restart (134 and 114) are far below the three before the gap (503 to 875), and the two newest ads not yet judged are at 140 and 143. Simulations: 9 judged, all "slow", 69 to 217 views (middle value 159), average watch time 3.0 to 13.1 s; those since the restart (153 to 217) sit above those of 24 to 25 Nov (69 to 159) but none has reached 300. Posts barely move after their first day or two (largest gain since yesterday among posts older than 48 h: studycrest-30, 118 to 134). Metrics were refreshed at 1:33am on 1 Dec, so each reading is about 4 hours younger than the "live for" column. Best of the week: studycrest-26-physics-energy (875). Worst judged: sim-23-ocean (69).
