@@ -312,13 +312,13 @@
    "kind": "sim",
    "due_at": "2026-12-01T18:00:00+11:00",
    "buffer_post_id": "6b0d8ba17790e89b7647d85b"
+  },
+  {
+   "file": "studycrest-39-fix-maths-pythagoras",
+   "kind": "fix",
+   "due_at": "2026-12-02T06:00:00+11:00",
+   "buffer_post_id": "6b0da44acb5091d5944d29d0"
   }
  ],
- "making": [
-  {
-   "key": "maths-pythagoras",
-   "status": "making",
-   "claimed_at": "2026-12-01T03:20:00+11:00"
-  }
- ]
+ "making": []
 }
