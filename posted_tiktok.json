@@ -300,13 +300,13 @@
    "kind": "sim",
    "due_at": "2026-12-01T00:00:00+11:00",
    "buffer_post_id": "6b0c5828fdca5b4894e6773b"
+  },
+  {
+   "file": "studycrest-38-fix-chemistry-molar-mass",
+   "kind": "fix",
+   "due_at": "2026-12-01T12:00:00+11:00",
+   "buffer_post_id": "6b0d8695e3ada334c9cf257a"
   }
  ],
- "making": [
-  {
-   "key": "chemistry-molar-mass",
-   "status": "making",
-   "claimed_at": "2026-12-01T01:20:00+11:00"
-  }
- ]
+ "making": []
 }
