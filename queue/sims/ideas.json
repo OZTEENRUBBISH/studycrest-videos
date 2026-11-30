@@ -459,7 +459,8 @@
    "hook": "You see a flash, then count five seconds to the thunder. How far away was the lightning?",
    "setting": "A bedroom window at night looking over a town towards a storm, with the flash and the sound drawn as two waves crossing the map",
    "the surprising true point": "Light arrives almost at once but sound crawls at about a third of a kilometre a second, so every three seconds you count is about one kilometre: five seconds puts the strike under two kilometres away",
-   "status": "planned"
+   "status": "making",
+   "claimed_at": "2026-12-01T03:20:00+11:00"
   }
  ]
 }

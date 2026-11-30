@@ -314,5 +314,11 @@
    "buffer_post_id": "6b0d8ba17790e89b7647d85b"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "maths-pythagoras",
+   "status": "making",
+   "claimed_at": "2026-12-01T03:20:00+11:00"
+  }
+ ]
 }
