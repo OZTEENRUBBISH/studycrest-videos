@@ -336,13 +336,13 @@
    "kind": "sim",
    "due_at": "2026-12-02T18:00:00+11:00",
    "buffer_post_id": "6b0ee50792546ad156a52540"
+  },
+  {
+   "file": "studycrest-41-fix-nursing-tablets",
+   "kind": "fix",
+   "due_at": "2026-12-03T06:00:00+11:00",
+   "buffer_post_id": "6b0ef45b2a649b4aa975aafe"
   }
  ],
- "making": [
-  {
-   "key": "nursing-dose-volume",
-   "status": "making",
-   "claimed_at": "2026-12-02T03:14:00+11:00"
-  }
- ]
+ "making": []
 }
