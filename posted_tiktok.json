@@ -342,6 +342,12 @@
    "kind": "fix",
    "due_at": "2026-12-03T06:00:00+11:00",
    "buffer_post_id": "6b0ef45b2a649b4aa975aafe"
+  },
+  {
+   "file": "sim-35-rain",
+   "kind": "sim",
+   "due_at": "2026-12-03T00:00:00+11:00",
+   "buffer_post_id": "6b0ef6c8856b2f964f5dccf1"
   }
  ],
  "making": []
