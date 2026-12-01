@@ -330,6 +330,12 @@
    "kind": "fix",
    "due_at": "2026-12-02T12:00:00+11:00",
    "buffer_post_id": "6b0edadf8083b9c2f07a6517"
+  },
+  {
+   "file": "sim-34-jump",
+   "kind": "sim",
+   "due_at": "2026-12-02T18:00:00+11:00",
+   "buffer_post_id": "6b0ee50792546ad156a52540"
   }
  ],
  "making": []
