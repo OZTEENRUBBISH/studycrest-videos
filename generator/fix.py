@@ -136,6 +136,28 @@ FIX = {
             ("Now you've got fresh questions to try!", "reveal", "result")] + OFFER,
     body="StudyCrest's Practice Questions takes a question you've already done and writes you a new one: the same topic and skills, with a new situation, new numbers and a different thing to work out. Then it checks every line of your working while you write.",
     hook_caption="Run out of practice questions? 😬", hashtags="#physics #kinematics #practicequestions"),
+ # problem: not knowing why an answer is wrong. subject: nursing dosage. 0.25 mg = 250 micrograms; 250 / 125 = 2 tablets.
+ # wrong: the units not matched, 0.25 / 125 = 0.002 tablets.
+ "nursing-tablets": dict(tag="NURSING · TABLET DOSES", problem="not knowing why an answer is wrong", subject="nursing dosage",
+    q="A patient is prescribed 0.25 mg of a medicine. The stock tablets are 125 micrograms each. How many tablets?",
+    lines=["tablets = dose ÷ stock", "= 0.25 ÷ 125", "= 0.002 tablets"], wrong=1,
+    hint="Hint: are both in the same unit?", fix="= 250 mcg ÷ 125 mcg", final="= 2 tablets",
+    hook=Q3("Wrong answer.", "But which", "line?"), cover=("Wrong answer.", "But which", "line?"),
+    heads=dict(problem=("Your answer doesn't match.", "But which line is wrong?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Now you know why:", "2 tablets, not 0.002.")),
+    script=[("Wrong answer, but which line is wrong?", "hook", "hook"),
+            ("The dose is a quarter of a milligram.", "explain", "q", "The dose is 0.25 milligrams."),
+            ("Each tablet is one hundred and twenty-five micrograms.", "explain", "w0", "Each tablet is 125 micrograms."),
+            ("You divide, and get a tiny fraction.", "explain", "w2"),
+            ("The answer key says two tablets. But why?", "explain", "doubt", "The answer key says 2 tablets. But why?"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, are the units the same?", "explain", "hint"),
+            ("That dose is two hundred and fifty micrograms.", "explain", "fix", "That dose is 250 micrograms."),
+            ("So the answer? Two tablets!", "reveal", "final", "So the answer? 2 tablets!"),
+            ("Now you know exactly where it went wrong.", "explain", "result")] + OFFER,
+    hook_caption="Wrong answer, but which line is wrong? 🤔", hashtags="#nursing #nursingstudent #drugcalculations"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).
