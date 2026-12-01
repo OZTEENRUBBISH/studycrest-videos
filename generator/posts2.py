@@ -196,6 +196,14 @@ POSTS = {
     shot_slide("ink", "Sit it on the clock", "tp_sample.png", (0, 40, 1300, 380), "A timer shows the time you'd have in the real test.", 2, n),
     steps_slide("ink", "Then find out where you stand", [("Answer your way", "Type, write with your pen, or photograph it"), ("Get it marked", "Question by question"), ("Know what to fix", "Your mistakes and what to study next")], 3, n),
     cta_slide("ink", 4, n)],
+ "P-5-ways-to-make-flashcards-work": lambda n=7: [
+    cover("paper", "🗂️", "5 ways to make", "So you're learning, not just flipping.", 0, n, accent="flashcards work"),
+    point("paper", 1, "✏️", "One idea per card", "A question on the front, one short answer on the back. Split anything bigger.", 1, n),
+    point("paper", 2, "🗣️", "Say the answer first", "Answer out loud or on paper before you turn the card over.", 2, n),
+    point("paper", 3, "🔀", "Shuffle every time", "Mix the order and the topics so you can't rely on what came before.", 3, n),
+    point("paper", 4, "✅", "Add StudyCrest for the working", "Cards cover the facts. For worked problems, Practice Questions writes new ones from questions you've done.", 4, n, tag="Free for 30 days"),
+    point("paper", 5, "📥", "Sort into two piles", "Got it, and not yet. Go back through the not yet pile before you stop.", 5, n),
+    cta_slide("paper", 6, n)],
 }
 
 if __name__ == "__main__":
