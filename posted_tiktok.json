@@ -326,5 +326,11 @@
    "buffer_post_id": "6b0da864ddc952e725041559"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "physics-practice-questions",
+   "status": "making",
+   "claimed_at": "2026-12-02T01:16:00+11:00"
+  }
+ ]
 }
