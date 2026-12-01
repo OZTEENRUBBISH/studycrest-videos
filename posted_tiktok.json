@@ -338,5 +338,11 @@
    "buffer_post_id": "6b0ee50792546ad156a52540"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "nursing-dose-volume",
+   "status": "making",
+   "claimed_at": "2026-12-02T03:14:00+11:00"
+  }
+ ]
 }
