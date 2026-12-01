@@ -324,13 +324,13 @@
    "kind": "sim",
    "due_at": "2026-12-02T00:00:00+11:00",
    "buffer_post_id": "6b0da864ddc952e725041559"
+  },
+  {
+   "file": "studycrest-40-fix-physics-practice-questions",
+   "kind": "fix",
+   "due_at": "2026-12-02T12:00:00+11:00",
+   "buffer_post_id": "6b0edadf8083b9c2f07a6517"
   }
  ],
- "making": [
-  {
-   "key": "physics-practice-questions",
-   "status": "making",
-   "claimed_at": "2026-12-02T01:16:00+11:00"
-  }
- ]
+ "making": []
 }
