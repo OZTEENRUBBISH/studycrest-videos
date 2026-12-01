@@ -1,0 +1,159 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// What if rain fell with no air? How fast would it hit you?  Told as a problem being solved: the question, the fall (cloud base 2,000 m, g = 9.8 m/s^2),
+// no air (t = sqrt(2h/g) = 20.2 s, v = g t = 198 m/s = 713 km/h, the same for every drop), then the air put back (drag grows with speed until it
+// equals the weight: a big drop of about 5 mm settles at about 9 m/s = 32 km/h, 22 times slower). The rain in the street moves at its true speed:
+// 9 m/s with air, 198 m/s without (6.6 m between one frame and the next, so each drop is a long streak). The cloud above the city is drawn far too
+// low ("not to scale"); the no-air fall is shown about three times faster than real time and says so.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, umbrella, cloud, skyDome, arrow, overlay, capAt, proj, tower, lamp, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/45.6/*END*/;
+const L = /*L*/[0.35, 1.794, 3.053, 4.603, 6.92, 10.229, 12.483, 14.366, 17.219, 20.179, 23.563, 25.054, 27.883, 30.332, 32.404, 35.056, 37.397, 40.328, 42.488]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.55, 6.71, "Start with the cloud.<br><em>Two kilometres</em> up."], [6.87, 9.52, "Gravity adds <em>10 metres a<br>second</em>, every second."], [10.18, 12.27, "With <em>no air</em>, nothing<br>slows the drop."], [12.43, 14.06, "The fall takes<br><em>twenty seconds</em>."], [14.32, 16.62, "So it lands at <em>200 metres<br>a second</em>."], [17.17, 19.27, "That's <em>700 kilometres<br>an hour!</em>"], [20.13, 22.65, "Every drop, big or small,<br>lands <em>that fast</em>."], [23.51, 24.84, "Now bring back the <em>air</em>."], [25.0, 27.67, "Air <em>pushes back harder</em><br>as the drop speeds up."], [27.83, 30.12, "Soon that push <em>matches</em><br>the pull of gravity."], [30.28, 32.09, "Now the drop stays<br>at <em>one speed</em>."], [32.35, 34.85, "A big drop tops out at<br><em>9 metres a second</em>."], [35.01, 36.99, "That's about <em>30 kilometres<br>an hour</em>."], [37.35, 39.52, "Over <em>twenty times slower</em>,<br>thanks to air."], [40.28, 41.98, "<em>Air</em> is what makes<br>rain gentle."]]/*END*/;
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:580px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.78);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:46px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600} #calc .r.s{font-size:39px}
+  #calc .n{font-weight:700;font-size:24px;letter-spacing:2.5px;text-transform:uppercase;color:#ffd64a;margin-top:12px}
+  #cap{background:rgba(8,12,30,.55);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.72),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{background:rgba(8,12,30,.6);padding:6px 14px;border-radius:12px}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 4000);
+
+// =====================================================  TIMELINE (every time comes from the narration) and the numbers
+const T = { cloud: L[3] - 0.3, noair: L[5] - 0.3, rev: L[8] - 0.3, air: L[10] - 0.3, gentle: L[17] - 0.3, end: L[18] - 0.25 };
+const G = 9.8, HC = 2000, TF = Math.sqrt(2 * HC / G), VF = G * TF, VT = 9;      // 20.2 s, 198 m/s, terminal speed of a big drop
+const F0 = L[5] + 0.3, F1 = T.rev - 0.15;                                         // the no-air fall on screen
+const fallT = (t) => TF * seg(t, F0, F1);                                         // seconds since the drop left the cloud
+const A0 = L[10] + 0.5, A1 = L[13] + 0.2, airV = (t) => VT * Math.tanh(3.2 * seg(t, A0, A1));      // with air: the speed levels off at 9 m/s
+
+// =====================================================  the street in the rain
+const city = new THREE.Scene(); city.fog = new THREE.Fog(0xa3b2be, 70, 520);
+city.add(skyDome(0x566a80, 0xa9b8c4, 0x9aa9b5)); city.add(new THREE.HemisphereLight(0xdfe9f5, 0x8f958f, 1.75));
+const sun = new THREE.DirectionalLight(0xf2f0ea, 1.5); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; city.add(sun); city.add(sun.target);
+const setSun = (c, r) => { sun.target.position.copy(c); sun.position.set(c.x - 24, c.y + 70, c.z + 30); Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 300 }); sun.shadow.camera.updateProjectionMatrix(); };
+const SW = 11, CLOUDY = 150;
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), mat(0x66717a)); g.receiveShadow = true; city.add(g);
+  const pl = box(SW * 2, 0.06, 420, 0x84909a, 0, 0.03, -150); pl.castShadow = false; city.add(pl);
+  for (let x = -SW; x <= SW; x += 5.5) { const l = box(0.1, 0.02, 420, 0x737e88, x, 0.07, -150); l.castShadow = false; city.add(l); }
+  for (let z = 50; z >= -360; z -= 5.5) { const l = box(SW * 2, 0.02, 0.1, 0x737e88, 0, 0.07, z); l.castShadow = false; city.add(l); }
+  const R = rng(1977);
+  for (const sx of [-1, 1]) { let z = 70; while (z > -340) { const d = 15 + R() * 9, w = 15 + R() * 7, tw = tower(R, w, 26 + Math.pow(R(), 1.6) * 80, d, {}); tw.position.set(sx * (SW + 1 + w / 2), 0, z - d / 2); city.add(tw);
+      const tw2 = tower(R, 20 + R() * 8, 50 + R() * 70, d, {}); tw2.position.set(sx * (SW + 44 + R() * 10), 0, z - d / 2); city.add(tw2);
+      const tw3 = tower(R, 22 + R() * 8, 40 + R() * 60, d, {}); tw3.position.set(sx * (SW + 84 + R() * 14), 0, z - d / 2); city.add(tw3); z -= d + 1.5; } }
+  for (let i = 0; i < 7; i++) { const tw = tower(R, 22 + R() * 10, 60 + R() * 60, 22, {}); tw.position.set(-110 + i * 36 + R() * 8, 0, -372 - R() * 30); city.add(tw); }
+  for (const sx of [-1, 1]) for (let z = 4; z > -200; z -= 17) { const l = lamp(); l.position.set(sx * (SW - 1.6), 0, z); l.rotation.y = sx > 0 ? Math.PI : 0; city.add(l);
+    const b = shadowAll(new THREE.Group().add(box(1.9, 0.12, 0.6, 0x6b4b34, 0, 0.5, 0), box(0.12, 0.5, 0.5, 0x3a3f47, -0.8, 0.25, 0), box(0.12, 0.5, 0.5, 0x3a3f47, 0.8, 0.25, 0))); b.position.set(sx * (SW - 3.2), 0, z - 8); b.rotation.y = Math.PI / 2; city.add(b); }
+  // the cloud deck: one grey layer over the whole city (drawn at 150 m so it fits in the frame: "not to scale")
+  const cm = new THREE.MeshLambertMaterial({ color: 0xc3ccd6, flatShading: true, fog: false, emissive: 0x59636e, emissiveIntensity: 0.7 }), cg = new THREE.IcosahedronGeometry(1, 1), deck = new THREE.InstancedMesh(cg, cm, 260), o = new THREE.Object3D();
+  for (let i = 0; i < 260; i++) { const s = 26 + R() * 30; o.position.set(-330 + R() * 660, CLOUDY + s * 0.32 + R() * 10, -480 + R() * 700); o.scale.set(s, s * 0.42, s); o.rotation.y = R() * 6; o.updateMatrix(); deck.setMatrixAt(i, o.matrix); } deck.frustumCulled = false; city.add(deck); }
+// you, under an umbrella, and the people in the street
+const withBrolly = (p, R, col) => { const u = umbrella(R); u.rotation.z = 0; u.scale.setScalar(0.62); u.position.set(0.3, 0.74, 0.12); if (col) u.traverse(o => { if (o.isMesh && o.geometry.type === 'ConeGeometry') o.material = mat(col[o.material.color.getHex() === 0xffffff || o.material.color.getHex() === 0xfdf6e3 ? 1 : 0], { side: THREE.DoubleSide }); }); p.add(u); p.userData.brolly = u; return p; };
+const hero = withBrolly(person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: false, skin: 0xe0ac7e, hair: 0x2b1b12 }), rng(3), [0xf2c94c, 0x1e3aa8]); hero.scale.setScalar(1.12); city.add(hero);
+const PEOPLE = []; { const R = rng(21); for (let i = 0; i < 30; i++) { const p = withBrolly(person(R, 'walk', { shorts: false }), R); const dir = R() < 0.5 ? 1 : -1, x = (R() < 0.5 ? -1 : 1) * (3.8 + R() * 5.4), z0 = -72 + R() * 76; p.rotation.y = dir > 0 ? 0 : Math.PI; city.add(p); PEOPLE.push({ p, dir, x, z0, sp: 1.0 + R() * 0.5, ph: R() * 6 }); } }
+// the rain: every drop is a streak as long as the distance it falls in one frame (plus the drop itself)
+const RN = 3200, RAIN = [], rainM = new THREE.MeshBasicMaterial({ color: 0xdcebfa, transparent: true, opacity: 0.6, depthWrite: false, fog: false }), rain = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), rainM, RN); rain.frustumCulled = false; city.add(rain);
+{ const R = rng(404); for (let i = 0; i < RN; i++) RAIN.push([R(), R(), R(), 0.85 + R() * 0.3]); }
+const SPN = 260, splash = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xeef5fc, transparent: true, opacity: 0.55, depthWrite: false }), SPN); splash.frustumCulled = false; city.add(splash);
+const hsh = (a, b) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n); };
+const _o = new THREE.Object3D();
+function setRain(t, c, size, v, thick, op, n) {      // box centred on c, size [x, y, z]; v in metres a second
+  const len = v / 30 + 0.06; rainM.opacity = op; rain.count = n;
+  for (let i = 0; i < n; i++) { const r = RAIN[i]; let y = (r[1] * size[1] - v * r[3] * t) % size[1]; if (y < 0) y += size[1]; _o.position.set(c.x + (r[0] - 0.5) * size[0], c.y - size[1] / 2 + y, c.z + (r[2] - 0.5) * size[2]); _o.scale.set(thick, len, thick); _o.rotation.set(0, 0, 0); _o.updateMatrix(); rain.setMatrixAt(i, _o.matrix); }
+  rain.instanceMatrix.needsUpdate = true;
+}
+function setSplash(t, hard, c) {
+  const f = Math.floor(t * 30), n = hard ? SPN : 70; splash.count = n; splash.material.opacity = hard ? 0.6 : 0.35;
+  for (let i = 0; i < n; i++) { const age = (f + i) % 4, k = Math.floor((f + i) / 4), x = c.x + (hsh(i, k) - 0.5) * 18, z = c.z + (hard ? -1.5 : 3) - hsh(k, i + 7) * 30, s = hard ? 0.02 + age * 0.022 : 0.015 + age * 0.018; _o.position.set(x, hard ? 0.05 + age * 0.07 : 0.04, z); _o.scale.set(s * 1.6, hard ? s * 1.3 : s * 0.3, s * 1.6); _o.rotation.set(0, i, 0); _o.updateMatrix(); splash.setMatrixAt(i, _o.matrix); }
+  splash.instanceMatrix.needsUpdate = true;
+}
+// the height marker for the wide shot
+const mark = new THREE.Group(); { const m = new THREE.MeshBasicMaterial({ color: 0xffd23c, fog: false }); for (let y = 0; y < CLOUDY; y += 6) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 3.6, 0.7), m); b.position.set(0, y + 1.8, 0); mark.add(b); } for (const y of [0.4, CLOUDY]) { const b = new THREE.Mesh(new THREE.BoxGeometry(9, 0.7, 0.7), m); b.position.y = y; mark.add(b); } mark.position.set(0, 0, 26); city.add(mark); }
+const postC = makePost(renderer, city, cam, { bloom: 0.12, bloomThreshold: 0.96, sat: 1.1, con: 1.08 });
+
+// =====================================================  one drop, falling (the camera falls with it)
+const sky = new THREE.Scene(); const skyD = skyDome(0x3f5672, 0x8fa5b8, 0xb7c5cf); sky.add(skyD); sky.add(new THREE.HemisphereLight(0xeaf2ff, 0x6f7f90, 1.6)); { const s = new THREE.DirectionalLight(0xffffff, 2.2); s.position.set(-6, 9, 8); sky.add(s); }
+const drop = new THREE.Group(); { const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 40, 28), new THREE.MeshStandardMaterial({ color: 0x74b9ff, roughness: 0.12, metalness: 0.0, emissive: 0x1d5fb8, emissiveIntensity: 0.55, transparent: true, opacity: 0.93 })); drop.add(m);
+  const hl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); hl.position.set(-0.19, 0.22, 0.4); hl.scale.set(1, 1.5, 0.4); drop.add(hl); const h2 = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); h2.position.set(0.17, -0.2, 0.44); drop.add(h2); } sky.add(drop);
+const SLN = 150, SL = [], slM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false }), sl = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), slM, SLN); sl.frustumCulled = false; sky.add(sl);
+{ const R = rng(88); for (let i = 0; i < SLN; i++) { let x = (R() - 0.5) * 13; if (Math.abs(x) < 0.9) x += x < 0 ? -0.9 : 0.9; SL.push([x, R(), -1 - R() * 7, 0.8 + R() * 0.4]); } }
+const puffs = []; { const R = rng(9); for (const [x, y, z, s] of [[-2.5, 5.2, -5, 0.3], [2.6, 6.0, -6, 0.34], [0.2, 7.4, -7, 0.4], [-4.6, 7.0, -8, 0.36], [4.8, 7.6, -8, 0.34]]) { const c = cloud(R); c.scale.setScalar(s); c.position.set(x, y, z); sky.add(c); puffs.push([c, y]); } }
+const aG = arrow(0.8, 0xffd23c, 0.07); aG.rotation.z = Math.PI; aG.position.set(0, -0.68, 0); sky.add(aG);
+const aD = arrow(0.8, 0x8fb6ff, 0.07); aD.position.set(0, 0.68, 0); sky.add(aD);
+const postS = makePost(renderer, sky, cam, { ao: false, bloom: 0.3, bloomThreshold: 0.85, bloomRadius: 0.6, sat: 1.12 });
+
+function camPath(c, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); c.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); c.fov = lerp(a[3], b[3], u); c.up.set(0, 1, 0); c.lookAt(l); c.updateProjectionMatrix(); }
+const SCENE = (t) => t < T.noair ? 'city' : (t < T.rev ? 'sky' : (t < T.air ? 'city' : (t < T.gentle ? 'sky' : 'city')));
+function cityFrame(t) {
+  const hard = t >= T.rev && t < T.air, wide = t >= T.cloud && t < T.noair, hk = hard ? seg(t, T.rev, T.rev + 0.4) : 0;
+  // people: a stroll in ordinary rain, a dash for the doorways when the air is gone
+  for (const q of PEOPLE) { let z = q.z0 + q.dir * q.sp * (hard ? T.rev * 0.2 + (t - T.rev) * 4.2 : t * 0.9); z = ((z + 74) % 75 + 75) % 75 - 74; const u = q.p.userData; q.p.position.set(q.x, 0, z); u.pose(q.ph + t * (hard ? 13 : 5.2) * q.sp, hard ? 'run' : 'walk'); u.aR.rotation.x = -1.25; u.aR.rotation.z = 0; u.brolly.rotation.x = hard ? 0.18 + Math.sin(t * 40 + q.ph) * 0.06 : 0.04; u.brolly.rotation.z = hard ? Math.sin(t * 33 + q.ph) * 0.07 : 0; }
+  { const u = hero.userData; u.pose(t * 1.3, 'stand'); u.aR.rotation.x = -1.25; u.hips.position.y = 0.82 - 0.2 * hk; u.lL.rotation.x = u.lR.rotation.x = -0.45 * hk; u.hips.rotation.x = 0.16 * hk; u.brolly.rotation.x = hard ? Math.sin(t * 43) * 0.06 : 0; u.brolly.rotation.z = hard ? Math.sin(t * 37) * 0.08 : Math.sin(t * 1.1) * 0.02; u.brolly.position.y = 0.74 - 0.1 * hk; hero.rotation.y = hard ? 0.25 : 0.1; }
+  mark.visible = wide; splash.visible = !wide;
+  if (t < T.cloud) { setSun(V(0, 0, -10), 40); camPath(cam, [[0, V(1.0, 1.3, 5.2), V(0, 1.75, -8), 54], [T.cloud, V(1.7, 2.1, 7.6), V(0, 1.7, -10), 54]], t); setRain(t, V(0, 9, -9), [26, 18, 34], VT, 0.022, 0.6, RN); setSplash(t, false, V(0, 0, 0)); }
+  else if (wide) { setSun(V(0, 0, -40), 150); camPath(cam, [[T.cloud, V(46, 4, 215), V(4, 88, 0), 60], [T.noair, V(58, 6, 240), V(4, 92, 0), 60]], t); setRain(t, V(0, CLOUDY / 2, -20), [240, CLOUDY, 260], 26, 0.16, 0.33, RN); }
+  else if (hard) { setSun(V(0, 0, -10), 40); camPath(cam, [[T.rev, V(-2.6, 0.95, 5.4), V(0.4, 1.7, -6), 58], [T.air, V(-3.3, 1.2, 7.0), V(0.3, 1.8, -8), 58]], t); const sh = 0.5 + 0.5 * (1 - seg(t, T.rev, T.rev + 1.2)); cam.position.x += Math.sin(t * 61) * 0.03 * sh; cam.position.y += Math.sin(t * 47 + 1) * 0.035 * sh;
+    setRain(t, V(0, 11, -9), [26, 26, 34], VF, 0.03, 0.72, RN); setSplash(t, true, V(0, 0, 0)); }
+  else { setSun(V(0, 0, -10), 40); camPath(cam, [[T.gentle, V(2.4, 1.5, 6.2), V(0, 1.6, -8), 52], [DUR, V(3.2, 2.5, 9.0), V(0, 1.7, -10), 52]], t); setRain(t, V(0, 9, -9), [26, 18, 34], VT, 0.022, 0.6, RN); setSplash(t, false, V(0, 0, 0)); }
+  postC.render();
+}
+let dist = 0;
+function skyFrame(t) {
+  const noair = t < T.rev, v = noair ? G * fallT(t) : airV(t), fallen = noair ? 0.5 * G * fallT(t) ** 2 : 0;
+  // the air (or the nothing) streaming past: its speed on screen follows the drop's real speed
+  const k = noair ? 0.11 : 0.55, len = Math.max(0.05, v * k / 30 * 1.6), tt = noair ? fallen * 0.11 : (t - T.air) * 0.4 + VT * 0.55 * (A1 - A0) / 3.2 * Math.log(Math.cosh(3.2 * seg(t, A0, A1))) + (t > A1 ? (t - A1) * VT * 0.55 : 0);
+  slM.opacity = noair ? 0.22 + 0.3 * seg(v, 0, 60) : 0.5;
+  SL.forEach((s, i) => { let y = (s[1] * 18 + tt * s[3]) % 18; _o.position.set(s[0], y - 9, s[2]); _o.scale.set(0.022, len, 0.022); _o.rotation.set(0, 0, 0); _o.updateMatrix(); sl.setMatrixAt(i, _o.matrix); }); sl.instanceMatrix.needsUpdate = true;
+  for (const [c, y] of puffs) { c.visible = noair; c.position.y = y + fallen * 0.45; }
+  const sq = noair ? 1 : 1 - 0.2 * (v / VT) ** 2; drop.scale.set(noair ? 1 : 1 + 0.08 * (v / VT) ** 2, sq, noair ? 1 : 1 + 0.08 * (v / VT) ** 2); drop.position.set(Math.sin(t * 2.1) * 0.03, Math.sin(t * 1.7) * 0.04, 0);
+  const ga = noair ? seg(t, L[5] + 0.2, L[5] + 0.6) : seg(t, T.air + 0.3, T.air + 0.7); aG.userData.mat.opacity = ga; aG.visible = ga > 0.01;
+  const dk = noair ? 0 : (v / VT) ** 2; aD.visible = !noair && dk > 0.02 && t > L[11] - 0.1; aD.scale.set(1, Math.max(0.05, dk), 1); aD.userData.mat.opacity = seg(t, L[11] - 0.1, L[11] + 0.3);
+  camPath(cam, [[0, V(-0.83, 0.0, 11), V(-0.83, 0.0, 0), 40], [DUR, V(-0.83, 0.0, 11), V(-0.83, 0.0, 0), 40]], t); postS.render();
+}
+function frame(t) { if (SCENE(t) === 'city') cityFrame(t); else skyFrame(t); }
+
+const row = (a, html, cls = '') => `<div class="r ${cls}" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const note = (a, html) => `<div class="n" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const ta = t < T.cloud - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.cloud - 0.5, T.cloud - 0.1)) : 0;
+  O.set(O.title, 'What if rain fell<br>with <em>no air</em>?<br><em>How fast</em> would<br>it hit you?'); O.show(O.title, ta); O.title.style.top = '960px'; O.title.style.fontSize = '80px'; O.title.style.left = '40px'; O.title.style.width = '900px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = SCENE(t) === 'sky' ? '1330px' : '1250px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  let chip = '', cha = 0;
+  if (t >= T.cloud + 0.3 && t < T.noair) { chip = 'Not to scale'; cha = win(T.cloud + 0.3, T.noair); } else if (t >= T.noair + 0.3 && t < T.rev) { chip = 'No air · time sped up'; cha = win(T.noair + 0.3, T.rev); }
+  else if (t >= T.rev + 0.3 && t < T.air) { chip = 'A thought experiment'; cha = win(T.rev + 0.3, T.air); } else if (t >= T.air + 0.3 && t < T.gentle) { chip = 'With air · a big drop'; cha = win(T.air + 0.3, T.gentle); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '300px';
+  // the sum, built line by line as it is spoken: one card for each step of the problem
+  let html = '', ca2 = 0;
+  if (t >= T.cloud && t < T.noair) { ca2 = win(T.cloud, T.noair); html = '<div class="h">Step 1 · the fall</div>' + row(seg(t, L[3] + 1.3, L[3] + 1.6), 'Cloud: <b>2,000 m</b> up') + row(seg(t, L[4] + 0.4, L[4] + 0.7), 'Gravity: <b>9.8 m/s²</b>') + row(seg(t, L[4] + 1.5, L[4] + 1.8), '<i>about +10 m/s each second</i>', 's') + note(seg(t, L[4] + 2.3, L[4] + 2.6), 'Faster and faster'); }
+  else if (t >= T.noair && t < T.rev) { ca2 = win(T.noair, T.rev); html = '<div class="h">Step 2 · no air</div>' + row(seg(t, L[5] + 0.9, L[5] + 1.2), '<i>distance</i> = ½ × <b>g</b> × <i>t</i>²', 's') + row(seg(t, L[6] + 0.6, L[6] + 0.9), '2,000 m takes <b>20.2 s</b>') + row(seg(t, L[7] + 0.8, L[7] + 1.1), '9.8 × 20.2 = <b>198 m/s</b>') + note(seg(t, L[7] + 2.0, L[7] + 2.3), 'About 200 metres a second'); }
+  else if (t >= T.air && t < T.gentle) { ca2 = win(T.air, T.gentle); html = '<div class="h">Step 3 · with air</div>' + row(seg(t, L[12] + 0.9, L[12] + 1.2), 'Air push = <b>weight</b>') + row(seg(t, L[14] + 1.2, L[14] + 1.5), 'Top speed ≈ <b>9 m/s</b>') + row(seg(t, L[15] + 0.9, L[15] + 1.2), '9 × 3.6 ≈ <b>32 km/h</b>') + note(seg(t, L[16] + 0.5, L[16] + 0.8), '198 ÷ 9 = 22 times slower'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.top = '420px';
+  if (t < T.cloud) { O.hudSet('Ordinary rain', '9 m/s', 'A big raindrop\nWith air to slow it'); ha = Math.min(seg(t, 0.5, 0.8), 1 - seg(t, T.cloud - 0.4, T.cloud)); }
+  else if (t >= T.cloud + 0.3 && t < T.noair) { O.hudSet('Rain clouds', '2 km up', 'Their base sits about\n600 to 3,000 m high'); ha = win(T.cloud + 0.3, T.noair); O.hud.style.top = '840px'; }
+  else if (t >= T.noair + 0.3 && t < T.rev) { const ft = fallT(t), v = G * ft, h = Math.max(0, HC - 0.5 * G * ft * ft); O.hudSet('Speed · no air', v.toFixed(0) + ' m/s', 'Falling for ' + ft.toFixed(1) + ' s\nHeight ' + (Math.round(h / 10) * 10).toLocaleString('en-US') + ' m'); ha = win(T.noair + 0.3, T.rev); O.hud.style.top = '840px'; }
+  else if (t >= T.rev + 0.3 && t < T.air) { O.hudSet('Landing speed · no air', '713 km/h', t < L[9] ? '198 m/s × 3.6\nNothing to slow it' : 'With no air, light and heavy\nFall at the same rate'); ha = win(T.rev + 0.3, T.air); }
+  else if (t >= T.air + 0.3 && t < T.gentle) { const v = airV(t), pc = Math.round((v / VT) ** 2 * 100); O.hudSet('Speed · with air', v.toFixed(1) + ' m/s', t < L[11] ? 'Gravity pulls it down\nAir pushes back' : 'Air push: ' + pc + '% of\nThe drop’s weight'); ha = win(T.air + 0.3, T.gentle); O.hud.style.top = '840px'; }
+  else if (t >= T.gentle + 0.3 && t < T.end) { O.hudSet('With air', '32 km/h', 'Not 713 km/h\nOver 20 times slower'); ha = win(T.gentle + 0.3, T.end); }
+  O.show(O.hud, ha); O.hud.style.left = '56px';
+  let lab = ''; const Lb = (x, y, a, html, al) => `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)};${al || ''}">${html}</div>`;
+  if (t >= T.cloud + 0.4 && t < T.noair) { const a = win(T.cloud + 0.4, T.noair), p = proj(V(0, CLOUDY * 0.42, 26), cam), q = proj(V(0, CLOUDY + 6, 26), cam); lab += Lb(Math.min(p[0] + 36, 700), p[1], a, '<b>2,000 m</b>', 'color:#ffd64a'); lab += Lb(Math.min(q[0] + 40, 640), Math.max(q[1] - 20, 760), a, 'Cloud base'); }
+  if (SCENE(t) === 'sky') { const g = proj(V(0, -1.2, 0), cam), d = proj(V(0, 1.1, 0), cam), dp = proj(V(0, 0, 0), cam);
+    if (t < T.rev) lab += Lb(g[0] + 34, g[1] - 20, win(L[5] + 0.4, T.rev), 'Gravity', 'color:#ffd64a');
+    else { lab += Lb(g[0] + 34, g[1] - 20, win(T.air + 0.5, T.gentle), 'Gravity', 'color:#ffd64a'); lab += Lb(d[0] + 34, d[1] - 50, Math.min(seg(t, L[11] + 0.4, L[11] + 0.8), 1 - seg(t, T.gentle - 0.3, T.gentle)), 'Air\npush', 'color:#b9d2ff'); } }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, d, k] of [[T.cloud, 0.3, 0.5], [T.noair, 0.3, 0.6], [T.rev, 0.4, 0.8], [T.air, 0.3, 0.6], [T.gentle, 0.3, 0.6]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(235,240,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

@@ -460,6 +460,19 @@
     "https://www.ipsnews.net/2026/03/planet-earths-increasing-population-of-8-billion/",
     "https://en.wikipedia.org/wiki/Bohr_radius"
    ]
+  },
+  {
+   "file": "sim-35-rain.mp4",
+   "title": "What if rain fell with no air? How fast would it hit you?",
+   "made": "2026-12-02",
+   "caption": "What if rain fell with no air? How fast would it hit you? Work it out: from a cloud two kilometres up, with nothing to slow it, a drop falls for 20 seconds and lands at about 200 metres a second, which is 700 km/h. With air, a big raindrop tops out at about 9 metres a second, over twenty times slower. Air is what makes rain gentle. 🌧️\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #rain #terminalvelocity #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Arithmetic run in Python. Cloud base: 2,000 m, a round figure inside the Met Office's range for the base of nimbostratus rain cloud (2,000 to 10,000 ft, about 600 to 3,000 m, shown on the HUD). g = 9.8 m/s^2, said as 'ten metres a second, every second' and shown as 9.8 m/s^2, 'about +10 m/s each second'. No air: distance = 1/2 g t^2, so t = sqrt(2 x 2000 / 9.8) = 20.2 s ('twenty seconds') and v = 9.8 x 20.2 = 198 m/s ('two hundred metres a second'), x 3.6 = 713 km/h ('seven hundred kilometres an hour'); with no air every drop, big or small, falls at the same rate. With air: drag grows with speed until it equals the drop's weight (terminal velocity); a large drop of about 5 mm falls at about 9 m/s (sources give 9 to 10 m/s: NASA GPM says at most about 10 m/s for the largest drops), x 3.6 = 32 km/h ('about thirty'); 198 / 9 = 22 ('over twenty times slower'). On screen the street rain moves at its true speed in both cases (9 m/s and 198 m/s at 30 frames a second); the cloud over the city is drawn at 150 m and labelled 'Not to scale'; the no-air fall is shown about three times faster than real time and labelled 'time sped up'; the no-air street is labelled 'A thought experiment' (without air there would be no clouds or rain at all); the with-air speed curve and the 'air push' percentage (drag taken as proportional to speed squared) are illustrative. Voice: Kokoro blend through voice.py (huggingface.co not reachable), every line checked by transcription; finished audio transcribed again after the mux (all 19 lines heard, two with small Whisper slips under the music: 'Soon' heard as 'Do', 'Air is' as 'Here is').",
+   "sources": [
+    "https://gpm.nasa.gov/resources/faq/how-fast-do-raindrops-fall",
+    "https://wxguys.ssec.wisc.edu/2018/07/16/raindrop-speed",
+    "https://hypertextbook.com/facts/2007/EvanKaplan.shtml",
+    "https://metoffice.gov.uk/learning/clouds/mid-level-clouds/nimbostratus"
+   ]
   }
  ]
 }
