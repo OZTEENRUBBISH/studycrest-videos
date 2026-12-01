@@ -117,6 +117,25 @@ FIX = {
             ("The missing side? Twelve centimetres!", "reveal", "final", "The missing side? 12 centimetres!"),
             ("Caught while you're still writing.", "explain", "result")] + OFFER,
     hook_caption="One small slip, and the whole answer is gone? 😩", hashtags="#maths #pythagoras #mathshelp"),
+ # problem: running out of practice questions. subject: physics. Feature: Practice Questions, shown with the real screen app/pq.png (your question ->
+ # a practice question: same topic and skills, a new situation, new numbers, a different thing to work out), then the real line-by-line check (app/check.png).
+ "physics-practice-questions": dict(kind="screens", screen="pq", tag="PHYSICS · PRACTICE QUESTIONS", problem="running out of practice questions", subject="physics",
+    paper_tag="PAST PAPER", notice=("Year 11 Physics", "Kinematics: past paper", ["Question 1: done", "Question 2: done", "Question 3: done", "All 12 questions: done, twice"]),
+    doubt="nothing left!",
+    hook=Q3("Run out of", "practice", "questions?"), cover=("Run out of", "practice", "questions?"), cover_hand="Q12: done", hook_marks="?",
+    heads=dict(problem=("Past paper: finished.", "Nothing left to practise."), check=("Practice Questions writes", "a new one from yours."),
+               struct=("Same topic and skills.", "New situation, new numbers."), mark=("Then StudyCrest checks", "every line you write."), result=("Fresh questions", "to practise on.")),
+    script=[("Run out of practice questions?", "hook", "hook"),
+            ("You've done the whole past paper. Twice.", "explain", "q"),
+            ("Every question's used up. Now what?", "explain", "doubt"),
+            ("Now show one question to StudyCrest.", "explain", "scan"),
+            ("Practice Questions writes you a new one.", "explain", "match"),
+            ("Same topic. Same skills.", "explain", "sections"),
+            ("But a new situation, and new numbers.", "explain", "timer"),
+            ("Then every line of your working gets checked.", "explain", "mark"),
+            ("Now you've got fresh questions to try!", "reveal", "result")] + OFFER,
+    body="StudyCrest's Practice Questions takes a question you've already done and writes you a new one: the same topic and skills, with a new situation, new numbers and a different thing to work out. Then it checks every line of your working while you write.",
+    hook_caption="Run out of practice questions? 😬", hashtags="#physics #kinematics #practicequestions"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).
@@ -309,7 +328,7 @@ def notice_base(S):
     if ("n", S["tag"]) in _base: return _base[("n", S["tag"])]
     im = Image.new("RGB", (W, H), PAPER); cw, ch = X1 - X0, 640; y0 = 560
     sh, pad = P.shadowed((cw, ch), 40); im.paste(sh, (X0 - pad, y0 - pad), sh); d = ImageDraw.Draw(im); d.rounded_rectangle((X0, y0, X1, y0 + ch), 40, fill=(255, 255, 255))
-    tf = font("Bold", 25); tw = d.textlength("TEST NOTICE", font=tf) + 36; d.rounded_rectangle((X0 + 40, y0 + 34, X0 + 40 + tw, y0 + 78), 10, fill=(234, 239, 255)); d.text((X0 + 58, y0 + 41), "TEST NOTICE", font=tf, fill=BLU)
+    tf = font("Bold", 25); tw = d.textlength(S.get("paper_tag", "TEST NOTICE"), font=tf) + 36; d.rounded_rectangle((X0 + 40, y0 + 34, X0 + 40 + tw, y0 + 78), 10, fill=(234, 239, 255)); d.text((X0 + 58, y0 + 41), S.get("paper_tag", "TEST NOTICE"), font=tf, fill=BLU)
     a, b, rows = S["notice"]; d.text((X0 + 40, y0 + 104), a, font=font("Serif", 62), fill=INK); d.text((X0 + 40, y0 + 184), b, font=font("SerifItalic", 50), fill=BLU)
     d.line((X0 + 40, y0 + 270, X1 - 40, y0 + 270), fill=(228, 230, 240), width=2); y = y0 + 296
     for r in rows: d.text((X0 + 40, y), r, font=fit(d, r, "Medium", 38, cw - 80), fill=INK if r is rows[0] or r is rows[1] else MUTE); y += 58
@@ -322,6 +341,7 @@ def screens_frame(S, T, t):
             a = (t - T["doubt"] - 0.1) / 0.8; w = P.hand(im, S["doubt"], (X0 + 150, 1068), 104, FLAG, a, maxw=700)
             if a >= 1: pp = ease((t - T["doubt"] - 0.9) / 0.3); d.line((X0 + 146, 1176, X0 + 146 + (w + 12) * pp, 1168), fill=FLAG, width=7)
         return im
+    if S.get("screen") == "pq": return pq_frame(S, T, t)
     im = Image.new("RGB", (W, H), PAPER); d = ImageDraw.Draw(im); brand(im, d)
     if t < T["sections"] - 0.1: headline(d, 252, *hd["check"], t - T["scan"])
     elif t < T["result"] - 0.1: headline(d, 252, *hd["struct"], t - T["sections"] + 0.1)
@@ -345,6 +365,29 @@ def screens_frame(S, T, t):
     elif t >= T["result"] - 0.1:
         a = ease((t - T["result"] + 0.1) / 0.45); window(im, d, "tp_landing.png", (20, 462, 756, 672), y2, a)
         if t >= T["result"] + 0.5: P.hand(im, "done!", (X1 - 330, int(y2) + 300), 110, OK, (t - T["result"] - 0.5) / 0.5)
+    return im
+
+PQ_YOURS, PQ_NEW = (30, 30, 738, 210), (832, 30, 1540, 210)
+def pq_frame(S, T, t):
+    """Practice Questions: your question, then the new one written from it (real screen app/pq.png), then the real line-by-line check (app/check.png)."""
+    hd = S["heads"]; im = Image.new("RGB", (W, H), PAPER); d = ImageDraw.Draw(im); brand(im, d); res = t >= T["result"] - 0.1
+    if t < T["sections"] - 0.1: headline(d, 252, *hd["check"], t - T["scan"])
+    elif t < T["mark"] - 0.1: headline(d, 252, *hd["struct"], t - T["sections"] + 0.1)
+    elif not res: headline(d, 252, *hd["mark"], t - T["mark"] + 0.1)
+    else: headline(d, 252, *hd["result"], t - T["result"] + 0.1, b_col=OK)
+    lf = font("SemiBold", 28); d.text((64, 446), "Real screens from the StudyCrest app", font=lf, fill=mix(PAPER, BLU, ease((t - T["scan"]) / 0.4)))
+    if t >= T["mark"] - 0.1 and not res:      # the check: a tick, a flag on the exact step and a hint
+        box = (62, 56, 702, 366); w3 = window(im, d, "check.png", box, 520, ease((t - T["mark"] + 0.1) / 0.45))
+        ring(d, w3, box, (96, 196, 672, 252), ease((t - T["mark"] - 0.9) / 0.3) if t < T["mark"] + 1.7 else 0); ring(d, w3, box, (100, 262, 668, 336), ease((t - T["mark"] - 1.7) / 0.3), BLU); return im
+    w1 = window(im, d, "pq.png", PQ_YOURS, 500, 1.0 if res else ease((t - T["scan"]) / 0.45)); h1 = int(w1[2] * (PQ_YOURS[3] - PQ_YOURS[1])); y2 = 500 + h1 + 112
+    a2 = 1.0 if res else ease((t - T["match"] + 0.1) / 0.45)
+    if a2 > 0:      # the arrow from your question down to the new one
+        cy = 500 + h1 + 56; col = mix(PAPER, BLU, a2); d.line((CX, cy - 26, CX, cy + 20), fill=col, width=9); d.line((CX - 24, cy - 2, CX, cy + 24, CX + 24, cy - 2), fill=col, width=9, joint="curve")
+    w2 = window(im, d, "pq.png", PQ_NEW, y2, a2)
+    if T["sections"] <= t < T["timer"]:
+        a = ease((t - T["sections"] - 0.1) / 0.3); ring(d, w1, PQ_YOURS, (56, 56, 286, 88), a, BLU); ring(d, w2, PQ_NEW, (858, 56, 1172, 88), a, BLU)
+    elif T["timer"] <= t < T["mark"]: ring(d, w2, PQ_NEW, (856, 96, 1512, 184), ease((t - T["timer"] - 0.4) / 0.3), BLU)
+    if res and t >= T["result"] + 0.5: P.hand(im, "new!", (X1 - 330, int(y2) + h1 + 24), 110, OK, (t - T["result"] - 0.5) / 0.5)
     return im
 
 def cen(d, y, text, f, fill): d.text((CX - d.textlength(text, font=f) / 2, y), text, font=f, fill=fill)

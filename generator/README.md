@@ -223,12 +223,15 @@ The real-screen kind (`kind="screens"`, first one: `physics-test-predictor`, 30 
 (`notice`, with the `doubt` written across it) and then real screens from `app/` with the part being talked about ringed.
 Its cues are `hook, q, doubt, scan, match, sections, timer, mark, result`, then `+ OFFER`; its caption body is the entry's
 `body`. Say only what the screens show (Test Predictor: same number of questions and marks, new questions, a timer, sit it
-with pen or keyboard, get it marked), and keep the "sample test" label on screen. A Practice Questions or grade
-calculator ad needs its own screens in `app/` and its own branch in `screens_frame`.
+with pen or keyboard, get it marked), and keep the "sample test" label on screen. The Practice Questions ad (`screen="pq"`,
+`pq_frame`, 2 Dec 2026) uses the same cues with `app/pq.png` (your question, then the new one: same topic and skills, a new
+situation, new numbers, a different thing to work out) and `app/check.png` on the `mark` cue; its paper is tagged with
+`paper_tag`. A grade calculator ad still needs its own screens in `app/` and its own branch in `screens_frame`.
 
 Made so far: `finance-interest` (silly slips), `physics-test-predictor` (what is on the test), `chemistry-molar-mass` (not knowing
 why an answer is wrong: the answer key disagrees, the check flags the line and the hint says where to look; 1 Dec 2026),
-`maths-pythagoras` (silly slips: the squares added when the hypotenuse was given; 1 Dec 2026).
+`maths-pythagoras` (silly slips: the squares added when the hypotenuse was given; 1 Dec 2026),
+`physics-practice-questions` (running out of practice questions: Practice Questions writes a new one from yours; 2 Dec 2026).
 
 ## StudyCrest Business reels (owner's instruction, 15 Nov 2026: 2 reels + 1 swipe post a day)
 
