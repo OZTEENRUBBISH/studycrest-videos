@@ -447,6 +447,19 @@
     "https://www.weather.gov/media/ilm/Lightning_NWSILM.pdf",
     "https://scied.ucar.edu/kids/thunderstorms/safe-during-thunderstorm"
    ]
+  },
+  {
+   "file": "sim-34-jump.mp4",
+   "title": "Everyone on Earth jumps at the same time. How far does the planet move?",
+   "made": "2026-12-02",
+   "caption": "Everyone on Earth jumps at the same time. How far does the planet move? Work it out: about 8 billion people at 60 kg each is nearly 500 billion kilograms, but the Earth is 12 trillion times heavier, so while we rise 30 cm it moves about 4,000 times less than the width of one atom, and it moves straight back when we land. 🌍\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #earth #newtonslaws #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Arithmetic run in Python. People: 8.2 billion (U.S. Census Bureau projection for July 2026) to 8.3 billion (UN figure for 2026), said as 'about eight billion'. Body mass: 60 kg each is a round assumption and is said as one ('Call it sixty kilograms each'); the published average for adults (about 62 kg, Walpole et al. 2012) could not be opened in this run, so it is not stated in the film. 8,000,000,000 x 60 kg = 480,000,000,000 kg ('nearly five hundred billion kilograms'). Earth: 5.9722 x 10^24 kg (NASA Earth Fact Sheet), said as 'six trillion trillion kilograms' and shown as 6 x 10^24 kg. Ratio: 5.9722e24 / 4.8e11 = 1.24 x 10^13 ('twelve trillion times heavier'; 1.20 to 1.24 x 10^13 for 8.3 to 8.0 billion people). The push: momentum is conserved, so with everyone in one place and rising 0.30 m (a round figure for a standing jump), the Earth moves 0.30 x m / (M + m) = 2.4 x 10^-14 m, shown as 0.000000000000024 m (13 zeros after the decimal point, then 24). A hydrogen atom is two Bohr radii wide: 2 x 5.29177 x 10^-11 m = 1.06 x 10^-10 m (CODATA 2022), 4,200 to 4,400 times the Earth's move ('four thousand times smaller than an atom'); on the atom scene the move is labelled 'too small to draw'. When everyone lands the Earth moves back by the same amount, so the total movement is zero; with people spread around the globe the pushes point in different directions and largely cancel. The square shows 7,559 drawn people standing in for everyone (stated on the HUD); the dots and arrows on the globe are labelled 'Not to scale'; the jump is labelled 'Slow motion'. Voice: Kokoro blend through voice.py (huggingface.co not reachable), every line checked by transcription; finished audio transcribed again after the mux (all 19 lines heard correctly).",
+   "sources": [
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html",
+    "https://www.census.gov/newsroom/stories/world-population-day.html",
+    "https://www.ipsnews.net/2026/03/planet-earths-increasing-population-of-8-billion/",
+    "https://en.wikipedia.org/wiki/Bohr_radius"
+   ]
   }
  ]
 }

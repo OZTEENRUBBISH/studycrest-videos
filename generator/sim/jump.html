@@ -1,0 +1,179 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// Everyone on Earth jumps at the same time. How far does the planet move?  Told as a problem being solved: the question, us (about 8 billion
+// people x 60 kg = 480 billion kg), the Earth (5.97 x 10^24 kg, about 12 trillion times heavier), the jump (momentum is conserved: we rise 30 cm,
+// so the Earth moves 30 cm / 12 trillion = 2.4 x 10^-14 m), the answer (about 4,000 times smaller than a hydrogen atom, 1.06 x 10^-10 m wide),
+// the landing (the Earth moves straight back: zero overall) and why spreading out makes it even less. The crowd in the square stands for everyone;
+// the dots on the globe and the arrows are drawn far too big, so those scenes are labelled "not to scale"; the jump is shown in slow motion.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, palm, cloud, skyDome, stars, globe, arrow, overlay, capAt, proj, tower, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/47.3/*END*/;
+const L = /*L*/[0.35, 2.38, 3.852, 5.402, 7.514, 9.35, 12.512, 15.238, 18.278, 20.228, 22.508, 24.796, 27.207, 30.296, 34.249, 36.29, 38.799, 41.83, 44.175]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[5.35, 7.45, "Start with us. About<br><em>8 billion</em> people."], [7.46, 9.29, "Call it <em>60 kilograms</em> each."], [9.3, 11.7, "That's nearly <em>500 billion</em><br>kilograms."], [12.46, 15.13, "Now the Earth. <em>6 trillion<br>trillion</em> kilograms."], [15.19, 17.77, "That's <em>12 trillion times</em><br>heavier than all of us."], [18.23, 20.02, "Now gather everyone<br>in <em>one place</em>."], [20.18, 22.35, "When we push up, the Earth<br>gets <em>pushed down</em>."], [22.46, 24.39, "All of us rise<br><em>30 centimetres</em>."], [24.75, 27.0, "The Earth moves<br><em>12 trillion times less</em>."], [27.16, 29.7, "That's <em>thirteen zeros</em> after<br>the decimal point."], [30.25, 32.74, "That's <em>4,000 times smaller</em><br>than an atom!"], [34.2, 36.18, "Then we land, and it<br><em>moves straight back</em>."], [36.24, 37.99, "So the total movement<br>is <em>zero</em>."], [38.75, 41.22, "Spread around the globe,<br>our jumps <em>cancel out</em>."], [41.78, 43.66, "We're just <em>too small</em><br>to move a planet."]]/*END*/;
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:580px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.78);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:46px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600} #calc .r.s{font-size:39px}
+  #calc .n{font-weight:700;font-size:24px;letter-spacing:2.5px;text-transform:uppercase;color:#ffd64a;margin-top:12px}
+  #cap{background:rgba(8,12,30,.55);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.72),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{background:rgba(8,12,30,.6);padding:6px 14px;border-radius:12px}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 4000);
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { us: L[3] - 0.3, earth: L[6] - 0.3, gather: L[8] - 0.3, push: L[9] - 0.3, move: L[11] - 0.3, rev: L[13] - 0.3, land: L[14] - 0.3, spread: L[16] - 0.3, small: L[17] - 0.3, end: L[18] - 0.25 };
+const JUMPS = [0.55, 2.75], JS = L[9] + 0.8, JA = L[10] + 1.3, LAND = L[14] + 0.55, FS = LAND - 0.5, HJ = 0.30;      // quick jumps in the opening; one slow-motion jump for the sum
+// height of the crowd's feet above the ground (metres) at time t, for a person whose timing is off by dt
+function jumpY(t, dt = 0) {
+  t -= dt; for (const j of JUMPS) if (t >= j && t < j + 0.5) { const u = (t - j) / 0.5; return HJ * 4 * u * (1 - u); }
+  if (t >= JS && t < FS) return HJ * (1 - Math.pow(1 - seg(t, JS, JA), 2));
+  if (t >= FS && t < LAND) { const v = (t - FS) / 0.5; return HJ * (1 - v * v); }
+  return 0;
+}
+const crouch = (t) => { let c = 0; for (const j of [...JUMPS, JS]) c = Math.max(c, seg(t, j - 0.28, j - 0.04) * (1 - seg(t, j - 0.04, j + 0.06))); for (const j of [JUMPS[0] + 0.5, JUMPS[1] + 0.5, LAND]) c = Math.max(c, seg(t, j, j + 0.06) * (1 - seg(t, j + 0.06, j + 0.3)) * 0.8); return c; };
+
+// =====================================================  the city square, full of people
+const city = new THREE.Scene(); city.fog = new THREE.Fog(0xd6e7f3, 120, 700);
+city.add(skyDome(0x2a74d6, 0xcfe6f7, 0xc3d7e4)); city.add(new THREE.HemisphereLight(0xdcecff, 0xa9a69a, 1.35));
+const sun = new THREE.DirectionalLight(0xffe7c4, 3.0); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; city.add(sun); city.add(sun.target);
+const setSun = (c, r) => { sun.target.position.copy(c); sun.position.set(c.x - 30, c.y + 60, c.z + 34); Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); };
+const PW = 38, PZ0 = -1.2, PZ1 = -118;      // the square: 76 m wide, 117 m deep, people about a metre apart
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), mat(0x8d9aa3)); g.receiveShadow = true; city.add(g);
+  const pl = box(PW * 2 + 8, 0.06, PZ0 - PZ1 + 40, 0xd9d2c3, 0, 0.03, (PZ0 + PZ1) / 2 + 8); pl.castShadow = false; city.add(pl);
+  for (let x = -PW; x <= PW; x += 9.5) { const l = box(0.12, 0.02, PZ0 - PZ1 + 36, 0xc4bca9, x, 0.07, (PZ0 + PZ1) / 2 + 8); l.castShadow = false; city.add(l); }
+  for (let z = 14; z >= PZ1 - 6; z -= 9.5) { const l = box(PW * 2 + 6, 0.02, 0.12, 0xc4bca9, 0, 0.07, z); l.castShadow = false; city.add(l); }
+  const R = rng(77);
+  for (const sx of [-1, 1]) for (let z = 26; z > PZ1 - 30; z -= 21) { const w = 15 + R() * 6, tw = tower(R, w, 34 + Math.pow(R(), 1.5) * 90, 16 + R() * 5, {}); tw.position.set(sx * (PW + 10 + w / 2 + R() * 3), 0, z - R() * 4); city.add(tw);
+    const tw2 = tower(R, 18 + R() * 8, 50 + R() * 110, 18 + R() * 8, {}); tw2.position.set(sx * (PW + 44 + R() * 16), 0, z - R() * 8); city.add(tw2); }
+  for (let i = 0; i < 9; i++) { const w = 15 + R() * 8, tw = tower(R, w, 46 + Math.pow(R(), 1.4) * 120, 16 + R() * 6, {}); tw.position.set(-76 + i * 19 + R() * 4, 0, PZ1 - 22 - R() * 24); city.add(tw); }
+  for (let i = 0; i < 12; i++) { const tw = tower(R, 20 + R() * 10, 70 + R() * 150, 20 + R() * 10, {}); tw.position.set(-200 + i * 36 + R() * 10, 0, PZ1 - 90 - R() * 80); city.add(tw); }
+  for (const sx of [-1, 1]) for (let z = 8; z > PZ1; z -= 14) { const p = palm(R); p.position.set(sx * (PW + 3.2), 0, z + R() * 2); p.scale.setScalar(0.9 + R() * 0.3); city.add(p);
+    const b = new THREE.Group(); b.add(box(0.14, 7, 0.14, 0x3a3f47, 0, 3.5, 0)); b.add(box(0.08, 2.6, 1.3, [0x2f56d6, 0xf2c94c, 0xe2574c, 0x2bb673][Math.floor(R() * 4)], 0, 5.4, 0.75)); b.position.set(sx * (PW + 1.2), 0, z - 7); city.add(shadowAll(b)); }
+  for (let i = 0; i < 9; i++) { const c = cloud(R); c.position.set(-300 + i * 76 + R() * 30, 150 + R() * 70, -300 - R() * 220); c.scale.setScalar(1.6 + R() * 1.6); city.add(c); } }
+// the crowd: three instanced boxes a person (legs, body, head), every one with its own colours, timing and jump height
+const SKIN = [0xf1c9a5, 0xe0ac7e, 0xc68642, 0x8d5524, 0xffdbac, 0x6b4423], SHIRT = [0xe6e6e6, 0x2f56d6, 0xf2c94c, 0xe2574c, 0x2bb673, 0xf2994a, 0x9b59b6, 0x34495e, 0xff7eb6, 0x1abc9c], PANTS = [0x2c3e50, 0x1e3aa8, 0x8a6d3b, 0x444444, 0xc0392b, 0x16a085, 0xf5f5f5];
+const CR = []; { const R = rng(8); for (let z = PZ0 - 1.6; z > PZ1; z -= 1.05) for (let x = -PW + 0.6; x < PW; x += 1.02) { if (z > -4.2 && Math.abs(x) < 4.6) continue; if (R() < 0.07) continue; CR.push({ x: x + (R() - 0.5) * 0.5, z: z + (R() - 0.5) * 0.5, s: 0.86 + R() * 0.26, dt: (R() - 0.5) * 0.07, k: 0.82 + R() * 0.3, ry: (R() - 0.5) * 0.5, c: [SKIN[Math.floor(R() * 6)], SHIRT[Math.floor(R() * 10)], PANTS[Math.floor(R() * 7)]] }); } }
+const NC = CR.length, crowdM = [[0.34, 0.84, 0.2, 0.42, 2], [0.48, 0.64, 0.27, 1.16, 1], [0.27, 0.3, 0.27, 1.64, 0]].map(([w, h, d, y, ci]) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(0, y, 0); const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ flatShading: true }), NC); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
+  const o = new THREE.Object3D(), c = new THREE.Color(); CR.forEach((p, i) => { o.position.set(p.x, 0, p.z); o.rotation.y = p.ry; o.scale.setScalar(p.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.set(p.c[ci])); }); m.instanceColor.needsUpdate = true; city.add(m); return m; });
+// you, and the front rows drawn in full
+const hero = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12 }); hero.scale.setScalar(1.12); city.add(hero);
+const FRONT = []; { const R = rng(21); for (const [x, z] of [[-1.5, -0.9], [1.6, -1.0], [-3.1, -0.3], [3.2, -0.5], [-0.7, -2.3], [0.9, -2.5], [-2.4, -2.6], [2.6, -2.4], [-4.0, -2.0], [4.1, -2.2], [-1.4, -3.7], [0.2, -3.9], [1.8, -3.8], [-3.2, -3.8], [3.4, -3.7]]) { const p = person(R, 'stand'); p.position.set(x, 0, z); p.rotation.y = (R() - 0.5) * 0.4; city.add(p); FRONT.push({ p, dt: (R() - 0.5) * 0.06, k: 0.85 + R() * 0.25, s: p.scale.x }); } }
+// the 30 cm rule beside you, and the two pushes
+const ruler = new THREE.Group(); { const m = new THREE.MeshBasicMaterial({ color: 0xffd23c }); m.color.multiplyScalar(1.4); ruler.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, HJ, 0.035), m)); ruler.children[0].position.y = HJ / 2; for (const y of [0, HJ]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.025, 0.035), m); b.position.set(0.2, y, 0); ruler.add(b); } ruler.position.set(-0.95, 0.02, 0.9); city.add(ruler); }
+const aUp = arrow(1.5, 0xffd23c, 0.075); aUp.position.set(1.0, 0.55, 1.1); city.add(aUp);
+const aDown = arrow(1.5, 0x5b86ff, 0.075); aDown.rotation.z = Math.PI; aDown.position.set(1.65, 1.6, 1.1); city.add(aDown);
+// dust where eight billion pairs of feet come down
+const DUSTN = 90, dustG = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.22, 0), new THREE.MeshLambertMaterial({ color: 0xe9e2d2, transparent: true, opacity: 0.5, flatShading: true }), DUSTN), DUST = []; { const R = rng(31); for (let i = 0; i < DUSTN; i++) DUST.push([(R() - 0.5) * 16, -R() * 9 + 1, R() * 6.283, 0.6 + R() * 0.9]); dustG.frustumCulled = false; city.add(dustG); }
+const postC = makePost(renderer, city, cam, { bloom: 0.14, bloomThreshold: 0.95, warm: 0.03, sat: 1.16 });
+
+// =====================================================  the Earth in space
+const space = new THREE.Scene(); space.add(skyDome(0x02030a, 0x050816, 0x02030a)); space.add(stars(rng(5), 2600, 800));
+space.add(new THREE.HemisphereLight(0x6f86c9, 0x10131f, 0.5)); { const s = new THREE.DirectionalLight(0xfff1dc, 3.1); s.position.set(-40, 30, 50); space.add(s); }
+const ER = 10, earthSpin = new THREE.Group(); space.add(earthSpin); const EG = globe(ER, 24); earthSpin.add(EG);
+// everyone, as dots: spread over the globe, or gathered in one place (the gathering point faces the camera, up and to the right)
+const DN = 1400, GP = V(0.22, 0.62, 0.75).normalize(), DOTS = []; { const R = rng(12); for (let i = 0; i < DN; i++) { const u = R() * 2 - 1, a = R() * 6.283, s = Math.sqrt(1 - u * u), p = V(s * Math.cos(a), u * 0.92, s * Math.sin(a)).normalize(); const q = GP.clone().add(V(R() - 0.5, R() - 0.5, R() - 0.5).multiplyScalar(0.34 * Math.sqrt(R()))).normalize(); DOTS.push({ p, q, d: R() }); } }
+const dotM = new THREE.MeshBasicMaterial({ color: 0xf2c230 }); dotM.color.multiplyScalar(0.8); const dots = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.09, 0), dotM, DN); dots.frustumCulled = false; earthSpin.add(dots);
+const G3 = V(0.93, 0.26, 0.26).normalize(), QG = new THREE.Quaternion().setFromUnitVectors(GP, G3); const eDown = arrow(6.5, 0x5b86ff, 0.32); space.add(eDown); const eUp = arrow(3.4, 0xffd23c, 0.2); space.add(eUp);
+const INW = []; { const R = rng(40); for (let i = 0; i < 26; i++) { const u = (i + 0.5) / 26 * 2 - 1, a = i * 2.39996, s = Math.sqrt(1 - u * u), n = V(s * Math.cos(a), u, s * Math.sin(a)); const ar = arrow(2.6, 0xffd23c, 0.13); ar.quaternion.setFromUnitVectors(V(0, 1, 0), n.clone().negate()); earthSpin.add(ar); INW.push({ ar, n }); } }
+const postS = makePost(renderer, space, cam, { ao: false, bloom: 0.5, bloomThreshold: 0.72, bloomRadius: 0.7, sat: 1.1 });
+
+// =====================================================  one hydrogen atom (the electron drawn as a cloud of 9,000 points; one unit = one Bohr radius)
+const micro = new THREE.Scene(); micro.add(skyDome(0x050a1e, 0x0b1436, 0x050a1e));
+const A0 = 3.4, atomG = new THREE.Group(); micro.add(atomG);
+{ const R = rng(101), n = 9000, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const r = -A0 / 2 * Math.log((1 - R()) * (1 - R()) * (1 - R())) * 0.55, u = R() * 2 - 1, a = R() * 6.283, s = Math.sqrt(1 - u * u); p[i * 3] = r * s * Math.cos(a); p[i * 3 + 1] = r * u; p[i * 3 + 2] = r * s * Math.sin(a); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); atomG.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x6f9bff, size: 5.5, sizeAttenuation: false, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })));
+  const sh = new THREE.Mesh(new THREE.SphereGeometry(A0, 40, 24), new THREE.MeshBasicMaterial({ color: 0x3a63e6, transparent: true, opacity: 0.1, depthWrite: false })); atomG.add(sh); }
+const nucM = new THREE.MeshBasicMaterial({ color: 0xffffff }); nucM.color.setRGB(3, 2.6, 1.6); const nuc = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), nucM); micro.add(nuc);
+const brk = new THREE.Group(); { const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true }); brk.add(new THREE.Mesh(new THREE.BoxGeometry(A0 * 2, 0.05, 0.05), m)); for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.6, 0.05), m); e.position.x = sx * A0; brk.add(e); } brk.position.y = -A0 - 1.0; brk.userData.m = m; micro.add(brk); }
+const ptr = new THREE.Mesh(new THREE.BoxGeometry(0.035, 2.3, 0.035), new THREE.MeshBasicMaterial({ color: 0xffd23c, transparent: true })); ptr.position.set(0.95, -1.05, 0); ptr.rotation.z = 0.74; micro.add(ptr);
+const postM = makePost(renderer, micro, cam, { ao: false, bloom: 0.6, bloomThreshold: 0.6, bloomRadius: 0.75, sat: 1.12 });
+
+function camPath(c, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); c.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); c.fov = lerp(a[3], b[3], u); c.up.set(0, 1, 0); c.lookAt(l); c.updateProjectionMatrix(); }
+const SCENE = (t) => t < T.earth ? 'city' : (t < T.push ? 'space' : (t < T.move ? 'city' : (t < T.rev ? 'space' : (t < T.land ? 'micro' : (t < T.spread ? 'city' : 'space')))));
+const _o = new THREE.Object3D(), _v = V(0, 0, 0);
+function cityFrame(t) {
+  // the crowd
+  for (const m of crowdM) { const a = m.instanceMatrix.array; for (let i = 0; i < NC; i++) a[i * 16 + 13] = jumpY(t, CR[i].dt) * CR[i].k; m.instanceMatrix.needsUpdate = true; }
+  const air = (y) => y > 0.01, cr = crouch(t);
+  for (const f of [{ p: hero, dt: 0, k: 1 }, ...FRONT]) { const y = jumpY(t, f.dt) * f.k, u = f.p.userData; u.pose(t * 1.3 + u.seed, 'stand'); f.p.position.y = y; u.hips.position.y = 0.82 - 0.16 * cr;
+    const up = air(y) ? 1 : cr * 0.5; u.aL.rotation.x = u.aR.rotation.x = -2.7 * up; u.aL.rotation.z = -0.25 * up; u.aR.rotation.z = 0.25 * up; u.lL.rotation.x = air(y) ? 0.12 : -0.5 * cr; u.lR.rotation.x = air(y) ? -0.1 : -0.5 * cr; }
+  // dust at each landing
+  let dk = 0, dw = 0; for (const j of [JUMPS[0] + 0.5, JUMPS[1] + 0.5, LAND]) if (t >= j && t < j + 1.4) { dw = t - j; dk = 1 - seg(dw, 0, 1.4); }
+  dustG.visible = dk > 0; if (dustG.visible) { DUST.forEach((d, i) => { _o.position.set(d[0] + Math.cos(d[2]) * dw * 0.5, 0.1 + dw * 0.5 * d[3], d[1] + Math.sin(d[2]) * dw * 0.4); _o.scale.setScalar(d[3] * (0.5 + dw * 1.3)); _o.rotation.set(0, 0, 0); _o.updateMatrix(); dustG.setMatrixAt(i, _o.matrix); }); dustG.instanceMatrix.needsUpdate = true; dustG.material.opacity = 0.42 * dk; }
+  const side = t >= T.push && t < T.move; ruler.visible = side && t >= L[10] - 0.1; const pa = side ? seg(t, JS - 0.1, JS + 0.3) : 0; aUp.visible = aDown.visible = pa > 0.01; aUp.userData.mat.opacity = aDown.userData.mat.opacity = pa; aUp.scale.setScalar(0.4 + 0.6 * easeOut(pa)); aDown.scale.setScalar(0.4 + 0.6 * easeOut(pa));
+  if (t < T.us) { setSun(V(0, 0, -8), 34); camPath(cam, [[0, V(1.1, 1.25, 5.6), V(0, 1.75, -8), 54], [T.us, V(1.9, 2.3, 8.2), V(0, 1.6, -10), 54]], t); }
+  else if (t < T.earth) { setSun(V(0, 0, -50), 80); camPath(cam, [[T.us, V(3, 7, 12), V(0, 0, -22), 52], [L[5], V(2, 30, 20), V(0, 0, -44), 52], [T.earth, V(0, 54, 26), V(0, 0, -52), 52]], t); }
+  else if (t < T.move) { setSun(V(0, 0, -6), 26); camPath(cam, [[T.push, V(-4.6, 1.0, 9.0), V(0.2, 0.72, 0), 44], [T.move, V(-4.0, 1.05, 8.4), V(0.2, 0.75, 0), 44]], t); }
+  else { setSun(V(0, 0, -8), 34); camPath(cam, [[T.land, V(4.2, 1.0, 5.6), V(-1.3, 0.75, -3), 50], [T.spread, V(3.2, 2.6, 7.8), V(-1.0, 1.0, -8), 50]], t);
+    const sh = t >= LAND && t < LAND + 0.7 ? 1 - seg(t, LAND, LAND + 0.7) : 0; cam.position.x += Math.sin(t * 61) * 0.05 * sh; cam.position.y += Math.sin(t * 47 + 1) * 0.07 * sh; }
+  postC.render();
+}
+function spaceFrame(t) {
+  const step2 = t < T.push, step3 = t >= T.move && t < T.rev, last = t >= T.spread;
+  earthSpin.rotation.set(0.28, step2 ? -0.5 + (t - T.earth) * 0.05 : (step3 ? -0.1 : 0.4 + (t - T.spread) * 0.22), 0);
+  // the dots: spread out, gathering (L8), gathered (step 3), spread again at the end
+  const g = step2 ? easeIO(seg(t, L[8] - 0.1, L[8] + 1.7)) : (step3 ? 1 : 0), inv = earthSpin.quaternion.clone().invert(), GL = GP.clone().applyQuaternion(inv);
+  const pulse = last ? 0.5 + 0.5 * Math.sin((t - T.spread) * 5.2) : 0;
+  DOTS.forEach((d, i) => { const gi = clamp((g - d.d * 0.35) / 0.65), q = d.q.clone(); if (step3) q.applyQuaternion(QG); q.applyQuaternion(inv); _v.copy(d.p).lerp(q, smooth(gi)).normalize().multiplyScalar(ER + 0.14 + Math.sin(gi * Math.PI) * 1.1 + (last ? pulse * 0.16 : 0)); _o.position.copy(_v); _o.scale.setScalar(step2 && t < L[8] - 0.4 ? 1 : (g > 0.5 ? 0.8 : 1)); _o.rotation.set(0, 0, 0); _o.updateMatrix(); dots.setMatrixAt(i, _o.matrix); }); dots.instanceMatrix.needsUpdate = true;
+  const sh = step3 ? 0 : 0, at = V(0, 0, 0);
+  eDown.visible = eUp.visible = step3; if (step3) { const a = seg(t, T.move + 0.4, T.move + 0.9), n = G3; eUp.quaternion.setFromUnitVectors(V(0, 1, 0), n); eUp.position.copy(n).multiplyScalar(ER + 0.6); eDown.quaternion.setFromUnitVectors(V(0, 1, 0), n.clone().negate()); eDown.position.copy(n).multiplyScalar(-ER - 0.9 - 0.5 * Math.sin((t - T.move) * 3)); eUp.userData.mat.opacity = eDown.userData.mat.opacity = a; }
+  for (const k of INW) { k.ar.visible = last && t < T.small + 0.6; if (k.ar.visible) { k.ar.position.copy(k.n).multiplyScalar(ER + 4.2 - pulse * 0.9); k.ar.userData.mat.opacity = Math.min(seg(t, L[16] + 0.5, L[16] + 1.0), 1 - seg(t, T.small, T.small + 0.6)) * 0.95; } }
+  if (step2) camPath(cam, [[T.earth, V(0, 3, 74), V(0, 4.5, 0), 40], [T.gather, V(0, 3, 68), V(0, 4.5, 0), 40], [T.push, V(4, 6, 62), V(0, 4.5, 0), 40]], t);
+  else if (step3) camPath(cam, [[T.move, V(0, 2, 94), V(0, 1.5, 0), 42], [T.rev, V(0, 2, 88), V(0, 1.5, 0), 42]], t);
+  else camPath(cam, [[T.spread, V(0, 3, 66), V(0, 4.5, 0), 40], [T.small, V(0, 3, 70), V(0, 4.5, 0), 40], [DUR, V(0, 5, 104), V(0, 6.5, 0), 40]], t);
+  postS.render();
+}
+function microFrame(t) {
+  const w = t - T.rev; atomG.rotation.y = w * 0.35; atomG.rotation.x = 0.2 + w * 0.1; brk.userData.m.opacity = seg(w, 0.5, 0.9); ptr.material.opacity = seg(t, L[13] + 0.9, L[13] + 1.3);
+  camPath(cam, [[T.rev, V(0, -1.6, 40), V(0, -2.3, 0), 40], [T.land, V(0, -1.6, 36), V(0, -2.3, 0), 40]], t); postM.render();
+}
+function frame(t) { const s = SCENE(t); if (s === 'city') cityFrame(t); else if (s === 'space') spaceFrame(t); else microFrame(t); }
+
+const row = (a, html, cls = '') => `<div class="r ${cls}" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const note = (a, html) => `<div class="n" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const ta = t < T.us - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.us - 0.5, T.us - 0.1)) : 0;
+  O.set(O.title, 'Everyone on Earth<br>jumps <em>at once</em>.<br><em>How far</em> does<br>the planet move?'); O.show(O.title, ta); O.title.style.top = '960px'; O.title.style.fontSize = '76px'; O.title.style.left = '40px'; O.title.style.width = '900px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1250px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  let chip = '', cha = 0;
+  if (t >= T.earth + 0.3 && t < T.push) { chip = 'Not to scale'; cha = win(T.earth + 0.3, T.push); } else if (t >= T.push + 0.3 && t < T.move) { chip = 'Slow motion'; cha = win(T.push + 0.3, T.move); } else if (t >= T.move + 0.3 && t < T.rev) { chip = 'Not to scale'; cha = win(T.move + 0.3, T.rev); }
+  else if (t >= T.land + 0.2 && t < LAND + 0.4) { chip = 'Slow motion'; cha = win(T.land + 0.2, LAND + 0.4); } else if (t >= T.spread + 0.3 && t < T.end) { chip = 'Not to scale'; cha = win(T.spread + 0.3, T.end); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '300px';
+  // the sum, built line by line as it is spoken: one card for each step of the problem
+  let html = '', ca2 = 0;
+  if (t >= T.us && t < T.earth) { ca2 = win(T.us, T.earth); html = '<div class="h">Step 1 · all of us</div>' + row(seg(t, L[3] + 1.3, L[3] + 1.6), '<b>8,000,000,000</b> people') + row(seg(t, L[4] + 0.5, L[4] + 0.8), '× <b>60 kg</b> each') + row(seg(t, L[5] + 0.8, L[5] + 1.1), '= <b>480,000,000,000 kg</b>') + note(seg(t, L[5] + 1.9, L[5] + 2.2), 'Nearly 500 billion kilograms'); }
+  else if (t >= T.earth && t < T.gather) { ca2 = win(T.earth, T.gather); html = '<div class="h">Step 2 · the Earth</div>' + row(seg(t, L[6] + 1.2, L[6] + 1.5), 'Earth ≈ <b>6 × 10²⁴ kg</b>') + row(seg(t, L[6] + 1.7, L[6] + 2.0), '<i>6 trillion trillion kg</i>') + row(seg(t, L[7] + 0.7, L[7] + 1.0), '÷ us = <b>12 trillion</b>') + note(seg(t, L[7] + 1.7, L[7] + 2.0), '12,000,000,000,000 times heavier'); }
+  else if (t >= T.move && t < T.rev) { ca2 = win(T.move, T.rev); html = '<div class="h">Step 3 · the push</div>' + row(seg(t, L[11] + 0.2, L[11] + 0.5), '<b>30 cm</b> ÷ <b>12 trillion</b>') + row(seg(t, L[11] + 1.5, L[11] + 1.8), '= <b>0.000000000000024 m</b>', 's') + row(seg(t, L[12] + 0.6, L[12] + 0.9), '<i>13 zeros, then 24</i>') + note(seg(t, L[12] + 1.6, L[12] + 1.9), 'The Earth barely moves'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.top = '420px';
+  if (t < T.us) { O.hudSet('Jumping together', '8 billion', 'Everyone on Earth\nAt the same moment'); ha = Math.min(seg(t, 0.5, 0.8), 1 - seg(t, T.us - 0.4, T.us)); }
+  else if (t >= T.us + 0.3 && t < T.earth) { O.hudSet('This square', NC.toLocaleString('en-US'), 'People drawn here\nStanding in for 8 billion'); ha = win(T.us + 0.3, T.earth); O.hud.style.top = '840px'; }
+  else if (t >= T.gather + 0.3 && t < T.push) { O.hudSet('Everyone', 'One place', 'Each dot stands for\nMillions of people'); ha = win(T.gather + 0.3, T.push); }
+  else if (t >= T.push + 0.3 && t < T.move) { const y = jumpY(t) * 100; O.hudSet('Height off the ground', y.toFixed(0) + ' cm', t < L[10] ? 'We push the Earth down\nThe Earth pushes us up' : 'A good jump is about\n30 centimetres'); ha = win(T.push + 0.3, T.move); }
+  else if (t >= T.rev + 0.3 && t < T.land) { O.hudSet('Compared with one atom', '1 / 4,000', 'Of its width\nThat is how far the Earth moved'); ha = win(T.rev + 0.3, T.land); }
+  else if (t >= T.land + 0.3 && t < T.spread) { const dn = t >= LAND; O.hudSet(dn ? 'Net movement' : 'Still in the air', dn ? 'Zero' : (jumpY(t) * 100).toFixed(0) + ' cm', dn ? 'Down a little, then back\nNothing left over' : 'Earth pushed down by\n0.000000000000024 m'); ha = win(T.land + 0.3, T.spread); }
+  else if (t >= T.spread + 0.3 && t < T.end) { O.hudSet(t < T.small ? 'Pushes from every side' : 'The Earth', t < T.small ? 'Cancel' : 'Unmoved', t < T.small ? 'Opposite sides of the globe\nPush in opposite directions' : '12 trillion times\nHeavier than all of us'); ha = win(T.spread + 0.3, T.end); }
+  O.show(O.hud, ha); O.hud.style.left = '56px';
+  let lab = ''; const Lb = (x, y, a, html, al) => `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)};${al || ''}">${html}</div>`;
+  if (t >= L[7] - 0.2 && t < L[8] - 0.2) { const a = win(L[7] - 0.2, L[8] - 0.2); lab += Lb(96, 1100, a, 'Yellow dots: all of us<br>(drawn far too big)'); }
+  if (t >= T.push + 0.4 && t < T.move) { const a = Math.min(seg(t, JS + 0.2, JS + 0.5), 1 - seg(t, T.move - 0.3, T.move)), p = proj(V(1.0, 2.1, 1.1), cam), q = proj(V(1.65, 0.1, 1.1), cam); lab += Lb(Math.min(p[0] - 90, 640), p[1] - 70, a, 'We go up', 'color:#ffd64a'); lab += Lb(Math.min(q[0] - 150, 600), q[1] + 26, a, 'Earth pushed down', 'color:#9cc0ff');
+    if (t >= L[10] - 0.1) { const r = proj(V(-0.95, HJ / 2, 0.9), cam); lab += Lb(Math.max(r[0] - 215, 50), r[1] - 44, Math.min(seg(t, L[10], L[10] + 0.3), 1 - seg(t, T.move - 0.3, T.move)), '<b>30 cm</b>', 'color:#ffd64a'); } }
+  if (t >= T.move + 0.6 && t < T.rev) { const a = win(T.move + 0.6, T.rev), p = proj(G3.clone().multiplyScalar(12.5), cam), q = proj(G3.clone().multiplyScalar(-14), cam); lab += Lb(Math.min(p[0] - 150, 660), p[1] - 150, a, 'Us:<br>30 cm', 'color:#ffd64a'); lab += Lb(Math.max(q[0] - 150, 50), q[1] + 60, a, 'Earth:<br>a tiny bit', 'color:#9cc0ff'); }
+  if (t >= T.rev + 0.5 && t < T.land) { const a = win(T.rev + 0.5, T.land), b = proj(V(0, -A0 - 1.0, 0), cam), c = proj(V(1.72, -1.92, 0), cam); lab += Lb(b[0] - 290, b[1] + 26, a, '<b>One hydrogen atom</b>About 0.0000000001 m wide', 'text-align:center;width:560px');
+    lab += Lb(Math.min(c[0] - 40, 560), c[1] + 8, Math.min(a, seg(t, L[13] + 1.1, L[13] + 1.5)), "<b>Earth's move</b>4,000 times smaller:<br>too small to draw", 'color:#ffd64a'); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, d, k] of [[T.us, 0.3, 0.5], [T.earth, 0.3, 0.6], [T.push, 0.3, 0.6], [T.move, 0.3, 0.6], [T.rev, 0.35, 0.7], [T.land, 0.3, 0.6], [T.spread, 0.3, 0.6]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(235,240,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>
