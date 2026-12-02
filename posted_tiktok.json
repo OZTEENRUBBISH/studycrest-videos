@@ -354,6 +354,12 @@
    "kind": "fix",
    "due_at": "2026-12-03T12:00:00+11:00",
    "buffer_post_id": "6b102a4eb0432699913d68c5"
+  },
+  {
+   "file": "sim-36-rings",
+   "kind": "sim",
+   "due_at": "2026-12-03T18:00:00+11:00",
+   "buffer_post_id": "6b1034444162fbf51d084ea9"
   }
  ],
  "making": []
