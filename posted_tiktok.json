@@ -348,13 +348,13 @@
    "kind": "sim",
    "due_at": "2026-12-03T00:00:00+11:00",
    "buffer_post_id": "6b0ef6c8856b2f964f5dccf1"
+  },
+  {
+   "file": "studycrest-42-fix-engineering-stress",
+   "kind": "fix",
+   "due_at": "2026-12-03T12:00:00+11:00",
+   "buffer_post_id": "6b102a4eb0432699913d68c5"
   }
  ],
- "making": [
-  {
-   "key": "engineering-stress",
-   "status": "making",
-   "claimed_at": "2026-12-03T01:20:00+11:00"
-  }
- ]
+ "making": []
 }
