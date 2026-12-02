@@ -158,6 +158,28 @@ FIX = {
             ("So the answer? Two tablets!", "reveal", "final", "So the answer? 2 tablets!"),
             ("Now you know exactly where it went wrong.", "explain", "result")] + OFFER,
     hook_caption="Wrong answer, but which line is wrong? 🤔", hashtags="#nursing #nursingstudent #drugcalculations"),
+ # problem: silly slips losing marks. subject: engineering. 12 kN = 12,000 N; area 40 x 20 = 800 mm2; 12000 / 800 = 15 N/mm2 = 15 MPa.
+ # wrong: the force left in kilonewtons, 12 / 800 = 0.015.
+ "engineering-stress": dict(tag="ENGINEERING · STRESS", problem="silly slips losing marks", subject="engineering",
+    q="A 12 kN load pulls on a steel bar with a 40 mm × 20 mm cross-section. Find the stress in MPa.",
+    lines=["stress = F ÷ A", "= 12 ÷ (40 × 20)", "= 0.015 MPa"], wrong=1,
+    hint="Hint: is the force in newtons?", fix="= 12000 ÷ (40 × 20)", final="= 15 MPa",
+    hook=Q3("Right method.", "Wrong answer.", "Again?"), cover=("Right method.", "Wrong answer.", "Again?"),
+    heads=dict(problem=("You knew the formula.", "So why is it so small?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right answer:", "15 MPa.")),
+    script=[("Right method, wrong answer, again?", "hook", "hook"),
+            ("A twelve kilonewton load on a steel bar.", "explain", "q", "A 12 kilonewton load on a steel bar."),
+            ("Stress is force over area, so you divide.", "explain", "w0"),
+            ("You get zero point zero one five megapascals.", "explain", "w2", "You get 0.015 megapascals."),
+            ("That looks far too small. But why?", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint says, check the units of force.", "explain", "hint"),
+            ("Twelve kilonewtons is twelve thousand newtons.", "explain", "fix", "12 kilonewtons is 12,000 newtons."),
+            ("The real stress? Fifteen megapascals!", "reveal", "final", "The real stress? 15 megapascals!"),
+            ("Caught while you're still writing.", "explain", "result")] + OFFER,
+    hook_caption="Right method, wrong answer, again? 😩", hashtags="#engineering #engineeringstudent #mechanics"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).
