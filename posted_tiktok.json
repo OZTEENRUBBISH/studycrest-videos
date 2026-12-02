@@ -360,13 +360,13 @@
    "kind": "sim",
    "due_at": "2026-12-03T18:00:00+11:00",
    "buffer_post_id": "6b1034444162fbf51d084ea9"
+  },
+  {
+   "file": "studycrest-43-fix-physics-night-before",
+   "kind": "fix",
+   "due_at": "2026-12-04T06:00:00+11:00",
+   "buffer_post_id": "6b10479f4009d61c643278e3"
   }
  ],
- "making": [
-  {
-   "key": "physics-night-before",
-   "status": "making",
-   "claimed_at": "2026-12-03T03:12:00+11:00"
-  }
- ]
+ "making": []
 }
