@@ -287,3 +287,33 @@ What stands out: every post since the restart on 28 Nov has landed in a narrow b
 | sim-33-thunder | simulation | 2 Dec 12:05am | 5 h | 5 | 0 | 0 | 0 | not judged yet |
 
 What stands out: for a fifth day every post since the restart on 28 Nov sits in the same narrow band (122 to 217 views), ads and simulations alike, and the first judged "Problem → Fix" ad (studycrest-36, 158) landed in it too. Ads: 6 judged, 2 "seen" and 4 "slow", 122 to 875 views (middle value 160.5), average watch time 1.6 to 2.4 s; the four ads since the restart (122 to 163) are far below the two before the gap (503 and 875). Simulations: 8 judged, all "slow", 145 to 217 views (middle value 188.5), average watch time 3.4 to 11.7 s; none has reached 300. sim-31-balloons has the first share of the week. Posts barely move after their first day or two (largest gain since yesterday among posts older than 48 h: sim-28-jupiter, 164 to 212). Metrics were refreshed at 12:34am on 2 Dec, so each reading is about 5 hours younger than the "live for" column. Best of the week: studycrest-26-physics-energy (875). Worst judged: studycrest-31-nursing-dose (122).
+
+## 2026-12-03 (checked 5:14am Sydney)
+
+**Overall: watch.** All eight judged posts from the last 3 days are "slow" (117 to 200 views), and views are not rising day on day. Posting is on schedule: four posts went out in the last 24 hours (studycrest-39 at 6:04am, studycrest-40 at 12:01pm, sim-34 at 6:01pm on 2 Dec, sim-35 at 12:06am on 3 Dec). No posts with status error. Across the 17 judged posts this week: 1 "seen" (the ad of 26 Nov), 16 "slow", none "not travelling".
+
+| Post | Kind | Sent (Sydney) | Live for | Views | Likes | Comments | Shares | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| studycrest-29-maths-equations | ad (spot) | 26 Nov 12:02pm | 161 h | 503 | 1 | 0 | 0 | seen |
+| sim-25-sthelens | simulation | 28 Nov 6:02am | 119 h | 217 | 7 | 0 | 0 | slow |
+| studycrest-30-chemistry-moles | ad (spot) | 28 Nov 12:01pm | 113 h | 134 | 2 | 0 | 0 | slow |
+| sim-24-breath | simulation | 28 Nov 6:02pm | 107 h | 159 | 1 | 0 | 0 | slow |
+| sim-26-lightning | simulation | 29 Nov 12:03am | 101 h | 153 | 3 | 0 | 0 | slow |
+| sim-27-moonclose | simulation | 29 Nov 6:01am | 95 h | 184 | 6 | 0 | 0 | slow |
+| studycrest-31-nursing-dose | ad (spot) | 29 Nov 12:02pm | 89 h | 122 | 0 | 0 | 0 | slow |
+| sim-28-jupiter | simulation | 29 Nov 6:01pm | 83 h | 212 | 4 | 2 | 0 | slow |
+| sim-29-tacoma | simulation | 30 Nov 12:02am | 77 h | 199 | 2 | 0 | 0 | slow |
+| studycrest-36-fix-finance-interest | ad (fix) | 30 Nov 6:01am | 71 h | 158 | 1 | 0 | 0 | slow |
+| studycrest-33-maths-averages | ad (spot) | 30 Nov 12:02pm | 65 h | 187 | 1 | 0 | 0 | slow |
+| sim-30-hammer | simulation | 30 Nov 6:02pm | 59 h | 145 | 2 | 0 | 0 | slow |
+| sim-31-balloons | simulation | 1 Dec 12:04am | 53 h | 200 | 2 | 0 | 1 | slow |
+| studycrest-37-fix-physics-test-predictor | ad (fix) | 1 Dec 6:04am | 47 h | 117 | 1 | 0 | 0 | slow |
+| studycrest-38-fix-chemistry-molar-mass | ad (fix) | 1 Dec 12:03pm | 41 h | 167 | 0 | 0 | 0 | slow |
+| sim-32-orbit | simulation | 1 Dec 6:01pm | 35 h | 161 | 5 | 0 | 0 | slow |
+| sim-33-thunder | simulation | 2 Dec 12:05am | 29 h | 189 | 6 | 1 | 0 | slow |
+| studycrest-39-fix-maths-pythagoras | ad (fix) | 2 Dec 6:04am | 23 h | 180 | 5 | 0 | 0 | not judged yet |
+| studycrest-40-fix-physics-practice-questions | ad (fix) | 2 Dec 12:01pm | 17 h | 109 | 1 | 0 | 0 | not judged yet |
+| sim-34-jump | simulation | 2 Dec 6:01pm | 11 h | 198 | 4 | 0 | 0 | not judged yet |
+| sim-35-rain | simulation | 3 Dec 12:06am | 5 h | 0 | 0 | 0 | 0 | not judged yet |
+
+What stands out: for a sixth day every post since the restart on 28 Nov sits in the same narrow band (117 to 217 views), ads and simulations alike; nothing since 26 Nov has reached 300, and with studycrest-26 (875) now outside the 7-day window only one "seen" post remains. Ads: 7 judged, 1 "seen" and 6 "slow", 117 to 503 views (middle value 158), average watch time 1.3 to 2.6 s; the three judged "Problem → Fix" ads (117, 158, 167) sit in the same band as the older spots. Simulations: 10 judged, all "slow", 145 to 217 views (middle value 186.5), average watch time 3.4 to 11.7 s. Posts barely move after their first day or two (largest gain since yesterday among posts older than 48 h: studycrest-33, 163 to 187). Two early readings are a little higher than usual: sim-34-jump has 198 at about 5 hours of counted time and studycrest-39 has 180 with 5 likes, the most likes on any ad this week; both are still inside the band. Metrics were refreshed at 11:35pm on 2 Dec, so each reading is about 5.5 hours younger than the "live for" column (sim-35 has not been counted yet). Best of the week: studycrest-29-maths-equations (503). Worst judged: studycrest-37-fix-physics-test-predictor (117).
