@@ -350,5 +350,11 @@
    "buffer_post_id": "6b0ef6c8856b2f964f5dccf1"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "engineering-stress",
+   "status": "making",
+   "claimed_at": "2026-12-03T01:20:00+11:00"
+  }
+ ]
 }
