@@ -1,0 +1,176 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// What if you stepped into a pool of mercury? How deep would you sink?  Told as a problem being solved: you (70 kg, about as dense as water, so
+// about 70 litres: in water nearly all of you goes under), then mercury (13.5336 g/cm3, RSC): you float once the liquid pushed aside weighs what you
+// weigh, 70 / 13.5336 = 5.17 litres, 7.4% of you. An iron ball (7.87 g/cm3) floats 58% under. To hold all of you under: 70 x 13.5336 - 70 = 877 kg.
+// The two cubes on the bench are true to scale: 70 litres of water (41 cm) and 5.17 litres of mercury (17 cm) both weigh 70 kg.
+// A thought experiment: mercury gives off a harmful vapour, and the film says so.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, skyDome, arrow, overlay, capAt, proj, makePost, skyEnv } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/47.5/*END*/;
+const L = /*L*/[0.35, 2.26, 3.564, 5.064, 7.429, 9.644, 12.171, 14.961, 17.272, 20.023, 22.551, 26.13, 29.126, 31.356, 34.312, 37.967, 41.374, 44.428]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[5.01, 7.22, "Start with you.<br>Say <em>seventy kilograms</em>."], [7.38, 9.43, "Your body is about<br><em>as dense as water</em>."], [9.59, 11.66, "So you take up about<br><em>seventy litres</em>."], [12.12, 14.15, "In water, <em>nearly all<br>of you</em> goes under."], [14.91, 17.06, "Now swap the water<br>for <em>liquid mercury</em>."], [17.22, 19.71, "It's <em>thirteen and a half<br>times denser</em> than water."], [19.97, 22.24, "You float once you push<br>aside <em>your own weight</em>."], [22.5, 25.53, "Seventy kilograms of mercury<br>is just <em>five litres!</em>"], [26.08, 28.32, "So only <em>seven percent</em><br>of you goes under!"], [29.08, 30.85, "You'd sit <em>right on top</em><br>of the pool."], [31.31, 33.8, "Even a solid <em>iron<br>cannonball</em> floats on it."], [34.26, 37.26, "It takes nearly <em>900 kilograms</em><br>to push you under."], [37.92, 40.66, "But never try it. Mercury<br>vapour is <em>poisonous</em>."], [41.32, 43.92, "Floating isn't about weight.<br>It's about <em>density</em>."]]/*END*/;
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:580px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.78);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:46px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600} #calc .r.s{font-size:39px}
+  #calc .n{font-weight:700;font-size:24px;letter-spacing:2.5px;text-transform:uppercase;color:#ffd64a;margin-top:12px}
+  #cap{background:rgba(8,12,30,.55);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.72),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{background:rgba(8,12,30,.6);padding:6px 14px;border-radius:12px}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 400);
+
+// =====================================================  TIMELINE (every time comes from the narration) and the numbers
+const T = { you: L[3] - 0.3, water: L[6] - 0.3, merc: L[7] - 0.3, sums: L[8] - 0.3, rev: L[11] - 0.3, ball: L[13] - 0.3, push: L[14] - 0.3, warn: L[15] - 0.3, sum: L[16] - 0.3, end: L[17] - 0.25 };
+const RHO = 13.5336, M = 70, VOL = M / 1.0, DISP = M / RHO, FRAC = DISP / VOL, PUSH = VOL * RHO - M, FE = 7.87;      // 5.17 L, 7.4%, 877 kg
+const TW = 2.6, TD = 2.6, SY = 2.2, TX = 2.3, PY = 2.4, HS = 1.12;      // tank width and depth, liquid surface, tank centres at +-TX, platform height, hero scale
+
+// =====================================================  the hall
+const sc = new THREE.Scene(); sc.fog = new THREE.Fog(0xb9c4d0, 30, 90);
+sc.add(skyDome(0xdfe8f2, 0xc3cedb, 0x8f9aa8)); sc.add(new THREE.HemisphereLight(0xf2f6ff, 0x8a8f99, 1.7));
+const sun = new THREE.DirectionalLight(0xfff4e2, 1.9); sun.position.set(-7, 16, 12); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
+Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 0.5, far: 60 }); sun.shadow.camera.updateProjectionMatrix(); sc.add(sun);
+const env = skyEnv(renderer, 0x8fa3ba, 0xf6faff, 0x1c232d);
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), mat(0x9aa3ad)); g.receiveShadow = true; sc.add(g);
+  for (let x = -30; x <= 30; x += 2) { const l = box(0.05, 0.01, 60, 0x858e99, x, 0.01, 0); l.castShadow = false; sc.add(l); }
+  for (let z = -10; z <= 30; z += 2) { const l = box(60, 0.01, 0.05, 0x858e99, 0, 0.01, z); l.castShadow = false; sc.add(l); }
+  sc.add(box(60, 18, 0.5, 0xe6e1d6, 0, 9, -9.5));                                             // back wall, tall windows, pillars
+  for (let i = -4; i <= 4; i++) { const w = new THREE.Mesh(new THREE.BoxGeometry(2.4, 8, 0.1), new THREE.MeshBasicMaterial({ color: 0xcfe6fb })); w.position.set(i * 4.2, 9.5, -9.2); sc.add(w);
+    sc.add(box(0.12, 8, 0.14, 0xf5f2ea, i * 4.2, 9.5, -9.12)); sc.add(box(2.4, 0.12, 0.14, 0xf5f2ea, i * 4.2, 9.5, -9.12)); sc.add(box(0.7, 18, 0.7, 0xd3cdc0, i * 4.2 + 2.1, 9, -9.0)); }
+  sc.add(box(60, 0.5, 0.6, 0x3b5fbf, 0, 4.6, -9.15));
+  const R = rng(80);                                                                           // benches of glassware along the back wall, gas cylinders, crates
+  for (let i = -3; i <= 3; i++) { if (i === 0) continue; const bx = i * 3.6; sc.add(box(3.0, 1.0, 0.9, 0xf2f2ee, bx, 0.5, -8.2)); sc.add(box(3.1, 0.08, 1.0, 0x4a5563, bx, 1.04, -8.2));
+    for (let k = 0; k < 6; k++) { const h = 0.25 + R() * 0.4, b = box(0.16, h, 0.16, [0x3fa7ff, 0xff8a3c, 0x49c98a, 0xffd23c, 0xe2574c][Math.floor(R() * 5)], bx - 1.2 + k * 0.48, 1.08 + h / 2, -8.2 + (R() - 0.5) * 0.4, { transparent: true, opacity: 0.85 }); sc.add(b); } }
+  for (const x of [-7.6, -7.0, 7.2, 7.8]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.7, 10), mat(x < 0 ? 0x2bb673 : 0xe2574c)); c.position.set(x, 0.85, -6.5); c.castShadow = true; sc.add(c); const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 0.25, 8), mat(0x777c85)); cp.position.set(x, 1.82, -6.5); sc.add(cp); }
+  for (const [x, z, s] of [[-6.4, -4.6, 1], [-6.6, -4.4, 0.7], [6.6, -4.8, 0.9]]) sc.add(box(1.1 * s, 0.9 * s, 1.1 * s, 0xb08a56, x, 0.45 * s + (s < 0.9 && x < 0 ? 0.9 : 0), z)); }
+// the two tanks: steel frame, glass front, a pale back panel
+const steel = 0x59626e;
+function tank(x) { const g = new THREE.Group();
+  g.add(box(TW + 0.3, 0.2, TD + 0.3, 0x444b55, 0, 0.1, 0)); g.add(box(TW + 0.1, PY, 0.08, 0xdfe6ee, 0, PY / 2, -TD / 2));
+  for (const sx of [-1, 1]) { g.add(box(0.08, PY, TD, 0xcdd6df, sx * (TW / 2 + 0.01), PY / 2, 0)); for (const sz of [-1, 1]) g.add(box(0.12, PY + 0.05, 0.12, steel, sx * TW / 2, PY / 2, sz * TD / 2)); }
+  for (const sz of [-1, 1]) g.add(box(TW + 0.12, 0.1, 0.12, steel, 0, PY, sz * TD / 2)); for (const sx of [-1, 1]) g.add(box(0.12, 0.1, TD, steel, sx * TW / 2, PY, 0));
+  const gl = new THREE.Mesh(new THREE.BoxGeometry(TW, PY, 0.04), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, roughness: 0.05, depthWrite: false })); gl.position.set(0, PY / 2, TD / 2); gl.renderOrder = 3; g.add(gl);
+  g.position.x = x; sc.add(g); return g; }
+tank(-TX); tank(TX);
+const waterM = new THREE.MeshStandardMaterial({ color: 0x2f8fe6, transparent: true, opacity: 0.5, roughness: 0.15, depthWrite: false, emissive: 0x0d3f86, emissiveIntensity: 0.35 });
+const water = new THREE.Mesh(new THREE.BoxGeometry(TW - 0.1, SY - 0.2, TD - 0.1), waterM); water.position.set(-TX, 0.2 + (SY - 0.2) / 2, 0); water.renderOrder = 2; sc.add(water);
+const wtop = new THREE.Mesh(new THREE.PlaneGeometry(TW - 0.1, TD - 0.1, 20, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8fd0ff, transparent: true, opacity: 0.55, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide })); wtop.position.set(-TX, SY, 0); wtop.renderOrder = 2; sc.add(wtop);
+const mercM = new THREE.MeshStandardMaterial({ color: 0xd3dae2, metalness: 1.0, roughness: 0.06, envMap: env, envMapIntensity: 1.0 });
+const merc = new THREE.Mesh(new THREE.BoxGeometry(TW - 0.1, SY - 0.2 - 0.02, TD - 0.1), mercM); merc.position.set(TX, 0.2 + (SY - 0.22) / 2, 0); sc.add(merc);
+const mtop = new THREE.Mesh(new THREE.PlaneGeometry(TW - 0.1, TD - 0.1, 36, 36).rotateX(-Math.PI / 2), mercM); mtop.position.set(TX, SY, 0); mtop.receiveShadow = true; sc.add(mtop);
+const RIP = [];      // [x, z, t0, amp] in tank coordinates: the mercury surface answering whatever lands on it
+function ripple(x, z, t) { let y = 0.004 * Math.sin(x * 4.2 + t * 1.3) * Math.cos(z * 3.6 + t * 1.1); for (const [cx, cz, t0, a] of RIP) { if (t < t0) continue; const d = Math.hypot(x - cx, z - cz), tau = t - t0; if (d > tau * 1.6 + 0.25) continue; y += a * Math.exp(-tau * 1.1) * Math.exp(-d * 0.9) * Math.sin(d * 9 - tau * 8); } return y; }
+function setSurf(mesh, t, k) { const p = mesh.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, ripple(p.getX(i), p.getZ(i), t) * k); p.needsUpdate = true; mesh.geometry.computeVertexNormals(); }
+// the platform between the tanks, the gallery behind, the bench with the two cubes
+sc.add(box(1.8, PY, TD + 0.2, 0x707a86, 0, PY / 2, 0)); sc.add(box(1.9, 0.08, TD + 0.3, 0xffd23c, 0, PY + 0.0, 0)); sc.add(box(1.7, 0.1, TD + 0.1, 0x8791a0, 0, PY + 0.02, 0));
+sc.add(box(9.4, 0.2, 2.6, 0x707a86, 0, PY - 0.1, -TD / 2 - 1.5)); for (const x of [-4.4, -1.5, 1.5, 4.4]) sc.add(box(0.2, PY - 0.2, 0.2, 0x59626e, x, (PY - 0.2) / 2, -TD / 2 - 2.5));
+for (const y of [0.55, 1.05]) sc.add(box(9.4, 0.06, 0.06, 0xffd23c, 0, PY + y, -TD / 2 - 0.35)); for (let x = -4.6; x <= 4.6; x += 1.15) sc.add(box(0.06, 1.05, 0.06, 0xffd23c, x, PY + 0.52, -TD / 2 - 0.35));
+{ const s = new THREE.Group(); for (let i = 0; i < 7; i++) s.add(box(0.5, 0.2, 1.4, 0x7d8794, 0, 0.1 + i * 0.33, -i * 0.5)); s.position.set(5.4, 0, -TD / 2 - 0.2); sc.add(s); }
+sc.add(box(1.3, 0.78, 0.5, 0xf2f2ee, 0, PY + 0.39 + 0.05, 1.05)); sc.add(box(1.4, 0.06, 0.6, 0x4a5563, 0, PY + 0.86, 1.05));
+const BY = PY + 0.89, CW = Math.cbrt(VOL / 1000), CM = Math.cbrt(DISP / 1000);      // cube sides in metres: 0.412 and 0.173
+const cubeW = new THREE.Mesh(new THREE.BoxGeometry(CW, CW, CW), new THREE.MeshStandardMaterial({ color: 0x3fa0f2, transparent: true, opacity: 0.72, roughness: 0.1, emissive: 0x0f4c9a, emissiveIntensity: 0.45 })); cubeW.position.set(-0.32, BY + CW / 2, 1.05); cubeW.castShadow = true; sc.add(cubeW);
+const cubeM = new THREE.Mesh(new THREE.BoxGeometry(CM, CM, CM), new THREE.MeshStandardMaterial({ color: 0xe9edf2, metalness: 1.0, roughness: 0.12, envMap: env, envMapIntensity: 1.3 })); cubeM.position.set(0.36, BY + CM / 2, 1.05); cubeM.castShadow = true; sc.add(cubeM);
+// hazard sign on the mercury tank
+{ const s = new THREE.Group(); const d = box(0.5, 0.5, 0.03, 0xffd23c, 0, 0, 0); d.rotation.z = Math.PI / 4; s.add(d); s.add(box(0.07, 0.24, 0.035, 0x1a1a1a, 0, 0.05, 0.005)); s.add(box(0.07, 0.07, 0.035, 0x1a1a1a, 0, -0.15, 0.005)); s.position.set(TX + TW / 2 - 0.45, 1.7, TD / 2 + 0.04); sc.add(s); }
+// people: scientists on the gallery and on the floor, and you (one of you for each liquid)
+const coat = (R) => person(R, 'stand', { shirt: 0xf4f4f0, sleeve: 0xf4f4f0, shorts: false });
+const CROWD = []; { const R = rng(31); for (const [x, z, y, ry] of [[-4.0, -4.3, PY, 0.25], [-3.0, -4.5, PY, 0.15], [-1.9, -4.2, PY, 0.1], [-0.4, -4.6, PY, 0], [0.7, -4.3, PY, -0.05], [1.9, -4.5, PY, -0.1], [3.1, -4.2, PY, -0.2], [4.1, -4.5, PY, -0.3], [-5.6, 1.6, 0, 0.9], [-6.3, 0.4, 0, 1.0], [5.7, 1.8, 0, -0.9], [6.4, 0.5, 0, -1.0]]) { const p = coat(R); p.position.set(x, y, z); p.rotation.y = ry; sc.add(p); CROWD.push(p); } }
+const mkHero = () => { const p = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12 }); p.scale.setScalar(HS); sc.add(p); return p; };
+const heroW = mkHero(), heroM = mkHero();
+const WSTAND = V(-0.5, PY + 0.07, 0.15), WFLOAT = V(-TX, SY - 1.42 * HS, 0.35), MSTAND = V(0.5, PY + 0.07, 0.15), MSIT = V(TX - 0.1, SY - 0.1 * HS, 0.25);
+const J0 = L[6] - 0.2, JD = 0.75, K0 = L[11] + 0.15, KD = 0.7;      // the jump into the water; the step onto the mercury
+RIP.push([MSIT.x - TX, MSIT.z, K0 + KD, 0.05]);
+// splash for the water
+const SPN = 70, splash = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0.8, depthWrite: false }), SPN); splash.frustumCulled = false; sc.add(splash);
+const SPR = []; { const R = rng(5); for (let i = 0; i < SPN; i++) SPR.push([R() * 6.28, 0.6 + R() * 1.6, 2.2 + R() * 2.6, 0.03 + R() * 0.05]); }
+const _o = new THREE.Object3D();
+// the iron ball
+const BR = 0.24, ball = new THREE.Mesh(new THREE.IcosahedronGeometry(BR, 2), new THREE.MeshStandardMaterial({ color: 0x3b3f46, metalness: 0.7, roughness: 0.45, envMap: env, flatShading: true })); ball.castShadow = true; sc.add(ball);
+const B0 = L[13] + 0.35, BD = 0.55, BX = TX + 0.72, BZ = 0.55, BREST = SY - 0.11 * BR;      // 58% of its volume under: the centre sits 0.11 radius below the surface
+RIP.push([BX - TX, BZ, B0 + BD, 0.035]);
+const aP = arrow(1.5, 0xffd23c, 0.1); aP.rotation.z = Math.PI; sc.add(aP);
+const P0 = L[14] + 0.5; RIP.push([MSIT.x - TX, MSIT.z, P0 + 0.3, 0.02]);
+const post = makePost(renderer, sc, cam, { bloom: 0.16, bloomThreshold: 0.93, sat: 1.12, con: 1.07 });
+
+function camPath(c, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); c.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); c.fov = lerp(a[3], b[3], u); c.up.set(0, 1, 0); c.lookAt(l); c.updateProjectionMatrix(); }
+const SHOT = (t) => t < T.you ? 'wide' : t < T.water ? 'you' : t < T.merc ? 'water' : t < T.sums ? 'merc' : t < T.rev ? 'sums' : t < T.sum ? 'float' : 'wide2';
+function frame(t) {
+  const sh = SHOT(t);
+  // you and the water
+  { const u = heroW.userData, tau = t - J0 - JD; heroW.visible = t < T.merc || t >= T.sum; u.pose(t * 1.4, 'stand'); heroW.rotation.set(0, 0.12, 0);
+    if (t < J0) { heroW.position.copy(WSTAND); if (t >= L[3] - 0.1 && t < L[3] + 1.4) { u.aR.rotation.z = 2.4 * Math.sin(Math.PI * seg(t, L[3] - 0.1, L[3] + 1.4)); } }
+    else if (tau < 0) { const k = seg(t, J0, J0 + JD); heroW.position.lerpVectors(WSTAND, WFLOAT, k); heroW.position.y = lerp(WSTAND.y, SY - 0.3, k) + 1.0 * Math.sin(Math.PI * k) * (1 - k * 0.4); u.pose(t * 9, 'float'); heroW.rotation.y = lerp(0.12, 0.35, k); }
+    else { heroW.position.copy(WFLOAT); heroW.position.y += -0.42 * Math.exp(-tau * 2.6) * Math.cos(tau * 5.2) + 0.03 * Math.sin(t * 1.9); u.pose(t * 2.2, 'float'); u.aL.rotation.x = -1.2 + Math.sin(t * 2.0) * 0.3; u.aR.rotation.x = -1.2 + Math.cos(t * 2.3) * 0.3; u.aL.rotation.z = -1.0; u.aR.rotation.z = 1.0; heroW.rotation.y = 0.2; }
+    const st = t - J0 - JD * 0.82; splash.visible = st > 0 && st < 0.9;
+    if (splash.visible) { for (let i = 0; i < SPN; i++) { const [a, r, v, s] = SPR[i]; _o.position.set(WFLOAT.x + Math.cos(a) * r * st * 0.9, SY + v * st - 4.9 * st * st, WFLOAT.z + Math.sin(a) * r * st * 0.9); _o.scale.setScalar(s * (1 - st / 0.9) + 0.005); _o.updateMatrix(); splash.setMatrixAt(i, _o.matrix); } splash.instanceMatrix.needsUpdate = true; }
+    const wk = tau > 0 ? 0.6 * Math.exp(-tau * 1.2) : 0; { const p = wtop.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z - WFLOAT.z); p.setY(i, 0.012 * Math.sin(x * 3.1 + t * 1.7) * Math.cos(z * 2.7 + t * 1.3) + wk * 0.09 * Math.sin(d * 7 - Math.max(tau, 0) * 9) * Math.exp(-d * 0.7)); } p.needsUpdate = true; wtop.geometry.computeVertexNormals(); } }
+  // you and the mercury
+  { const u = heroM.userData, tau = t - K0 - KD; heroM.visible = t >= T.merc; u.pose(t * 1.4, 'stand'); heroM.rotation.set(0, -0.12, 0);
+    const dn = 0.07 * smooth(seg(t, P0, P0 + 0.35)) * (1 - smooth(seg(t, T.warn - 0.2, T.warn + 0.3)));      // the push: you barely move
+    if (t < K0) { heroM.position.copy(MSTAND); if (sh === 'merc') heroM.rotation.y = 0.9; }
+    else if (tau < 0) { const k = seg(t, K0, K0 + KD); heroM.position.lerpVectors(MSTAND, MSIT, k); heroM.position.y = lerp(MSTAND.y, MSIT.y, k) + 0.75 * Math.sin(Math.PI * k) * (1 - k * 0.3); u.lL.rotation.x = u.lR.rotation.x = -1.5 * k; u.hips.position.y = lerp(0.82, 0.14, k); u.aL.rotation.z = -0.9 * (1 - k); u.aR.rotation.z = 0.9 * (1 - k); }
+    else { u.pose(0, 'sit'); heroM.position.copy(MSIT); heroM.position.y += 0.1 * Math.exp(-tau * 2.0) * Math.cos(tau * 7.5) * (tau < 4 ? 1 : 0) + 0.012 * Math.sin(t * 1.6) - dn; heroM.rotation.z = 0.05 * Math.exp(-tau * 1.5) * Math.sin(tau * 6) + 0.012 * Math.sin(t * 1.1);
+      u.aL.rotation.x = -0.35; u.aR.rotation.x = -0.35; u.aL.rotation.z = -0.5 - 0.5 * Math.exp(-tau * 1.2); u.aR.rotation.z = 0.5 + 0.5 * Math.exp(-tau * 1.2);
+      if (t >= T.sum) { u.aR.rotation.z = 2.5 + 0.3 * Math.sin(t * 7); } } }
+  setSurf(mtop, t, 1);
+  // the cubes, the ball, the arrow
+  { const a = easeOut(seg(t, L[5] + 0.4, L[5] + 0.8)); cubeW.visible = a > 0.01 && (sh === 'you' || sh === 'sums'); cubeW.scale.setScalar(Math.max(a, 0.01)); const b = easeOut(seg(t, L[10] + 0.5, L[10] + 0.9)); cubeM.visible = b > 0.01 && sh === 'sums'; cubeM.scale.setScalar(Math.max(b, 0.01)); }
+  { const tau = t - B0 - BD; ball.visible = t >= B0 && t < T.sum; if (tau < 0) { const k = seg(t, B0, B0 + BD); ball.position.set(BX, BREST + 2.6 * (1 - k * k), BZ); } else ball.position.set(BX, BREST - 0.2 * Math.exp(-tau * 2.4) * Math.cos(tau * 8) + 0.01 * Math.sin(t * 1.7 + 1), BZ); ball.rotation.set(t * 0.3, 0.5, 0); }
+  { const a = Math.min(seg(t, T.push + 0.2, T.push + 0.5), 1 - seg(t, T.warn - 0.3, T.warn)); aP.visible = a > 0.01; aP.userData.mat.opacity = a; const k = smooth(seg(t, P0 - 0.3, P0 + 0.1)); aP.position.set(MSIT.x, heroM.position.y + 1.25 * HS + 1.75 - 0.25 * k + 0.02 * Math.sin(t * 30) * k, MSIT.z); }
+  for (let i = 0; i < CROWD.length; i++) { const p = CROWD[i], u = p.userData; u.pose(t * 1.2 + i, 'stand'); const amaze = t > K0 + KD && t < T.ball ? Math.exp(-(t - K0 - KD) * 0.8) : 0; u.aL.rotation.z = -2.4 * amaze * (i % 2); u.aR.rotation.z = 2.4 * amaze * ((i + 1) % 2); u.hips.position.y = 0.82 + 0.05 * amaze * Math.abs(Math.sin(t * 9 + i)); }
+  if (sh === 'wide') camPath(cam, [[0, V(0, 4.4, 16.5), V(0, -0.9, 0), 50], [T.you, V(0, 4.0, 15.0), V(0, -0.9, 0), 50]], t);
+  else if (sh === 'you') camPath(cam, [[T.you, V(-1.08, 3.95, 6.6), V(-1.08, 3.2, 0.4), 46], [T.water, V(-1.08, 3.9, 6.0), V(-1.08, 3.2, 0.4), 46]], t);
+  else if (sh === 'water') camPath(cam, [[T.water, V(-1.9, 4.3, 9.6), V(-1.9, 1.4, 0), 46], [T.merc, V(-2.1, 4.0, 8.8), V(-2.1, 1.4, 0), 46]], t);
+  else if (sh === 'merc') camPath(cam, [[T.merc, V(1.7, 4.7, 9.8), V(1.7, 1.4, 0), 46], [T.sums, V(1.9, 4.5, 9.0), V(1.9, 1.4, 0), 46]], t);
+  else if (sh === 'sums') camPath(cam, [[T.sums, V(-0.1, 3.95, 6.8), V(-0.1, 3.2, 0.4), 46], [T.rev, V(-0.1, 3.9, 6.0), V(-0.1, 3.2, 0.4), 46]], t);
+  else if (sh === 'float') camPath(cam, [[T.rev, V(1.6, 4.9, 9.6), V(1.6, 1.3, 0), 46], [T.ball, V(2.0, 4.8, 7.6), V(2.0, 1.65, 0), 46], [T.push, V(2.3, 4.7, 7.2), V(2.3, 1.75, 0), 46], [T.warn, V(2.2, 4.8, 7.4), V(2.2, 1.75, 0), 46], [T.sum, V(2.0, 5.0, 8.6), V(2.0, 1.5, 0), 46]], t);
+  else camPath(cam, [[T.sum, V(0, 4.6, 15.2), V(0, -0.9, 0), 50], [DUR, V(0, 4.9, 16.4), V(0, -0.9, 0), 50]], t);
+  post.render();
+}
+
+const row = (a, html, cls = '') => `<div class="r ${cls}" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const note = (a, html) => `<div class="n" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const sh = SHOT(t);
+  const ta = t < T.you - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.you - 0.5, T.you - 0.1)) : 0;
+  O.set(O.title, 'What if you stepped<br>into a pool of<br><em>mercury</em>? How deep<br>would you <em>sink</em>?'); O.show(O.title, ta); O.title.style.top = '985px'; O.title.style.fontSize = '80px'; O.title.style.left = '40px'; O.title.style.width = '900px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1290px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  let chip = '', cha = 0;
+  if (t >= T.merc + 0.3 && t < T.sums) { chip = 'A thought experiment'; cha = win(T.merc + 0.3, T.sums); }
+  else if (t >= T.rev + 0.3 && t < T.warn) { chip = 'A thought experiment'; cha = win(T.rev + 0.3, T.warn); }
+  else if (t >= T.warn + 0.2 && t < T.sum) { chip = 'Never try this · toxic vapour'; cha = win(T.warn + 0.2, T.sum); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '300px'; O.chip.firstChild.style.borderColor = t >= T.warn ? '#ffd64a' : 'rgba(255,255,255,.55)'; O.chip.firstChild.style.color = t >= T.warn ? '#ffd64a' : '#fff';
+  // the sum, built line by line as it is spoken: one card for each step of the problem
+  let html = '', ca2 = 0;
+  if (sh === 'you') { ca2 = win(T.you, T.water); html = '<div class="h">Step 1 · you</div>' + row(seg(t, L[3] + 1.2, L[3] + 1.5), 'Mass: <b>70 kg</b>') + row(seg(t, L[4] + 1.0, L[4] + 1.3), 'Body ≈ water: <b>1 kg per litre</b>', 's') + row(seg(t, L[5] + 0.9, L[5] + 1.2), '70 ÷ 1 = <b>70 litres</b>') + note(seg(t, L[5] + 1.6, L[5] + 1.9), 'That cube is 70 litres'); }
+  else if (sh === 'sums') { ca2 = win(T.sums, T.rev); html = '<div class="h">Step 2 · mercury</div>' + row(seg(t, L[8] + 1.2, L[8] + 1.5), 'Mercury: <b>13.5 kg per litre</b>', 's') + row(seg(t, L[9] + 1.2, L[9] + 1.5), '<i>Float: push aside</i> <b>70 kg</b>', 's') + row(seg(t, L[10] + 1.3, L[10] + 1.6), '70 ÷ 13.5 = <b>5.2 litres</b>') + note(seg(t, L[10] + 2.2, L[10] + 2.5), 'Both cubes weigh 70 kg'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.top = '420px';
+  if (sh === 'water' && t >= L[6] + 0.9) { O.hudSet('In water', 'Nearly all under', 'You and water: about\n1 kg per litre each'); ha = win(L[6] + 0.9, T.merc); }
+  else if (sh === 'merc') { O.hudSet('Liquid mercury', '13.5 kg / L', 'A metal that is liquid\nAt room temperature'); ha = win(T.merc + 0.4, T.sums); }
+  else if (sh === 'float' && t >= L[11] + 1.3 && t < T.ball) { O.hudSet('Under the surface', '7%', '5.2 of your 70 litres\n5.2 ÷ 70 = 0.074'); ha = win(L[11] + 1.3, T.ball); }
+  else if (sh === 'float' && t >= T.ball + 0.3 && t < T.push) { O.hudSet('Iron · 7.87 kg / L', 'It floats', 'Lighter than mercury\n58% of the ball is under'); ha = win(T.ball + 0.3, T.push); }
+  else if (sh === 'float' && t >= T.push + 0.3 && t < T.warn) { O.hudSet('To hold you under', '877 kg', '70 L × 13.5 = 947 kg up\nMinus your 70 kg'); ha = win(T.push + 0.3, T.warn); }
+  else if (sh === 'float' && t >= T.warn + 0.3) { O.hudSet('Mercury vapour', 'Poisonous', 'It evaporates into the air\nHarmful to breathe'); ha = win(T.warn + 0.3, T.sum); }
+  else if (sh === 'wide2' && t < T.end) { O.hudSet('Same you · 70 kg', 'Density decides', 'Water: nearly all under\nMercury: 7% under'); ha = win(T.sum + 0.3, T.end); O.hud.style.top = '1010px'; }
+  O.show(O.hud, ha); O.hud.style.left = '56px';
+  let lab = ''; const Lb = (x, y, a, html, al) => `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)};${al || ''}">${html}</div>`;
+  if (sh === 'wide' || sh === 'wide2') { const a = sh === 'wide' ? Math.min(seg(t, 0.3, 0.7), 1 - seg(t, T.you - 0.4, T.you)) : win(T.sum + 0.2, T.end), p = proj(V(-TX - TW / 2 + 0.1, 1.3, TD / 2), cam), q = proj(V(TX - TW / 2 + 0.1, 1.3, TD / 2), cam); lab += Lb(p[0] + 8, p[1], a, 'Water'); lab += Lb(q[0] + 8, q[1], a, 'Mercury'); }
+  if (sh === 'you' || sh === 'sums') { const p = proj(V(cubeW.position.x - CW / 2, BY - 0.12, 1.31), cam); lab += Lb(p[0] - 30, p[1], Math.min(seg(t, L[5] + 0.9, L[5] + 1.3), sh === 'you' ? 1 - seg(t, T.water - 0.3, T.water) : win(T.sums, T.rev)), 'Water\n70 L', 'color:#9cd0ff;font-size:22px'); }
+  if (sh === 'sums') { const p = proj(V(cubeM.position.x - CM / 2, BY - 0.12, 1.31), cam); lab += Lb(p[0] - 20, p[1], Math.min(seg(t, L[10] + 1.0, L[10] + 1.4), 1 - seg(t, T.rev - 0.3, T.rev)), 'Mercury\n5.2 L', 'color:#fff;font-size:22px'); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, d, k] of [[T.you, 0.3, 0.5], [T.water, 0.3, 0.5], [T.merc, 0.3, 0.6], [T.sums, 0.3, 0.5], [T.rev, 0.4, 0.8], [T.sum, 0.3, 0.6]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(235,240,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

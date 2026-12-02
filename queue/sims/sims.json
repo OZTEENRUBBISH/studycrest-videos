@@ -486,6 +486,20 @@
     "https://www.planetary.org/articles/20130626-earths-skies-saturns-rings",
     "https://www.space.com/what-if-earth-had-rings.html"
    ]
+  },
+  {
+   "file": "sim-37-mercury.mp4",
+   "title": "What if you stepped into a pool of mercury? How deep would you sink?",
+   "made": "2026-12-03",
+   "caption": "What if you stepped into a pool of mercury? How deep would you sink? Work it out: you're about as dense as water, so 70 kg of you takes up about 70 litres. Mercury is 13.5 times denser, so you float once you've pushed aside just 5 litres of it. Only about 7% of you goes under, and you'd sit right on top. (A thought experiment only: mercury vapour is poisonous.) 🧪\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #density #mercury #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Arithmetic run in Python. You: 70 kg (a round example). The human body is about as dense as water, around 1 g/cm3 on average (ScienceInsights; Sciencing gives 1,010 kg/m3, between fresh water and seawater), so about 70 litres, and in water nearly all of you goes under. Mercury: 13.5336 g/cm3, liquid at 20 C (Royal Society of Chemistry periodic table), 'thirteen and a half times denser than water'. Archimedes: you float when the liquid pushed aside weighs what you weigh, 70 / 13.5336 = 5.17 litres ('just five litres'; 5.2 on screen), and 5.17 / 70 = 7.4% of your volume ('only seven percent'). Iron is 7.87 g/cm3 (RSC), less than mercury, so a solid iron ball floats with 7.87 / 13.5336 = 58% of its volume under (the ball is drawn with its centre 0.11 of a radius below the surface, which is that fraction). To hold all 70 litres under: buoyancy 70 x 13.5336 = 947 kg-force minus your 70 kg = 877 kg-force ('nearly nine hundred kilos'; 877 kg on screen). Safety, said and shown ('Never try this, toxic vapour'): metallic mercury evaporates into the air and its vapour is harmful to breathe (ATSDR/CDC ToxFAQs for metallic mercury). On screen: the two cubes on the bench are to scale (70 litres of water = 41 cm cube, 5.17 litres of mercury = 17 cm cube, both 70 kg); the seated figure is drawn with only the underside of the legs below the surface as an illustration of 7%, not a measured pose; the tanks, hall and people are invented; labelled 'a thought experiment'. The title card says 'How deep would you sink?' and the voice says 'How far down would you sink?' (the first wording was misheard in the voice check). Voice: Kokoro blend through voice.py (huggingface.co not reachable), every line checked by transcription; the finished audio was transcribed again after the mux.",
+   "sources": [
+    "https://periodic-table.rsc.org/element/80/Mercury",
+    "https://periodic-table.rsc.org/element/26/iron",
+    "https://scienceinsights.org/what-is-the-density-of-a-human-body/",
+    "https://www.sciencing.com/calculate-volume-person-7853815",
+    "https://wwwn.cdc.gov/TSP/ToxFAQs/ToxFAQsDetails.aspx?faqid=1195&toxid=24"
+   ]
   }
  ]
 }
