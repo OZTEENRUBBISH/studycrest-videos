@@ -362,5 +362,11 @@
    "buffer_post_id": "6b1034444162fbf51d084ea9"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "physics-night-before",
+   "status": "making",
+   "claimed_at": "2026-12-03T03:12:00+11:00"
+  }
+ ]
 }
