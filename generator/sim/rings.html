@@ -1,0 +1,195 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// What if the Earth had rings like Saturn? What would you see from your city?  Told as a problem being worked out.
+// Saturn's main rings (inner edge of the C ring 74,491 km, outer edge of the A ring 136,770 km, planet radius 60,268 km) are 1.236 to 2.269 planet radii.
+// On Earth (6,378 km) that is 1,505 to 8,096 km above the ground, over the equator. From latitude p an edge at r radii stands atan((r cos p - 1)/(r sin p))
+// above the horizon: Sydney (33.9 S) sees 2.2 to 35.0 degrees; beyond acos(1/2.269) = 63.9 degrees the rings are below the horizon.
+// Two worlds: SPACE (10 units = Earth's radius, rings and shadows to scale) and GROUND (metres near the camera; the sky ring is drawn at 1 unit = 10 km,
+// in its true place for the latitude, with the Earth's shadow worked out from the Sun's true direction).
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, fbm, mat, box, shadowAll, person, palm, skyDome, stars, globe, tower, lamp, overlay, capAt, proj, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/50.5/*END*/;
+const L = /*L*/[0.35, 2.062, 3.457, 5.007, 7.489, 9.823, 11.766, 14.247, 16.363, 18.622, 21.574, 23.185, 25.754, 28.185, 31.176, 33.461, 35.711, 38.443, 41.487, 44.549, 47.371]/*END*/;      // start of each narration line
+const O = overlay(); { const st = document.createElement('style'); st.textContent = '#hud{background:linear-gradient(90deg,rgba(8,12,30,.62),rgba(8,12,30,.35) 60%,rgba(8,12,30,0));padding:14px 90px 16px 22px;border-radius:0 20px 20px 0}#chip span{font-size:28px}'; document.head.appendChild(st); }
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const R = rng(20261203), V = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180;
+const RI = 74491 / 60268, RO = 136770 / 60268, SYD = 33.87, DEC = 23.44 * RAD;
+const elev = (r, lat) => Math.atan2(r * Math.cos(lat * RAD) - 1, r * Math.sin(lat * RAD)) / RAD;       // height of a ring edge above the horizon, degrees
+
+// ---------- the rings: one annulus, brightness by radius (C ring faint, B ring bright, Cassini division, A ring, Encke gap), Earth's shadow from the Sun's direction
+const DENS = 'float dens(float u){ if(u<0.0||u>1.0) return 0.0; float d; if(u<0.281) d=0.25+0.10*sin(u*190.0)*sin(u*47.0); else if(u<0.694) d=0.80+0.19*sin(u*260.0)*sin(u*71.0); else if(u<0.766) d=0.05; else d=0.62+0.08*sin(u*300.0); if(abs(u-0.956)<0.006) d=0.06; return d; }\n';
+function ringMesh(rin, rout, Re) {
+  const N = 320, pos = [], idx = []; for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2; pos.push(Math.cos(a) * rin, 0, Math.sin(a) * rin, Math.cos(a) * rout, 0, Math.sin(a) * rout); if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { rin: { value: rin }, rout: { value: rout }, Re: { value: Re }, sun: { value: V(1, 0, 0) }, cen: { value: V(0, 0, 0) }, op: { value: 1 }, gain: { value: 1 } },
+    vertexShader: 'varying vec3 lp; varying vec3 wp; void main(){ lp = position; vec4 w = modelMatrix * vec4(position,1.0); wp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: DENS + 'varying vec3 lp; varying vec3 wp; uniform float rin; uniform float rout; uniform float Re; uniform float op; uniform float gain; uniform vec3 sun; uniform vec3 cen; void main(){ float u = (length(lp.xz) - rin) / (rout - rin); float d = dens(u); vec3 q = wp - cen; float al = dot(q, sun); float pr = length(q - al * sun); float lit = al < 0.0 ? smoothstep(Re * 0.985, Re * 1.035, pr) : 1.0; vec3 c = mix(vec3(0.34,0.29,0.24), vec3(0.96,0.89,0.76), d * d) * gain * (0.04 + 0.96 * lit); gl_FragColor = vec4(c, d * op * (0.5 + 0.5 * lit)); }' });
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 3; return mesh;
+}
+
+// =====================================================  SPACE
+const sceneB = new THREE.Scene(), camB = new THREE.PerspectiveCamera(40, W / H, 0.1, 9000);
+const skyB = skyDome(0x02030a, 0x04061a, 0x02030a); sceneB.add(skyB); const starsB = stars(rng(3), 2600, 2500); sceneB.add(starsB);
+sceneB.add(new THREE.AmbientLight(0x8fa4d8, 0.42)); const sunB = new THREE.DirectionalLight(0xfff4e0, 3.0); sceneB.add(sunB); sceneB.add(sunB.target);
+const earth = globe(10, 24); sceneB.add(earth);
+const ringB = ringMesh(10 * RI, 10 * RO, 10); sceneB.add(ringB);
+// the rings' shadow on the ground: for each point of the day side, follow the sunlight back up; if it crossed the rings, the point is shaded
+const shadeB = new THREE.Mesh(new THREE.SphereGeometry(10.04, 96, 64), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { sun: { value: V(1, 0, 0) }, rin: { value: RI }, rout: { value: RO }, k: { value: 1 } },
+  vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: DENS + 'varying vec3 p; uniform vec3 sun; uniform float rin; uniform float rout; uniform float k; void main(){ vec3 n = normalize(p); float day = dot(n, sun); float a = 0.0; if (abs(sun.y) > 0.001) { float s = -n.y / sun.y; if (s > 0.0) { vec3 q = n + s * sun; a = dens((length(q.xz) - rin) / (rout - rin)); } } gl_FragColor = vec4(0.0, 0.0, 0.03, a * 0.78 * k * smoothstep(0.0, 0.2, day)); }' })); shadeB.renderOrder = 1; sceneB.add(shadeB);
+const equator = new THREE.Mesh(new THREE.TorusGeometry(10.06, 0.05, 6, 160).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd64a, transparent: true })); sceneB.add(equator);
+const dot = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffd64a })); dot.material.color.setRGB(2.2, 1.8, 0.5); sceneB.add(dot);
+const tick = (c) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshBasicMaterial({ color: c, transparent: true })); sceneB.add(m); return m; }; const tIn = tick(0xffd64a), tOut = tick(0xffd64a);
+const bar = new THREE.Mesh(new THREE.BoxGeometry(1, 0.07, 0.07), new THREE.MeshBasicMaterial({ color: 0xffd64a, transparent: true })); sceneB.add(bar);
+// Saturn, far off to one side of the same scene: banded, flattened at the poles, wearing the same rings; and a little Earth to the same scale
+const SAT = V(0, 4000, 0), saturn = new THREE.Group(); saturn.position.copy(SAT); saturn.rotation.set(0.46, 0, 0.12); sceneB.add(saturn);
+{ const geo = new THREE.IcosahedronGeometry(10, 14).toNonIndexed(), pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), bands = [0xd9c08a, 0xe6d3a3, 0xc9a86a, 0xe9dcb4, 0xd2b47a, 0xdcc691, 0xbf9d63, 0xe3cf9c];
+  for (let i = 0; i < pos.count; i += 3) { const y = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 30, x = pos.getX(i) / 10, z = pos.getZ(i) / 10, w = y * 9 + (fbm(x * 3 + 2, y * 14, z * 3 + 5, 3) - 0.5) * 0.9; c.set(bands[((Math.floor(w + 40)) % bands.length + bands.length) % bands.length]); if (Math.abs(y) > 0.9) c.set(0xa89468);
+    for (let k = 0; k < 3; k++) { col[(i + k) * 3] = c.r; col[(i + k) * 3 + 1] = c.g; col[(i + k) * 3 + 2] = c.b; } }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 })); m.scale.y = 0.902; saturn.add(m); }
+const ringS = ringMesh(10 * RI, 10 * RO, 10); saturn.add(ringS);
+const miniE = globe(10 * 6378 / 60268, 8); sceneB.add(miniE); miniE.userData.atm.visible = false;
+const postB = makePost(renderer, sceneB, camB, { bloom: 0.28, bloomRadius: 0.6, bloomThreshold: 0.92, sat: 1.14 });
+
+// =====================================================  GROUND
+const sceneA = new THREE.Scene(); sceneA.fog = new THREE.Fog(0x0b1226, 220, 2600);
+const camA = new THREE.PerspectiveCamera(80, W / H, 0.1, 9000);
+const skyA = skyDome(0x030511, 0x0f1836, 0x05070f); sceneA.add(skyA); const starsA = stars(R, 2400, 850); sceneA.add(starsA);
+const hemiA = new THREE.HemisphereLight(0xb6c6ee, 0x232a3c, 1.25); sceneA.add(hemiA);
+const glowL = new THREE.DirectionalLight(0xfff0d8, 1.7); glowL.castShadow = true; glowL.shadow.mapSize.set(2048, 2048); glowL.shadow.bias = -0.0006; glowL.shadow.normalBias = 0.05; sceneA.add(glowL); sceneA.add(glowL.target);
+{ const r = 70; Object.assign(glowL.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 600 }); glowL.shadow.camera.updateProjectionMatrix(); }
+// the sky ring: Earth's centre is RE below your feet, the ring's axis points at the celestial pole for your latitude. x = east, y = up, -z = north.
+const RE = 637.8, CEN = V(0, -RE, 0), ringG = new THREE.Group(); ringG.position.copy(CEN); sceneA.add(ringG);
+const ringA = ringMesh(RE * RI, RE * RO, RE); ringA.material.uniforms.cen.value.copy(CEN); ringG.add(ringA);
+const edge = new THREE.Mesh(new THREE.TorusGeometry(RE * 1.75, 2.1, 6, 400).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })); edge.material.color.setRGB(2.0, 1.85, 1.55); edge.frustumCulled = false; ringG.add(edge);
+const pole = V(), mer = V(), sunA = V();
+function setSky(lat, hourAngle, dec) {      // lat: degrees, north positive. hourAngle: 0 = noon, pi = midnight. dec: the Sun's declination
+  const p = lat * RAD; pole.set(0, Math.sin(p), -Math.cos(p)); mer.set(0, Math.cos(p), Math.sin(p)); ringG.quaternion.setFromUnitVectors(V(0, 1, 0), pole);
+  sunA.copy(mer).multiplyScalar(Math.cos(dec) * Math.cos(hourAngle)).addScaledVector(V(1, 0, 0), -Math.cos(dec) * Math.sin(hourAngle)).addScaledVector(pole, Math.sin(dec)); ringA.material.uniforms.sun.value.copy(sunA);
+}
+const edgePt = (r) => CEN.clone().addScaledVector(mer, r * RE);       // the point of the ring due north (or south) of you, at r radii
+const moonA = new THREE.Mesh(new THREE.SphereGeometry(3000 * Math.tan(0.26 * RAD), 20, 14), new THREE.MeshBasicMaterial({ color: 0xf2f0e6, fog: false })); sceneA.add(moonA);
+const far = (col, y = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(14000, 14000).rotateX(-Math.PI / 2), mat(col)); m.position.y = y; m.receiveShadow = true; return m; };
+// --- the equator: a beach facing east over the sea
+const beachG = new THREE.Group(); sceneA.add(beachG); beachG.add(far(0xcdb98a));
+{ const sea = new THREE.Mesh(new THREE.PlaneGeometry(14000, 14000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x103463, roughness: 0.35, metalness: 0.2, emissive: 0x0a1c3c, emissiveIntensity: 0.7 })); sea.position.set(7000 + 26, 0.05, 0); beachG.add(sea);
+  const foam = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1400).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xcfe0f5, transparent: true, opacity: 0.7 })); foam.position.set(26, 0.08, 0); beachG.add(foam); beachG.userData.foam = foam;
+  const Rp = rng(12); for (const [x, z] of [[4, -13], [-4, -22], [9, 15], [-2, 24], [14, -30], [-9, 9], [16, 31], [-12, -9], [1, 38], [-16, 26]]) { const p = palm(Rp); p.position.set(x, 0, z); p.scale.setScalar(0.85 + Rp() * 0.35); beachG.add(p); }
+  for (const [x, z, k] of [[8, -4, 'stand'], [9.5, -5.2, 'stand'], [12, 5, 'sit'], [13.2, 6.1, 'sit'], [5, 8, 'stand'], [15, -9, 'stand'], [3, -7, 'stand'], [17, 2, 'stand']]) { const p = person(Rp, k, {}); p.position.set(x, 0, z); p.rotation.y = Math.PI / 2 + (Rp() - 0.5) * 0.6; p.userData.pose(0, k); if (k === 'stand') { p.userData.aR.rotation.x = -2.5 - Rp() * 0.4; p.userData.hips.rotation.x = -0.14; } beachG.add(p); } }
+const youE = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12 }); youE.scale.setScalar(1.08); youE.position.set(6, 0, 1.5); youE.rotation.y = Math.PI / 2; youE.userData.aR.rotation.x = -2.7; youE.userData.hips.rotation.x = -0.16; beachG.add(youE);
+// --- Sydney: a harbour-side park looking north across the water to the city
+const cityG = new THREE.Group(); sceneA.add(cityG); cityG.add(far(0x24402c));
+{ const water = new THREE.Mesh(new THREE.PlaneGeometry(14000, 620).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x0f2c55, roughness: 0.3, metalness: 0.25, emissive: 0x0a1a38, emissiveIntensity: 0.8 })); water.position.set(0, 0.06, -350); cityG.add(water);
+  cityG.add(box(14000, 3, 500, 0x232a38, 0, 0.6, -910));
+  const Rc = rng(44); for (let i = 0; i < 46; i++) { const w = 22 + Rc() * 22, d = 22 + Rc() * 20, x = lerp(-640, 640, (i + Rc() * 0.8) / 46), mid = Math.exp(-Math.pow((x - 60) / 260, 2)), h = 26 + Math.pow(Rc(), 1.5) * 70 + mid * (30 + Rc() * 90), tw = tower(Rc, w, h, d, { night: true, style: ['glass', 'dark', 'glassg', 'glass', 'office'][i % 5] }); tw.position.set(x, 2, -720 - Rc() * 220); tw.rotation.y = Rc() < 0.5 ? 0 : Math.PI / 2; cityG.add(tw); }
+  const Rp = rng(7); for (let i = -4; i <= 4; i++) { const l = lamp(); l.position.set(i * 15 + 5, 0, 4); l.rotation.y = Math.PI / 2; cityG.add(l); if (Math.abs(i) < 3) { const b = new THREE.PointLight(0xffe2a8, 24, 26, 1.6); b.position.set(i * 15 + 5, 4.6, 5); cityG.add(b); } }
+  cityG.add(box(400, 0.5, 1.2, 0x9a9da3, 0, 0.5, -38));
+  for (const [x, z, s] of [[-24, 8, 1.6], [27, 12, 1.9], [-36, -12, 1.4], [38, -8, 1.5]]) { const g = new THREE.Group(); const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.42, 4, 6), mat(0x5a4632)); tr.position.y = 2; g.add(tr); for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(2.1 + Rp() * 0.9, 0), mat(k % 2 ? 0x1f5a34 : 0x2a6b3e)); b.position.set((Rp() - 0.5) * 2.6, 4.6 + Rp() * 1.8, (Rp() - 0.5) * 2.6); g.add(b); } g.position.set(x, 0, z); g.scale.setScalar(s); cityG.add(shadowAll(g)); }
+  for (const [x, z, k] of [[-5, 14, 'stand'], [-6.6, 14.6, 'stand'], [6, 12, 'stand'], [10, 18, 'sit'], [11.3, 18.4, 'sit'], [-12, 17, 'stand'], [15, 13, 'stand'], [-17, 11, 'stand'], [3.5, 9, 'stand'], [-9, 22, 'sit'], [19, 20, 'stand']]) { const p = person(Rp, k, {}); p.position.set(x, 0, z); p.rotation.y = Math.PI + (Rp() - 0.5) * 0.7; p.userData.pose(0, k); if (k === 'stand' && Rp() < 0.7) { p.userData.aR.rotation.x = -2.2 - Rp() * 0.5; p.userData.hips.rotation.x = -0.1; } cityG.add(p); } }
+const youC = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12 }); youC.scale.setScalar(1.08); youC.position.set(0, 0, 19); youC.rotation.y = Math.PI; youC.userData.aR.rotation.x = -2.3; youC.userData.hips.rotation.x = -0.1; cityG.add(youC);
+// --- far south, past 64 degrees: snow, pines, a hut
+const snowG = new THREE.Group(); sceneA.add(snowG); snowG.add(far(0xdfe8f4));
+{ const Rp = rng(64); for (let i = 0; i < 46; i++) { const g = new THREE.Group(), s = 0.8 + Rp() * 0.9; g.add(box(0.5, 2, 0.5, 0x5a4632, 0, 1, 0)); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(2.6 - k * 0.65, 3.4, 7), mat(k % 2 ? 0x1f4d3a : 0x285c46)); c.position.y = 3 + k * 2; g.add(c); const sn = new THREE.Mesh(new THREE.ConeGeometry(1.5 - k * 0.4, 1.3, 7), mat(0xf4f8fb)); sn.position.y = 4.2 + k * 2; g.add(sn); }
+    const a = Rp(); g.position.set(a < 0.5 ? -18 - Rp() * 130 : 18 + Rp() * 130, 0, -20 - Rp() * 260); g.scale.setScalar(s); snowG.add(shadowAll(g)); }
+  for (let i = 0; i < 9; i++) { const hll = new THREE.Mesh(new THREE.ConeGeometry(260 + Rp() * 240, 70 + Rp() * 90, 7), mat(0xc9d6e8)); hll.position.set(-1500 + i * 380 + Rp() * 120, 20, -2100 - Rp() * 300); snowG.add(hll); }
+  const hut = new THREE.Group(); hut.add(box(7, 3.4, 5.4, 0x6b4a32, 0, 1.7, 0)); const rf = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.6, 4), mat(0xf4f8fb)); rf.position.y = 4.7; rf.rotation.y = Math.PI / 4; rf.scale.z = 0.8; hut.add(rf); const win = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 0.1), new THREE.MeshBasicMaterial({ color: 0xffd98a })); win.material.color.setRGB(2.4, 1.8, 0.8); win.position.set(-1.4, 1.9, 2.72); hut.add(win); hut.add(box(1.2, 2.2, 0.1, 0x3d2a1c, 1.5, 1.1, 2.72)); hut.position.set(-15, 0, -6); hut.rotation.y = 0.5; snowG.add(shadowAll(hut)); const hl = new THREE.PointLight(0xffd08a, 40, 30, 1.6); hl.position.set(-14, 2.4, -1.5); snowG.add(hl);
+  for (const [x, z, c] of [[-3, 6, 0xe2574c], [-4.6, 6.7, 0x2f56d6], [5, 4, 0xf2994a], [9, 9, 0x2bb673]]) { const p = person(Rp, 'stand', { shirt: c, sleeve: c, pants: 0x34495e, shorts: false }); p.position.set(x, 0, z); p.rotation.y = Math.PI + (Rp() - 0.5) * 0.6; p.userData.pose(0, 'stand'); snowG.add(p); } }
+const youS = person(rng(2), 'stand', { shirt: 0xf2c94c, sleeve: 0xf2c94c, pants: 0x1e3aa8, shorts: false, skin: 0xe0ac7e, hair: 0x2b1b12 }); youS.scale.setScalar(1.08); youS.position.set(0, 0, 10); youS.rotation.y = Math.PI; snowG.add(youS);
+const postA = makePost(renderer, sceneA, camA, { bloom: 0.32, bloomRadius: 0.7, bloomThreshold: 0.9, sat: 1.12 });
+
+// =====================================================  TIMELINE
+const T = { sat: L[3] - 0.3, fit: L[3] + 1.25, meas: L[4] - 0.3, eq: L[7] - 0.3, fly: L[10] - 0.3, syd: L[12] - 0.3, win: L[17] - 0.3, pol: L[18] - 0.3, fin: L[19] - 0.3, end: L[20] - 0.15 };
+const CAPS = /*CAPS*/[[4.96, 7.28, "Scale <em>Saturn's rings</em> down<br>to fit the Earth."], [7.44, 9.61, "They'd start<br><em>1,500 kilometres</em> up."], [9.77, 11.56, "And they'd reach out<br>to <em>eight thousand</em>."], [11.72, 13.64, "The rings sit right above<br>the <em>equator</em>."], [14.2, 16.15, "So stand on the equator<br>and <em>look up</em>."], [16.31, 18.41, "You see them edge on.<br><em>One thin line!</em>"], [18.57, 20.86, "It runs from east to west,<br><em>right overhead</em>."], [21.52, 22.98, "Now head south<br>to <em>Sydney</em>."], [23.13, 25.24, "That's <em>34 degrees</em><br>from the equator."], [25.7, 27.59, "Now the whole band<br><em>comes into view</em>."], [28.13, 30.47, "A giant arch,<br><em>35 degrees high!</em>"], [31.13, 33.05, "That's wider than<br><em>sixty full Moons</em>."], [33.41, 35.2, "And it shines all night<br>with <em>sunlight</em>."], [35.66, 37.83, "Then at midnight, Earth's<br>shadow <em>takes a bite</em>."], [38.39, 40.78, "Every winter, <em>their shadow</em><br>falls on Sydney."], [41.44, 43.74, "Go past <em>64 degrees</em>,<br>and they're gone."], [44.5, 46.86, "Same rings. A <em>different sky</em><br>in every city."]]/*END*/;
+const isSpace = (t) => t < T.eq || (t >= T.fly && t < T.syd) || (t >= T.win && t < T.pol) || t >= T.fin;
+function shot(cam, p, l, fov) { cam.position.copy(p); cam.fov = fov; cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); }
+function path(cam, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); shot(cam, a[1].clone().lerp(b[1], u), a[2].clone().lerp(b[2], u), lerp(a[3], b[3], u)); }
+const sph = (lat, lon, r) => V(Math.cos(lat * RAD) * Math.sin(lon) * r, Math.sin(lat * RAD) * r, Math.cos(lat * RAD) * Math.cos(lon) * r);
+const latAt = (t) => -SYD * easeIO(seg(t, T.fly + 0.5, L[11] + 1.6));
+const hourAt = (t) => lerp(104, 180, easeIO(seg(t, L[15] + 0.2, L[16] + 1.7))) * RAD;      // dusk, then on to midnight
+const polLat = (t) => -lerp(50, 66.5, smooth(seg(t, T.pol + 0.2, L[19] - 0.7)));
+function frameSpace(t) {
+  const june = t >= T.win && t < T.pol, sd = june ? V(0.52, Math.sin(DEC), 0.76) : V(-0.5, Math.sin(DEC), 0.78); sd.y = Math.sin(DEC); { const k = Math.cos(DEC) / Math.hypot(sd.x, sd.z); sd.x *= k; sd.z *= k; }
+  sunB.position.copy(sd).multiplyScalar(200); sunB.target.position.set(0, 0, 0); shadeB.material.uniforms.sun.value.copy(sd); ringB.material.uniforms.sun.value.copy(sd);
+  earth.rotation.y = 0.9 + t * 0.035; ringB.rotation.y = t * 0.02; ringB.scale.setScalar(1); ringB.material.uniforms.op.value = 1; shadeB.material.uniforms.k.value = 1;
+  equator.visible = dot.visible = tIn.visible = tOut.visible = bar.visible = false; miniE.visible = false; let centre = V(0, 0, 0);
+  if (t < T.sat) path(camB, [[0, V(20, 27, 54), V(0, 4.5, 0), 40], [T.sat, V(-6, 24, 58), V(0, 4.5, 0), 40]], t);
+  else if (t < T.fit) { centre = SAT; miniE.visible = true; miniE.position.copy(SAT).add(V(12, -12, 30)); miniE.rotation.y = t; saturn.rotation.y = t * 0.05;
+    const sl = sd.clone(); ringS.material.uniforms.sun.value.copy(sl); ringS.material.uniforms.cen.value.copy(SAT); sunB.position.copy(SAT).addScaledVector(sd, 200); sunB.target.position.copy(SAT);
+    path(camB, [[T.sat, SAT.clone().add(V(10, 36, 128)), SAT.clone().add(V(0, -15, 0)), 40], [T.fit, SAT.clone().add(V(4, 33, 122)), SAT.clone().add(V(0, -15, 0)), 40]], t); }
+  else if (t < T.meas) { const k = easeOut(seg(t, T.fit, T.meas - 0.25)); ringB.scale.setScalar(lerp(2.6, 1, k)); ringB.material.uniforms.op.value = seg(t, T.fit, T.fit + 0.5); shadeB.material.uniforms.k.value = k >= 0.999 ? 1 : 0;
+    path(camB, [[T.fit, V(4, 33, 122), V(0, -15, 0), 40], [T.meas, V(-10, 20, 60), V(-13, -7, 0), 40]], t); }
+  else if (t < T.eq) { path(camB, [[T.meas, V(-10, 20, 60), V(-13, -7, 0), 40], [L[6] - 0.2, V(-12, 17, 60), V(-13, -7, 0), 40], [T.eq, V(-2, 14, 78), V(-2, -9, 0), 40]], t);
+    const a1 = Math.min(seg(t, L[4] + 0.5, L[4] + 0.9), 1 - seg(t, L[6] - 0.3, L[6])), a2 = Math.min(seg(t, L[5] + 0.6, L[5] + 1.0), 1 - seg(t, L[6] - 0.3, L[6])), ea = seg(t, L[6] + 0.2, L[6] + 0.7);
+    tIn.visible = a1 > 0.01; tIn.material.opacity = a1; tIn.position.set(-10 * RI, 0, 0); tOut.visible = a2 > 0.01; tOut.material.opacity = a2; tOut.position.set(-10 * RO, 0, 0);
+    bar.visible = a1 > 0.01; bar.material.opacity = a1; const x1 = a2 > 0.01 ? lerp(RI, RO, easeOut(seg(t, L[5] + 0.3, L[5] + 1.0))) : RI * easeOut(seg(t, L[4] + 0.4, L[4] + 0.95)) + (1 - easeOut(seg(t, L[4] + 0.4, L[4] + 0.95))); bar.scale.x = Math.max(0.01, (x1 - 1) * 10); bar.position.set(-10 - (x1 - 1) * 5, 0.02, 0);
+    equator.visible = ea > 0.01; equator.material.opacity = ea * (0.75 + 0.25 * Math.sin(t * 6)); }
+  else if (t < T.syd) { const la = latAt(t), lon = 0.31; dot.visible = true; dot.position.copy(sph(la, lon, 10.12)); dot.scale.setScalar(1 + 0.15 * Math.sin(t * 7)); equator.visible = true; equator.material.opacity = 0.7;
+    path(camB, [[T.fly, V(17, 9, 52), V(0, -5.5, 0), 40], [T.syd, V(15, 3, 46), V(0, -6.5, 0), 40]], t); }
+  else if (t < T.pol) { dot.visible = true; dot.position.copy(sph(-SYD, 0.72, 10.12)); dot.scale.setScalar(1 + 0.15 * Math.sin(t * 7)); earth.rotation.y = 2.2 + t * 0.02;
+    path(camB, [[T.win, V(40, -10, 52), V(0, -7, 0), 40], [T.pol, V(36, -13, 52), V(0, -8, 0), 40]], t); }
+  else path(camB, [[T.fin, V(-12, 13, 62), V(0, -5.5, 0), 40], [DUR + 0.5, V(8, 19, 88), V(0, -7, 0), 40]], t);
+  ringB.material.uniforms.gain.value = (camB.position.y - centre.y) * sd.y > 0 ? 1 : 0.5; ringS.material.uniforms.gain.value = 1;
+  skyB.position.copy(camB.position); starsB.position.copy(camB.position); postB.render();
+}
+const dirAt = (az, el) => V(Math.sin(az * RAD) * Math.cos(el * RAD), Math.sin(el * RAD), -Math.cos(az * RAD) * Math.cos(el * RAD));      // az from north, turning east
+function look(pos, az, el, fov) { shot(camA, pos, pos.clone().addScaledVector(dirAt(az, el), 100), fov); }
+function frameGround(t) {
+  const eq = t < T.fly, syd = t >= T.syd && t < T.win, pol = t >= T.pol;
+  beachG.visible = eq; cityG.visible = syd; snowG.visible = pol; edge.visible = eq; ringA.visible = !eq; moonA.visible = syd;
+  if (eq) { setSky(0, 100 * RAD, -DEC); const k = easeIO(seg(t, L[8] - 0.1, L[9] + 1.9)); look(V(-9, 2.6, 6), 90 - 16 * (1 - k), lerp(6, 62, k), lerp(74, 84, k));
+    beachG.userData.foam.position.x = 26 + Math.sin(t * 1.2) * 0.6; hemiA.intensity = 1.35; glowL.intensity = 1.5; glowL.position.set(60, 120, -20); glowL.target.position.set(6, 0, 0); youE.userData.pose(t * 1.3, 'stand'); youE.userData.aR.rotation.x = -2.7; youE.userData.hips.rotation.x = -0.16; }
+  else if (syd) { setSky(-SYD, hourAt(t), -DEC); const k = easeIO(seg(t, T.syd, L[13] + 0.5));
+    look(V(lerp(5, 2.5, k), 3.0, 34 + seg(t, T.syd, T.win) * 3), lerp(46, 13, k), lerp(8, 11, k), 86);
+    moonA.position.copy(camA.position).addScaledVector(dirAt(30, 44), 3000); hemiA.intensity = 1.2; glowL.intensity = 1.9; glowL.position.set(-20, 90, -130); glowL.target.position.set(0, 0, 10); }
+  else { setSky(polLat(t), 118 * RAD, -DEC); look(V(2, 3.0, 26 + seg(t, T.pol, T.fin) * 2), 0, 11, 80); hemiA.intensity = 1.5; glowL.intensity = 1.0; glowL.position.set(40, 80, -100); glowL.target.position.set(0, 0, 0); }
+  ringA.material.uniforms.gain.value = 0.92; skyA.position.copy(camA.position); starsA.position.copy(camA.position); starsA.material.opacity = syd ? 0.6 : 0.85; postA.render();
+}
+function frame(t) { if (isSpace(t)) frameSpace(t); else frameGround(t); }
+function overlayFrame(t) {
+  const sp = isSpace(t), cam = sp ? camB : camA, fade = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.sat ? Math.min(seg(t, 0.1, 0.45), 1 - seg(t, T.sat - 0.35, T.sat)) : 0; O.set(O.title, 'What if the <em>Earth</em><br>had rings<br>like <em>Saturn</em>?'); O.show(O.title, ta); O.title.style.top = '330px'; O.title.style.fontSize = '88px'; O.title.style.transform = `translateY(${(1 - easeOut(seg(t, 0.1, 0.8))) * 26}px)`;
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1250px';
+  let chip = '', cha = 0; const C = (a, b, s) => { if (t >= a && t < b) { chip = s; cha = fade(a, b); } };
+  C(T.sat + 0.2, T.fit, 'Saturn and Earth · to scale'); C(T.fit + 0.2, T.eq, "Saturn's rings · scaled to Earth"); C(T.eq + 0.3, T.fly, 'The equator · illustration'); C(T.fly + 0.2, T.syd, 'Rings to scale');
+  C(T.syd + 0.3, T.win, 'Sydney · angles to scale'); C(T.win + 0.2, T.pol, 'June · shadow to scale'); C(T.pol + 0.3, T.fin, 'Far south · angles to scale'); C(T.fin + 0.3, T.end, "Saturn's rings · scaled to Earth");
+  O.set(O.chip, chip); O.show(O.chip, cha);
+  let ha = 1; const deg = (x) => x.toFixed(0) + '°';
+  if (t < T.sat) ha = 0;
+  else if (t < T.fit) { ha = seg(t, T.sat, T.sat + 0.4); O.hudSet("Saturn's main rings", '1.2 to 2.3', "Times the planet's radius\nKeep the same proportions"); }
+  else if (t < T.meas) O.hudSet('Scaled to fit', 'The Earth', "1.2 to 2.3 times its radius\nRadius 6,378 km");
+  else if (t < L[5] - 0.1) { const v = Math.round(lerp(0, 1505, easeOut(seg(t, L[4] + 0.3, L[4] + 1.5))) / 5) * 5; O.hudSet('Inner edge', v.toLocaleString('en-US') + ' km', 'Above the ground\n1.24 × 6,378 km from the centre'); }
+  else if (t < L[6] - 0.1) { const v = Math.round(lerp(1505, 8096, easeOut(seg(t, L[5] + 0.3, L[5] + 1.5))) / 5) * 5; O.hudSet('Outer edge', v.toLocaleString('en-US') + ' km', 'Above the ground\n2.27 × 6,378 km from the centre'); }
+  else if (t < T.eq) O.hudSet('The rings sit', 'Over the equator', 'A flat disc, 6,600 km wide\nAs on Saturn');
+  else if (t < T.fly) O.hudSet('Your latitude', '0°', t < L[8] ? 'On the equator\nRight under the rings' : 'You see the rings edge on\nOne line, east to west');
+  else if (t < T.syd) { const la = -latAt(t); O.hudSet('Your latitude', deg(la) + (la >= 0.5 ? ' S' : ''), 'From the equator\nto Sydney'); }
+  else if (t < L[13] - 0.15) O.hudSet('Sydney', '34° S', 'Looking north\nThe rings rise from the horizon');
+  else if (t < L[14] - 0.15) { const v = lerp(2, elev(RO, SYD), easeOut(seg(t, L[13] - 0.1, L[13] + 1.3))); O.hudSet('Top of the arch', deg(v), 'Above the northern horizon\nBottom edge: 2°'); }
+  else if (t < L[15] - 0.15) { const v = Math.round(lerp(1, (elev(RO, SYD) - elev(RI, SYD)) / 0.52, easeOut(seg(t, L[14] + 0.2, L[14] + 1.5)))); O.hudSet('Width of the band', v + ' Moons', '33° of sky\nThe full Moon is half a degree'); }
+  else if (t < L[16] - 0.15) O.hudSet('All night long', 'Sunlit', 'The rings stay in sunlight\nafter your sunset');
+  else if (t < T.win) O.hudSet('Midnight', "Earth's shadow", 'The planet blocks the Sun\nfrom part of the rings');
+  else if (t < T.pol) O.hudSet('June · the noon shadow', '6° S to 41° S', 'Sydney, 34° S, is inside it\nIn December it moves north');
+  else if (t < T.fin) { const la = -polLat(t), top = elev(RO, la); O.hudSet('Your latitude', deg(la) + ' S', top > 0 ? 'Top of the arch: ' + top.toFixed(1) + '°\nSinking into the horizon' : 'Past 64°: the rings are\nbelow the horizon'); }
+  else if (t < T.end) O.hudSet('Same rings', 'A different sky', 'Line · arch · nothing at all\nIt depends on your latitude');
+  else ha = 0;
+  O.show(O.hud, ha); O.hud.style.top = '1010px';
+  let lab = ''; const Lb = (x, y, a, html, al) => `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)};${al || ''}">${html}</div>`;
+  if (sp && t >= T.sat + 0.3 && t < T.fit) { const a = fade(T.sat + 0.3, T.fit), p = proj(miniE.position.clone(), cam); lab += Lb(clamp(p[0] + 34, 60, 700), p[1] - 22, a, 'Earth'); const q = proj(SAT.clone(), cam); lab += Lb(clamp(q[0] - 60, 60, 760), q[1] - 330, a, 'Saturn'); }
+  if (sp && t >= L[4] + 0.6 && t < L[6]) { const a = fade(L[4] + 0.6, L[6]), p = proj(V(-10 * RI, 0, 0), cam); lab += Lb(clamp(p[0] - 60, 60, 700), p[1] - 140, a, '<span style="color:#ffd64a">Inner edge<b>1,500 km up</b></span>'); }
+  if (sp && t >= L[5] + 0.8 && t < L[6]) { const a = fade(L[5] + 0.8, L[6]), p = proj(V(-10 * RO, 0, 0), cam); lab += Lb(clamp(p[0] - 20, 60, 700), p[1] - 140, a, '<span style="color:#ffd64a">Outer edge<b>8,100 km up</b></span>'); }
+  if (sp && t >= L[6] + 0.4 && t < T.eq) { const a = fade(L[6] + 0.4, T.eq), p = proj(V(0, 0, 10), cam); lab += Lb(clamp(p[0] - 110, 60, 700), p[1] - 70, a, '<span style="color:#ffd64a">The equator</span>'); }
+  if (sp && t >= T.fly + 0.3 && t < T.syd) { const a = fade(T.fly + 0.3, T.syd), p = proj(dot.position.clone(), cam); lab += Lb(clamp(p[0] + 26, 60, 800), p[1] - 18, a, '<span style="color:#ffd64a">You</span>'); }
+  if (sp && t >= T.win + 0.4 && t < T.pol) { const a = fade(T.win + 0.4, T.pol), p = proj(dot.position.clone(), cam); lab += Lb(clamp(p[0] + 28, 60, 760), p[1] - 20, a, '<span style="color:#ffd64a">Sydney</span>'); lab += Lb(90, 420, a, "The rings' shadow<b>at midday in June</b>"); }
+  if (!sp && t >= L[8] + 1.2 && t < T.fly) { const a = fade(L[8] + 1.2, T.fly), p = proj(CEN.clone().add(V(Math.sin(1.0) * RE * 1.75, Math.cos(1.0) * RE * 1.75, 0)), cam); lab += Lb(clamp(p[0] + 30, 60, 560), clamp(p[1], 470, 900), a, 'The rings<b>edge on</b>'); }
+  if (!sp && t >= L[13] + 0.5 && t < L[15]) { const a = fade(L[13] + 0.5, L[15]), p = proj(edgePt(RO), cam), q = proj(edgePt(RI), cam); lab += Lb(clamp(p[0] - 44, 60, 760), p[1] - 100, a, '<span style="color:#ffd64a">Top edge<b>35° up</b></span>'); }
+  if (!sp && t >= L[14] + 0.3 && t < L[16]) { const a = fade(L[14] + 0.3, L[16]), p = proj(moonA.position.clone(), cam); lab += Lb(clamp(p[0] + 22, 60, 700), p[1] - 30, a, 'The full Moon<br>to scale', 'font-size:22px'); }
+  if (!sp && t >= L[16] + 1.5 && t < T.win) { const a = fade(L[16] + 1.5, T.win), p = proj(edgePt((RI + RO) / 2), cam); lab += Lb(clamp(p[0] - 150, 60, 640), p[1] - 40, a, "Earth's shadow", 'color:#cfe0ff'); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, d, k] of [[T.sat, 0.3, 0.5], [T.fit, 0.3, 0.5], [T.eq, 0.3, 0.55], [T.fly, 0.3, 0.5], [T.syd, 0.35, 0.6], [T.win, 0.3, 0.5], [T.pol, 0.3, 0.5], [T.fin, 0.35, 0.6]]) if (t >= a - 0.05 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.05, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(235,240,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

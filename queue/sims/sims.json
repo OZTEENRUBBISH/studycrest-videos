@@ -473,6 +473,19 @@
     "https://hypertextbook.com/facts/2007/EvanKaplan.shtml",
     "https://metoffice.gov.uk/learning/clouds/mid-level-clouds/nimbostratus"
    ]
+  },
+  {
+   "file": "sim-36-rings.mp4",
+   "title": "What if the Earth had rings like Saturn? What would you see from your city?",
+   "made": "2026-12-03",
+   "caption": "What if the Earth had rings like Saturn? What would you see from your city? Work it out: scale Saturn's rings to fit the Earth and they'd sit over the equator, from 1,500 to 8,000 km up. On the equator you'd see them edge on, as one thin line. From Sydney they'd be an arch 35 degrees high, wider than sixty full Moons, and past 64 degrees of latitude they'd drop below the horizon. 🪐\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #saturn #space #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Arithmetic run in Python. Saturn's main rings run from the inner edge of the C ring (74,491 km from the centre) to the outer edge of the A ring (136,770 km), PDS Ring-Moon Systems Node; Saturn's equatorial radius is 60,268 km and the Earth's 6,378.1 km (NASA NSSDC fact sheet). So the rings span 1.236 to 2.269 planet radii; on Earth that is 7,883 to 14,474 km from the centre, 1,505 km ('fifteen hundred') to 8,096 km ('eight thousand') above the ground, a disc about 6,600 km wide over the equator. From latitude p, an edge at r radii stands atan((r cos p - 1) / (r sin p)) above the horizon: from the equator the rings are edge on (a thin line through the zenith, east to west); from Sydney (33.87 S) the edges stand 2.2 and 35.0 degrees above the northern horizon ('thirty-five degrees high'), a band 32.8 degrees wide = 63 full Moons of 0.52 degrees ('wider than sixty'); beyond acos(1 / 2.269) = 63.9 degrees ('past sixty-four') the whole ring system is below the horizon. The rings shine by reflected sunlight and stay lit after sunset; around midnight the Earth's shadow crosses them (at the solstice the shadow axis passes 0.49 to 0.90 Earth radii from the ring's meridian points, so the whole width is dark there). At the June solstice (Sun 23.44 degrees north) the rings' noon shadow covers latitudes 6.0 S to 41.1 S, which includes Sydney; Live Science and The Planetary Society describe the same latitude views, the winter-hemisphere shadow and the Earth's shadow on the rings. On screen: space views are to scale (rings, the shadow band on the globe and the Earth's shadow on the rings are computed from the Sun's direction); the globe's continents are stylised, not a real map; the ground views place the ring at its true angles for the latitude ('angles to scale'), with the Sun at December declination for Sydney; the equator view draws the edge-on rings as a bright line and is labelled 'illustration' (the real rings are far thinner than a pixel); the far-south view is labelled by latitude only. The ring's brightness pattern follows Saturn's C ring, B ring, Cassini Division and A ring in their true proportions. Voice: Kokoro blend through voice.py (huggingface.co not reachable), every line checked by transcription.",
+   "sources": [
+    "https://pds-rings.seti.org/saturn/saturn_rings_table.html",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturnfact.html",
+    "https://www.planetary.org/articles/20130626-earths-skies-saturns-rings",
+    "https://www.space.com/what-if-earth-had-rings.html"
+   ]
   }
  ]
 }
