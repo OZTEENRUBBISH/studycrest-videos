@@ -366,6 +366,12 @@
    "kind": "fix",
    "due_at": "2026-12-04T06:00:00+11:00",
    "buffer_post_id": "6b10479f4009d61c643278e3"
+  },
+  {
+   "file": "sim-37-mercury",
+   "kind": "sim",
+   "due_at": "2026-12-04T00:00:00+11:00",
+   "buffer_post_id": "6b104a87c7377e040196a836"
   }
  ],
  "making": []
