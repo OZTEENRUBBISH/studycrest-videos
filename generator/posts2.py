@@ -204,6 +204,12 @@ POSTS = {
     point("paper", 4, "✅", "Add StudyCrest for the working", "Cards cover the facts. For worked problems, Practice Questions writes new ones from questions you've done.", 4, n, tag="Free for 30 days"),
     point("paper", 5, "📥", "Sort into two piles", "Got it, and not yet. Go back through the not yet pile before you stop.", 5, n),
     cta_slide("paper", 6, n)],
+ "Q-need-more-practice-questions": lambda n=5: [
+    cover("blue", "✍️", "Need more questions", "StudyCrest's Practice Questions writes new ones from the questions you've already done.", 0, n, accent="to practise on?"),
+    shot_slide("blue", "One question in, a new one out", "pq.png", None, "Same topic and skills. New situation, new numbers.", 1, n, stack=[(30, 30, 736, 208), (832, 30, 1538, 208)]),
+    steps_slide("blue", "Set it up in three steps", [("Add questions you've done", "Photos, a PDF, or type them in"), ("Pick how many", "3, 5 or 8 at a time"), ("Pick the difficulty", "Easier, the same, or harder")], 2, n),
+    shot_slide("blue", "Then check your working", "check.png", (0, 0, 760, 420), "A tick, a flag or a hint on every line as you write.", 3, n),
+    cta_slide("blue", 4, n)],
 }
 
 if __name__ == "__main__":
