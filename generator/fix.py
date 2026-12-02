@@ -180,6 +180,25 @@ FIX = {
             ("The real stress? Fifteen megapascals!", "reveal", "final", "The real stress? 15 megapascals!"),
             ("Caught while you're still writing.", "explain", "result")] + OFFER,
     hook_caption="Right method, wrong answer, again? 😩", hashtags="#engineering #engineeringstudent #mechanics"),
+ # problem: leaving study to the night before. subject: physics. Feature: Test Predictor, shown with the real screens in app/ (the app's own sample
+ # predicted test: Year 11 Physics, Dynamics, 10 questions, 22 marks, 35 min; sections 6 + 10 + 6 = 22 marks). One night left: sit one practice test and get it marked.
+ "physics-night-before": dict(kind="screens", tag="PHYSICS · NIGHT BEFORE", problem="leaving study to the night before", subject="physics",
+    notice=("Year 11 Physics", "Module 2: Dynamics", ["In class, tomorrow morning", "10 questions · 22 marks · 35 minutes", "Forces, Newton's laws, friction,", "momentum, energy and impulse"]),
+    doubt="where do I start?",
+    hook=Q3("Test tomorrow.", "Haven't", "started?"), cover=("Test tomorrow.", "Haven't", "started?"), cover_hand="Test: tomorrow", hook_marks="?",
+    heads=dict(problem=("The test is tomorrow.", "One night left."), check=("Test Predictor builds", "a practice test to match."),
+               struct=("Same sections.", "Same 35 minutes."), result=("One night.", "One real practice run.")),
+    script=[("Test tomorrow, and you haven't started?", "hook", "hook"),
+            ("It's dynamics. Ten questions, twenty-two marks.", "explain", "q", "It's dynamics. 10 questions, 22 marks."),
+            ("One night left. Where do you even start?", "explain", "doubt"),
+            ("Start by giving that notice to StudyCrest.", "explain", "scan"),
+            ("Its Test Predictor builds a practice test to match.", "explain", "match"),
+            ("Multiple choice, short answer, extended response.", "explain", "sections"),
+            ("A timer gives you the real thirty-five minutes.", "explain", "timer", "A timer gives you the real 35 minutes."),
+            ("Sit it tonight, then get it marked.", "explain", "mark"),
+            ("Now you know what to fix before tomorrow!", "reveal", "result")] + OFFER,
+    body="Left it to the night before? StudyCrest's Test Predictor writes a practice test from your test notice and a past paper: the same number of questions and marks, with new questions. Sit it against the timer tonight, then get it marked so you can see what to fix.",
+    hook_caption="Test tomorrow, and you haven't started? 😬", hashtags="#physics #dynamics #lastminutestudy"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).

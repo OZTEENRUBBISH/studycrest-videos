@@ -233,7 +233,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `maths-pythagoras` (silly slips: the squares added when the hypotenuse was given; 1 Dec 2026),
 `physics-practice-questions` (running out of practice questions: Practice Questions writes a new one from yours; 2 Dec 2026),
 `nursing-tablets` (not knowing why an answer is wrong: milligrams divided by micrograms, the hint asks about the units; 2 Dec 2026),
-`engineering-stress` (silly slips: the force left in kilonewtons, so the stress came out a thousand times too small; 3 Dec 2026).
+`engineering-stress` (silly slips: the force left in kilonewtons, so the stress came out a thousand times too small; 3 Dec 2026),
+`physics-night-before` (leaving study to the night before: Test Predictor's real screens again, told as one night left, sit one practice test tonight and get it marked; 3 Dec 2026).
 
 ## StudyCrest Business reels (owner's instruction, 15 Nov 2026: 2 reels + 1 swipe post a day)
 
