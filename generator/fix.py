@@ -199,6 +199,28 @@ FIX = {
             ("Now you know what to fix before tomorrow!", "reveal", "result")] + OFFER,
     body="Left it to the night before? StudyCrest's Test Predictor writes a practice test from your test notice and a past paper: the same number of questions and marks, with new questions. Sit it against the timer tonight, then get it marked so you can see what to fix.",
     hook_caption="Test tomorrow, and you haven't started? 😬", hashtags="#physics #dynamics #lastminutestudy"),
+ # problem: not knowing why an answer is wrong. subject: accounting. Straight line: (50000 − 5000) / 5 = 9000 a year.
+ # wrong: the residual value left out, 50000 / 5 = 10000 a year.
+ "accounting-depreciation": dict(tag="ACCOUNTING · DEPRECIATION", problem="not knowing why an answer is wrong", subject="accounting",
+    q="A machine costs $50,000, with a residual value of $5,000 and a useful life of 5 years. Find the annual straight-line depreciation.",
+    lines=["(cost − residual) ÷ life", "= 50000 ÷ 5", "= $10,000 a year"], wrong=1,
+    hint="Hint: what about the residual value?", fix="= (50000 − 5000) ÷ 5", final="= $9,000 a year",
+    hook=Q3("Marked wrong.", "And nobody", "says why?"), cover=("Marked wrong.", "And nobody", "says why?"),
+    heads=dict(problem=("Your answer was marked wrong.", "But which line is it?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Now you know why:", "$9,000, not $10,000.")),
+    script=[("Marked wrong, and nobody tells you why?", "hook", "hook"),
+            ("The machine costs fifty thousand dollars, over five years.", "explain", "q", "The machine costs $50,000, over 5 years."),
+            ("Straight-line depreciation, so you divide by five.", "explain", "w0", "Straight-line depreciation, so you divide by 5."),
+            ("You get ten thousand dollars a year.", "explain", "w2", "You get $10,000 a year."),
+            ("The answer key says nine thousand. But why?", "explain", "doubt", "The answer key says $9,000. But why?"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, what about the residual value?", "explain", "hint"),
+            ("Take off the five thousand first, then divide.", "explain", "fix", "Take off the $5,000 first, then divide."),
+            ("The real answer? Nine thousand dollars a year!", "reveal", "final", "The real answer? $9,000 a year!"),
+            ("Now you know exactly where it went wrong.", "explain", "result")] + OFFER,
+    hook_caption="Marked wrong, and nobody tells you why? 🤔", hashtags="#accounting #depreciation #accountingstudent"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).
