@@ -374,5 +374,11 @@
    "buffer_post_id": "6b104a87c7377e040196a836"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "accounting-depreciation",
+   "status": "making",
+   "claimed_at": "2026-12-04T01:13:00+11:00"
+  }
+ ]
 }
