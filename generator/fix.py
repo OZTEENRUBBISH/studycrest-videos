@@ -243,6 +243,28 @@ FIX = {
             ("The real answer? Exactly five percent!", "reveal", "final", "The real answer? Exactly 5%!"),
             ("Caught before you hand it in.", "explain", "result")] + OFFER,
     hook_caption="Another silly mistake, and the marks are gone? 😩", hashtags="#economics #inflation #economicsstudent"),
+ # problem: leaving study to the night before. subject: law. Damages $80,000, plaintiff 25% contributorily negligent: reduced BY 25%, 80000 x 0.75 = $60,000.
+ # wrong: 25% of the damages taken instead, 80000 x 0.25 = $20,000. Told as: revising late the night before, nobody to check the working, so the check does it now.
+ "law-night-before": dict(tag="LAW · DAMAGES", problem="leaving study to the night before", subject="law",
+    q="Damages are assessed at $80,000. The plaintiff is found 25% contributorily negligent. Calculate the award.",
+    lines=["reduce damages by 25%", "= 80000 × 0.25", "= $20,000"], wrong=1,
+    hint="Hint: reduced by 25%, or to 25%?", fix="= 80000 × 0.75", final="= $60,000",
+    hook=Q3("Night before.", "Nobody to", "check it?"), cover=("Night before.", "Nobody to", "check it?"),
+    heads=dict(problem=("Exam tomorrow. It's late.", "Who checks your working now?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Fixed tonight:", "$60,000, not $20,000.")),
+    script=[("Cramming the night before, with nobody to check it?", "hook", "hook"),
+            ("Eighty thousand dollars in damages, cut by twenty-five percent.", "explain", "q", "$80,000 in damages, cut by 25%."),
+            ("It's late, so you rush the working.", "explain", "w0"),
+            ("And you get twenty thousand dollars.", "explain", "w2", "And you get $20,000."),
+            ("Is that right? There's nobody to ask.", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the rule. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint says, by a quarter, or to a quarter?", "explain", "hint"),
+            ("Take a quarter off. That leaves seventy-five percent.", "explain", "fix", "Take a quarter off. That leaves 75%."),
+            ("The real award? Sixty thousand dollars!", "reveal", "final", "The real award? $60,000!"),
+            ("You caught it tonight, before the exam.", "explain", "result")] + OFFER,
+    hook_caption="Cramming the night before, with nobody to check your working? 😬", hashtags="#law #lawstudent #torts"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).
