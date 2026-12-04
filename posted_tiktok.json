@@ -380,5 +380,11 @@
    "buffer_post_id": "6b117923b513ce2087240e1b"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "economics-inflation",
+   "status": "making",
+   "claimed_at": "2026-12-05T01:14:00+11:00"
+  }
+ ]
 }
