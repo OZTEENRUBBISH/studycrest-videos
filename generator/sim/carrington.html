@@ -1,0 +1,313 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// The Carrington Event, hour by hour. Told as a problem being solved: in 1859 telegraph operators unplugged their batteries and the messages still
+// went through, so where was the power coming from? 1 Sept 1859, 11:18 am, Redhill, England: Richard Carrington, sketching sunspots from a projected
+// image of the Sun, sees two patches of white light that last about five minutes. The cloud of charged gas the Sun threw out crossed 150 million km in
+// about 18 hours: 150,000,000 / 18 = 8.3 million km/h, about 2,300 km/s. It squeezed and shook the Earth's magnetic field, and a changing magnetic
+// field drives current through long wires (induction): telegraph instruments sparked, operators were shocked, paper caught fire, and auroras were
+// seen as far south as Cuba (Havana, 23 N). On the morning of 2 Sept the Boston and Portland (Maine) operators disconnected their batteries and
+// kept working on the auroral current alone. Sizes and distances in the space shots are not to scale; the rooms are illustrations.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, palm, cloud, skyDome, stars, globe, tower, overlay, capAt, proj, makePost, fbm } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/53.6/*END*/;
+const L = /*L*/[0.35, 3.823, 5.397, 6.743, 8.243, 9.821, 12.865, 14.664, 16.662, 18.749, 21.875, 23.826, 26.197, 28.988, 32.549, 36.974, 39.585, 42.51, 44.824, 47.81, 50.503]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[8.19, 9.71, "It starts<br><em>the morning before</em>."], [9.77, 12.65, "Astronomer <em>Richard Carrington</em><br>is sketching sunspots."], [12.81, 14.45, "<em>Two white lights</em><br>flare on the Sun!"], [14.61, 16.15, "<em>Five minutes</em> later,<br>they're gone."], [16.61, 18.54, "The Sun has hurled out<br><em>charged gas</em>."], [18.7, 21.66, "It crosses <em>one hundred and fifty<br>million kilometres</em>."], [21.82, 23.62, "It arrives in about<br><em>eighteen hours</em>."], [23.78, 25.69, "That's <em>eight million</em><br>kilometres an hour!"], [26.15, 28.78, "It slams into Earth's<br><em>magnetic field</em> and shakes it."], [28.94, 32.04, "A changing magnetic field<br><em>pushes current through wires</em>."], [32.5, 36.56, "Telegraph lines <em>spark</em>. Operators<br>get shocks. Paper catches fire."], [36.92, 39.08, "Auroras glow as far south<br>as <em>Cuba</em>."], [39.54, 42.01, "Boston and Portland switch<br>their <em>batteries off</em>."], [42.46, 44.21, "The power was coming<br><em>from the Sun!</em>"], [44.77, 47.2, "They kept sending on the<br><em>aurora's current alone</em>."], [47.76, 49.99, "A storm on the Sun<br><em>powered wires on Earth</em>."]]/*END*/;
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:580px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.78);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:46px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600} #calc .r.s{font-size:39px}
+  #calc .n{font-weight:700;font-size:24px;letter-spacing:2.5px;text-transform:uppercase;color:#ffd64a;margin-top:12px}
+  #cap{background:rgba(8,12,30,.55);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.72),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{background:rgba(8,12,30,.6);padding:6px 14px;border-radius:12px}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 4000);
+
+// =====================================================  TIMELINE (every time comes from the narration) and the numbers
+const T = { obs: L[4] - 0.3, flare: L[6] - 0.25, space: L[8] - 0.3, field: L[12] - 0.3, wires: L[13] - 0.3, chaos: L[14] - 0.3, cuba: L[15] - 0.3, off: L[16] - 0.3, rev: L[17] - 0.3, send: L[18] - 0.3, fin: L[19] - 0.3, end: L[20] - 0.25 };
+const DIST = 150, HOURS = 18, SPEED = 150e6 / 18;      // million km; hours; km/h = 8.33 million (2,315 km/s)
+const OBX = -300, WX = 600, CUX = -900;                 // the observatory, the telegraph line and the Cuban beach sit far from the office (at the origin)
+const SP = V(2400, 0, 0), SUNC = SP.clone().add(V(-10, -100, 0)), EARTH = SP.clone().add(V(28, 60, 0)), SUNR = 46, ER = 8;
+const TA = L[8] + 0.5, TB = L[10] + 1.9, TI = L[12] + 0.55;      // the cloud leaves, arrives; the moment it hits the field
+
+// =====================================================  skies, light
+const sc = new THREE.Scene(); sc.fog = new THREE.Fog(0x0a1024, 150, 1500);
+const skyN = skyDome(0x02030a, 0x0a1230, 0x0c1326), skyD = skyDome(0x2f7fe0, 0xa8d4f5, 0xe8f2fa); sc.add(skyN); sc.add(skyD);
+const starF = stars(rng(5), 2600, 800); sc.add(starF);
+const hemi = new THREE.HemisphereLight(0xf2f6ff, 0x8a8f99, 1.0); sc.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff4e2, 2.0); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
+Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 0.5, far: 140 }); sun.shadow.camera.updateProjectionMatrix(); sc.add(sun); sc.add(sun.target);
+const sunAt = (x, dx = -14, dy = 30, dz = 18) => { sun.position.set(x + dx, dy, dz); sun.target.position.set(x, 0, 0); sun.target.updateMatrixWorld(); };
+const cyl = (r, h, c, x, y, z, o, r2) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r2 ?? r, r, h, 16), mat(c, o)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; };
+const glow = (r, color, k = 1) => new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), fog: false }));
+
+// =====================================================  aurora: waving curtains of light
+const AUR = [];
+function aurora(parent, x, y, z, w, h, seed, cols = [0x35ff8a, 0xff3fa0], n = 4, gain = 0.5) {
+  for (let k = 0; k < n; k++) { const geo = new THREE.PlaneGeometry(w, h, 60, 6), p = geo.attributes.position, col = new Float32Array(p.count * 3), a = new THREE.Color(cols[0]), b = new THREE.Color(cols[1]), c = new THREE.Color();
+    for (let i = 0; i < p.count; i++) { const v = p.getY(i) / h + 0.5, u = p.getX(i) / w + 0.5; c.copy(a).lerp(b, smooth(seg(v, 0.25, 0.95))); const f = Math.pow(Math.sin(Math.PI * Math.min(1, v * 1.25 + 0.03)), 1.3) * (1 - v * 0.55) * Math.sin(Math.PI * u) * (0.2 + 0.8 * Math.pow(fbm(u * 14 + k * 3 + seed, 1.7, k, 3), 1.5) * 2.0) * gain * (0.75 + 0.25 * Math.sin(u * 90 + k * 5)); col[i * 3] = c.r * f; col[i * 3 + 1] = c.g * f; col[i * 3 + 2] = c.b * f; }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); const base = p.array.slice();
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.position.set(x + (k - n / 2) * w * 0.07, y + k * h * 0.06, z - k * 14); parent.add(m); AUR.push({ m, base, k, seed, w, mat: m.material }); }
+}
+function auroraUpdate(t, level = 1) { for (const a of AUR) { if (!a.m.parent.visible) continue; const p = a.m.geometry.attributes.position, b = a.base; for (let i = 0; i < p.count; i++) { const x = b[i * 3], y = b[i * 3 + 1]; p.setZ(i, Math.sin(x / a.w * 9 + t * 0.7 + a.k * 1.7 + a.seed) * 12 + Math.sin(x / a.w * 23 - t * 1.1 + a.k) * 4); p.setX(i, x + Math.sin(y * 0.05 + t * 0.9 + a.k) * 2.5); } p.needsUpdate = true; a.mat.opacity = level * (0.75 + 0.25 * Math.sin(t * 1.3 + a.k * 2.1)); } }
+
+// =====================================================  telegraph poles and wire
+function pole(g, x, z, ry = 0, h = 7.5) { const p = new THREE.Group(); p.add(box(0.22, h, 0.22, 0x4a3524, 0, h / 2, 0)); p.add(box(1.7, 0.14, 0.14, 0x4a3524, 0, h - 0.6, 0)); for (const s of [-0.7, 0.7]) p.add(cyl(0.07, 0.2, 0x9fd3c7, s, h - 0.44, 0)); p.position.set(x, 0, z); p.rotation.y = ry; g.add(p); return p; }
+function wire(g, a, b, sag = 0.5, col = 0x16181d) { const n = 10; for (let i = 0; i < n; i++) { const u0 = i / n, u1 = (i + 1) / n, p0 = a.clone().lerp(b, u0), p1 = a.clone().lerp(b, u1); p0.y -= sag * Math.sin(Math.PI * u0); p1.y -= sag * Math.sin(Math.PI * u1); const len = p0.distanceTo(p1), m = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, len, 5), mat(col)); m.position.copy(p0).lerp(p1, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), p1.clone().sub(p0).normalize()); g.add(m); } }
+const wireAt = (a, b, u, sag = 0.5) => { const p = a.clone().lerp(b, u); p.y -= sag * Math.sin(Math.PI * u); return p; };
+
+// =====================================================  the telegraph office (Boston, at night), at the origin
+const gOff = new THREE.Group(); sc.add(gOff);
+const WALL = 0x9a8262, WOOD = 0x5a3b22, BRASS = 0xd9aa3c;
+{ gOff.add(box(13, 0.2, 11, 0x4b3828, 0, -0.1, 1)); gOff.add(box(13, 0.2, 11, 0x54463a, 0, 5.3, 1));
+  gOff.add(box(6.5, 5.4, 0.3, WALL, -2.75, 2.6, -4.15)); gOff.add(box(1.5, 5.4, 0.3, WALL, 5.25, 2.6, -4.15)); gOff.add(box(4, 1.5, 0.3, WALL, 2.5, 0.75, -4.15)); gOff.add(box(4, 1.1, 0.3, WALL, 2.5, 4.75, -4.15));
+  gOff.add(box(0.3, 5.4, 11, 0x6b5844, -6.4, 2.6, 1)); gOff.add(box(0.3, 5.4, 11, 0x6b5844, 6.4, 2.6, 1));
+  for (const x of [0.5, 2.5, 4.5]) gOff.add(box(0.12, 2.7, 0.14, 0xd8cdb8, x, 2.85, -4.1)); for (const y of [1.5, 2.85, 4.2]) gOff.add(box(4.1, 0.12, 0.14, 0xd8cdb8, 2.5, y, -4.1));
+  gOff.add(box(13, 0.5, 0.1, 0x4b3828, 0, 0.25, -3.98)); gOff.add(box(4.6, 0.12, 0.5, 0xd8cdb8, 2.5, 1.44, -3.9));
+  // desk, the key, the sounder, paper, the lamp
+  gOff.add(box(4.6, 0.12, 1.7, WOOD, -0.9, 1.0, -1.3)); for (const [x, z] of [[-3.0, -2.0], [1.2, -2.0], [-3.0, -0.6], [1.2, -0.6]]) gOff.add(box(0.14, 0.95, 0.14, 0x47301c, x, 0.475, z)); gOff.add(box(4.4, 0.5, 0.08, 0x47301c, -0.9, 0.7, -2.1));
+  gOff.add(box(0.62, 0.07, 0.36, 0x2e1f14, -0.2, 1.1, -1.05)); gOff.add(cyl(0.05, 0.12, BRASS, -0.02, 1.19, -1.05, { metalness: 0.7, roughness: 0.35 })); gOff.add(cyl(0.045, 0.05, BRASS, -0.42, 1.15, -1.05, { metalness: 0.7, roughness: 0.35 }));
+  gOff.add(box(0.5, 0.07, 0.34, 0x2e1f14, 0.75, 1.1, -1.45)); for (const s of [-0.1, 0.1]) gOff.add(cyl(0.07, 0.2, BRASS, 0.75 + s, 1.23, -1.45, { metalness: 0.7, roughness: 0.35 })); gOff.add(box(0.36, 0.035, 0.07, 0xb8bcc4, 0.75, 1.37, -1.45));
+  gOff.add(box(0.6, 0.05, 0.8, 0xf1ead8, -1.7, 1.085, -1.2)); gOff.add(box(0.5, 0.012, 0.66, 0xfffaf0, -1.66, 1.117, -1.16)); gOff.add(box(0.3, 0.2, 0.3, 0x3a2a1c, -2.75, 1.16, -0.85)); gOff.add(box(0.07, 0.35, 0.07, 0xf1ead8, -2.75, 1.4, -0.85));
+  gOff.add(cyl(0.16, 0.1, BRASS, -2.55, 1.11, -1.75, { metalness: 0.7, roughness: 0.35 })); gOff.add(cyl(0.05, 0.22, BRASS, -2.55, 1.26, -1.75, { metalness: 0.7, roughness: 0.35 })); const fl = glow(0.1, 0xffc070, 2.4); fl.scale.y = 1.6; fl.position.set(-2.55, 1.5, -1.75); gOff.add(fl);
+  const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 0.45, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false })); ch.position.set(-2.55, 1.56, -1.75); gOff.add(ch);
+  gOff.add(box(0.5, 0.62, 0.5, 0x47301c, -0.2, 0.31, 0.25));
+  // shelves, ledgers, a wall clock, a map, pigeonholes for messages
+  gOff.add(box(3.2, 0.08, 0.4, WOOD, -4.1, 3.3, -3.8)); gOff.add(box(3.2, 0.08, 0.4, WOOD, -4.1, 2.5, -3.8)); { const R = rng(31), cs = [0x7b2d26, 0x2d4a3e, 0x26364f, 0x8a6d3b, 0x5b2f4a, 0x3d3d3d];
+    for (const y of [2.54, 3.34]) { let x = -5.55; while (x < -2.75) { const w = 0.1 + R() * 0.12, h = 0.42 + R() * 0.2; gOff.add(box(w, h, 0.28, cs[Math.floor(R() * 6)], x + w / 2, y + h / 2, -3.8)); x += w + 0.015; } } }
+  gOff.add(cyl(0.42, 0.08, 0x2e1f14, -3.4, 4.3, -3.95).rotateX(Math.PI / 2)); gOff.add(cyl(0.36, 0.09, 0xf4efe0, -3.4, 4.3, -3.94).rotateX(Math.PI / 2)); gOff.add(box(0.03, 0.26, 0.02, 0x111111, -3.4, 4.4, -3.88)); const hh = box(0.03, 0.18, 0.02, 0x111111, -3.33, 4.34, -3.88); hh.rotation.z = -0.9; gOff.add(hh);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { gOff.add(box(0.5, 0.36, 0.3, i % 2 ^ j % 2 ? 0x4f3a27 : 0x47301c, -6.1, 1.6 + j * 0.4, -2.6 + i * 0.55)); if ((i * 3 + j) % 3) gOff.add(box(0.3, 0.02, 0.22, 0xf4efe0, -5.95, 1.48 + j * 0.4, -2.6 + i * 0.55)); }
+  // the battery: a row of glass jars on a bench under the window
+  gOff.add(box(3.4, 0.1, 0.8, WOOD, 2.6, 0.85, -3.3)); for (const x of [1.1, 4.1]) gOff.add(box(0.12, 0.8, 0.7, 0x47301c, x, 0.4, -3.3));
+  for (let i = 0; i < 5; i++) { const x = 1.5 + i * 0.55; const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xcfe9ff, transparent: true, opacity: 0.3, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide })); jar.position.set(x, 1.15, -3.3); jar.renderOrder = 3; gOff.add(jar);
+    const liq = cyl(0.185, 0.36, 0x3f7fd0, x, 1.09, -3.3, { transparent: true, opacity: 0.75 }); liq.castShadow = false; gOff.add(liq); gOff.add(cyl(0.21, 0.04, 0x2a2a2a, x, 1.42, -3.3)); gOff.add(cyl(0.03, 0.2, 0xb8bcc4, x - 0.07, 1.5, -3.3)); gOff.add(cyl(0.03, 0.2, 0xb87333, x + 0.07, 1.5, -3.3)); if (i < 4) gOff.add(box(0.42, 0.025, 0.025, 0xb87333, x + 0.275, 1.6, -3.3)); }
+  gOff.add(box(0.44, 0.44, 0.03, 0xf4efe0, 4.5, 3.4, -3.98));
+}
+const keyLever = new THREE.Group(); keyLever.position.set(-0.02, 1.26, -1.05); keyLever.add(box(0.6, 0.035, 0.06, BRASS, -0.2, 0, 0)); keyLever.add(cyl(0.06, 0.05, 0x151515, -0.46, 0.05, 0)); gOff.add(keyLever);
+// the lead from the battery to the key: its last piece lifts off the battery when the operators disconnect it
+const PLUG = V(1.43, 1.6, -3.3), KEYW = V(0.1, 1.12, -1.2); wire(gOff, KEYW, V(1.0, 1.08, -2.0), 0.0, 0xb87333); wire(gOff, V(1.0, 1.08, -2.0), V(1.0, 1.75, -3.0), 0.0, 0xb87333);
+const lead = new THREE.Group(); lead.position.set(1.0, 1.75, -3.0); { const d = PLUG.clone().sub(lead.position), len = d.length(); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, len, 5), mat(0xb87333)); m.position.set(0, -len / 2, 0); const piv = new THREE.Group(); piv.add(m); piv.add(box(0.07, 0.07, 0.07, 0xd9aa3c, 0, -len, 0)); piv.quaternion.setFromUnitVectors(V(0, -1, 0), d.normalize()); lead.add(piv); } gOff.add(lead);
+// the line: from the sounder up the wall, out through the window frame to the pole in the street, then away over the roofs
+const LINE = [V(0.75, 1.14, -1.6), V(0.75, 1.3, -3.9), V(0.6, 4.3, -3.95), V(0.6, 4.6, -4.4), V(3.4, 6.9, -11), V(22, 6.9, -40), V(60, 6.9, -86)];
+for (let i = 0; i < LINE.length - 1; i++) wire(gOff, LINE[i], LINE[i + 1], i >= 4 ? 0.9 : 0.0, i < 4 ? 0xb87333 : 0x16181d);
+pole(gOff, 2.7, -11, 0.5); pole(gOff, 21.3, -40, 0.6); pole(gOff, 59.3, -86, 0.6);
+{ const R = rng(1859); gOff.add((() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(900, 500).rotateX(-Math.PI / 2), mat(0x1c222c)); m.position.set(0, -6.2, -254); return m; })());
+  for (let i = 0; i < 13; i++) { const w = 8 + R() * 8, h = 6 + R() * 5, t = tower(R, w, h, 7 + R() * 5, { style: 'brick', night: true }); t.position.set(-150 + i * 24 + R() * 8, -6, -85 - R() * 50 - (i % 3) * 22); gOff.add(t); if (R() < 0.5) gOff.add(box(0.8, 2.4, 0.8, 0x5a3a30, t.position.x + 1.5, h + 1, t.position.z)); }
+  const sp = new THREE.Mesh(new THREE.ConeGeometry(1.6, 9, 4), mat(0x3a3f4a)); sp.position.set(14, 16.5, -100); gOff.add(sp); gOff.add(box(3.2, 18, 3.2, 0x8a7a6a, 14, 3, -100)); }
+aurora(gOff, 10, 80, -330, 700, 200, 2.2, [0x35ff8a, 0xff3fa0], 4, 0.55);
+const lampL = new THREE.PointLight(0xffc27a, 16, 24, 1.3); lampL.position.set(-2.4, 1.9, -1.5); gOff.add(lampL); const aurL = new THREE.PointLight(0x58ffa0, 14, 26, 1.4); aurL.position.set(2.5, 3.4, -5.6); gOff.add(aurL);
+const fireL = new THREE.PointLight(0xff8a3a, 0, 12, 1.6); fireL.position.set(-1.7, 1.7, -1.1); gOff.add(fireL);
+const OLD = (R, c = 0xf1ede2, v = 0x2c2f36) => person(R, 'stand', { shirt: c, sleeve: c, pants: v, hair: [0x2b1b12, 0x5a3825, 0x111111][Math.floor(R() * 3)], shorts: false, shoe: 0x1a1a1a });
+const op = OLD(rng(3)); op.position.set(-0.2, 0.5, 0.25); op.rotation.y = Math.PI; gOff.add(op);
+const op2 = OLD(rng(9), 0x5b6b7c); op2.position.set(4.55, 0, -2.5); op2.rotation.y = -Math.PI / 2 - 0.5; gOff.add(op2);
+// sparks, the burning paper, the current on the line
+const NSP = 70, sparks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.9, 0.6).multiplyScalar(3) }), NSP); sparks.frustumCulled = false; gOff.add(sparks);
+const SPK = []; { const R = rng(77); for (let i = 0; i < NSP; i++) SPK.push([R() * 6.283, 0.5 + R() * 1.6, 1.2 + R() * 2.4, R(), i % 3 === 0 ? 1 : 0]); }
+const flames = []; for (let i = 0; i < 5; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(i % 2 ? 0xffb030 : 0xff6a1a).multiplyScalar(2.2), transparent: true })); f.position.set(-1.85 + i * 0.09, 1.3, -1.35 + (i % 3) * 0.14); gOff.add(f); flames.push(f); }
+const NP = 26, pulses = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.45, 1.0, 0.65).multiplyScalar(2.6) }), NP); pulses.frustumCulled = false; gOff.add(pulses);
+const _o = new THREE.Object3D(); const LLEN = []; { let s = 0; for (let i = 0; i < LINE.length - 1; i++) { LLEN.push(s); s += LINE[i].distanceTo(LINE[i + 1]); } LLEN.push(s); }
+const lineAt = (d) => { d = clamp(d, 0, LLEN[LLEN.length - 1] - 0.001); let i = 0; while (i < LINE.length - 2 && d > LLEN[i + 1]) i++; return wireAt(LINE[i], LINE[i + 1], (d - LLEN[i]) / (LLEN[i + 1] - LLEN[i]), i >= 4 ? 0.9 : 0); };
+
+// =====================================================  the observatory at Redhill (morning): Carrington, the telescope and the projected Sun
+const gObs = new THREE.Group(); gObs.position.x = OBX; sc.add(gObs); const IMG = V(-0.3, 1.9, -0.8);
+const spotsG = new THREE.Group(), beads = [];
+{ gObs.add(box(14, 0.2, 12, 0x8a6a48, 0, -0.1, 0)); gObs.add(box(14, 6.4, 0.3, 0xd9cfbd, 0, 3.1, -4.2)); gObs.add(box(0.3, 6.4, 12, 0xcfc4b0, -6.6, 3.1, 0)); gObs.add(box(0.3, 6.4, 12, 0xcfc4b0, 6.6, 3.1, 0));
+  for (let i = 0; i < 7; i++) gObs.add(box(0.1, 6.2, 0.05, 0xc2b7a2, -6 + i * 2, 3.1, -4.02)); gObs.add(box(14, 0.6, 0.1, 0x6a4a30, 0, 0.3, -4.0));
+  // a tall window with the morning outside
+  gObs.add(box(2.6, 3.6, 0.1, 0xbfe2ff, 3.9, 3.2, -4.02, { emissive: 0xbfe2ff, emissiveIntensity: 0.9 })); for (const x of [2.6, 3.9, 5.2]) gObs.add(box(0.1, 3.7, 0.14, 0xf4efe6, x, 3.2, -3.98)); for (const y of [1.4, 3.2, 5.0]) gObs.add(box(2.7, 0.1, 0.14, 0xf4efe6, 3.9, y, -3.98));
+  // the telescope on its pier, pointing up at the Sun; the image falls on a board behind the eyepiece
+  gObs.add(box(0.7, 1.9, 0.7, 0x7a7f88, 2.3, 0.95, -1.4)); gObs.add(box(0.9, 0.12, 0.9, 0x5d626b, 2.3, 1.96, -1.4));
+  const tube = new THREE.Group(); tube.position.set(2.3, 2.5, -1.4); const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 4.2, 16), mat(BRASS, { metalness: 0.75, roughness: 0.3 })); tb.castShadow = true; tube.add(tb); const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.25, 16), mat(0x3a3f47)); cap.position.y = 2.1; tube.add(cap); const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.5, 12), mat(0x2a2a2a)); eye.position.y = -2.3; tube.add(eye);
+  tube.quaternion.setFromUnitVectors(V(0, 1, 0), V(2.3, 2.5, -1.4).sub(IMG).normalize()); gObs.add(tube); gObs.add(box(0.2, 0.6, 0.2, 0x5d626b, 2.3, 2.25, -1.4));
+  // the board and its stand
+  const bd = new THREE.Group(); bd.position.copy(IMG); bd.lookAt(V(2.3, 2.5, -1.4).sub(IMG).multiplyScalar(-1).add(IMG).setY(IMG.y + 0.25).add(V(1.2, 0, 3))); gObs.add(bd);
+  bd.add(box(1.7, 1.7, 0.06, 0xa8a294, 0, 0, -0.04)); bd.add(box(1.82, 1.82, 0.04, 0x6a4a30, 0, 0, -0.08)); gObs.add(box(0.1, 1.2, 0.1, 0x6a4a30, IMG.x, 0.6, IMG.z - 0.15)); gObs.add(box(0.9, 0.08, 0.7, 0x6a4a30, IMG.x, 0.04, IMG.z - 0.15));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.72, 64), new THREE.MeshBasicMaterial({ color: 0xe9d79a })); disc.position.z = 0.0; bd.add(disc); const limb = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.72, 64), new THREE.MeshBasicMaterial({ color: 0xcfae5e, transparent: true, opacity: 0.55 })); limb.position.z = 0.002; bd.add(limb);
+  // the sunspot group (drawn from the idea of his sketch, not a copy): dark cores inside grey patches
+  const R = rng(11); const spot = (x, y, r, sx = 1) => { const p = new THREE.Mesh(new THREE.CircleGeometry(r * 1.55, 20), new THREE.MeshBasicMaterial({ color: 0xa8935e })); p.scale.x = sx; p.position.set(x, y, 0.004); spotsG.add(p); const u = new THREE.Mesh(new THREE.CircleGeometry(r, 16), new THREE.MeshBasicMaterial({ color: 0x241c14 })); u.scale.x = sx; u.position.set(x, y, 0.006); spotsG.add(u); };
+  spot(-0.02, 0.22, 0.05, 1.5); spot(0.11, 0.26, 0.035, 1.3); spot(-0.14, 0.17, 0.03); spot(0.03, 0.14, 0.022); spot(0.2, 0.2, 0.018); spot(-0.22, 0.24, 0.016); spot(0.3, -0.25, 0.02); spot(-0.38, -0.1, 0.014); spot(-0.3, -0.34, 0.012);
+  bd.add(spotsG);
+  for (const [x, y] of [[0.045, 0.245], [-0.075, 0.2]]) { const b = new THREE.Mesh(new THREE.CircleGeometry(0.03, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(2.2), transparent: true })); b.scale.set(1.5, 0.8, 1); b.position.set(x, y, 0.01); bd.add(b); const h = new THREE.Mesh(new THREE.CircleGeometry(0.11, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })); h.position.set(x, y, 0.008); bd.add(h); beads.push([b, h]); }
+  gObs.userData.bd = bd;
+  // desk, sketch sheets, a clock, books, a chair, a chest
+  gObs.add(box(2.6, 0.12, 1.3, WOOD, -3.7, 1.0, -2.6)); for (const [x, z] of [[-4.9, -3.1], [-2.5, -3.1], [-4.9, -2.1], [-2.5, -2.1]]) gObs.add(box(0.12, 0.95, 0.12, 0x47301c, x, 0.475, z));
+  for (const [x, z, r] of [[-4.2, -2.6, 0.2], [-3.4, -2.5, -0.3], [-3.0, -2.9, 0.5]]) { const p = box(0.55, 0.012, 0.75, 0xfffaf0, x, 1.07, z); p.rotation.y = r; gObs.add(p); const c = new THREE.Mesh(new THREE.CircleGeometry(0.2, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd9d2c0 })); c.position.set(x, 1.08, z); gObs.add(c); }
+  gObs.add(box(0.5, 1.9, 0.36, 0x5a3b22, -5.9, 0.95, -3.6)); gObs.add(cyl(0.2, 0.05, 0xf4efe0, -5.9, 1.55, -3.4).rotateX(Math.PI / 2)); gObs.add(box(0.03, 0.5, 0.03, BRASS, -5.9, 0.8, -3.4));
+  gObs.add(box(3.0, 0.08, 0.4, WOOD, -1.6, 4.0, -3.9)); { const cs = [0x7b2d26, 0x2d4a3e, 0x26364f, 0x8a6d3b, 0x5b2f4a]; let x = -3.0; while (x < -0.3) { const w = 0.1 + R() * 0.14, h = 0.45 + R() * 0.25; gObs.add(box(w, h, 0.28, cs[Math.floor(R() * 5)], x + w / 2, 4.04 + h / 2, -3.9)); x += w + 0.02; } }
+  gObs.add(box(0.55, 0.5, 0.55, 0x47301c, -3.6, 0.25, -1.5)); gObs.add(box(0.55, 0.9, 0.08, 0x47301c, -3.6, 0.9, -1.25)); gObs.add(box(1.5, 0.7, 0.8, 0x4f3a27, 4.9, 0.35, -3.2)); gObs.add(box(1.56, 0.1, 0.86, 0x3a2a1c, 4.9, 0.74, -3.2));
+  const gl = globe(0.34, 5); gl.position.set(4.6, 1.2, -3.2); gl.userData.atm.visible = false; gObs.add(gl); gObs.add(cyl(0.05, 0.14, BRASS, 4.6, 0.84, -3.2));
+}
+const carr = person(rng(21), 'stand', { shirt: 0x2b2d36, sleeve: 0x2b2d36, pants: 0x3b3b42, hair: 0x5a3825, skin: 0xf1c9a5, shorts: false, shoe: 0x1a1a1a }); carr.scale.setScalar(1.12); carr.position.set(-1.1, 0, 0.75); carr.rotation.y = 2.5; gObs.add(carr);
+const obsL = new THREE.PointLight(0xfff0d0, 0, 10, 1.5); obsL.position.set(IMG.x + 0.4, IMG.y + 0.2, IMG.z + 1.0); gObs.add(obsL);
+
+// =====================================================  space: the Sun, the cloud it throws out, the Earth and its magnetic field (not to scale)
+const gSp = new THREE.Group(); sc.add(gSp); const DIR = EARTH.clone().sub(SUNC).normalize(), SURF = SUNC.clone().addScaledVector(DIR, SUNR), GAP = EARTH.distanceTo(SURF) - ER;
+{ const geo = new THREE.IcosahedronGeometry(SUNR, 6).toNonIndexed(), p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
+  for (let i = 0; i < p.count; i += 3) { const x = p.getX(i) / SUNR, y = p.getY(i) / SUNR, z = p.getZ(i) / SUNR, n = fbm(x * 5 + 1, y * 5, z * 5, 3); c.setRGB(1.25, 0.42 + n * 0.5, 0.05 + n * 0.16); const d = V(x, y, z).distanceTo(DIR.clone().applyAxisAngle(V(0, 0, 1), 0.16)); if (d < 0.1 + n * 0.05) c.setRGB(0.25, 0.1, 0.03);
+    for (let k = 0; k < 3; k++) { col[(i + k) * 3] = c.r; col[(i + k) * 3 + 1] = c.g; col[(i + k) * 3 + 2] = c.b; } }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.position.copy(SUNC); gSp.add(m); gSp.userData.sun = m;
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(SUNR * 1.35, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec3 n; varying vec3 v; void main(){ n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); v = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'varying vec3 n; varying vec3 v; void main(){ float f = pow(clamp(-dot(n, v), 0.0, 1.0), 3.0); gl_FragColor = vec4(1.0, 0.5, 0.15, 1.0) * f * 0.9; }' })); halo.position.copy(SUNC); gSp.add(halo); }
+const earth = globe(ER, 14); earth.position.copy(EARTH); earth.rotation.set(0.3, 0, 0.2); gSp.add(earth);
+const spSun = new THREE.DirectionalLight(0xfff0dd, 3.0); spSun.position.copy(SUNC); spSun.target.position.copy(EARTH); gSp.add(spSun); gSp.add(spSun.target);
+const flareB = glow(2.2, 0xffffff, 5); flareB.position.copy(SURF); gSp.add(flareB);
+const NC = 620, cme = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.5, 0.22).multiplyScalar(2.0), transparent: true, opacity: 0.9, fog: false }), NC); cme.frustumCulled = false; gSp.add(cme);
+const CM = []; { const R = rng(1859); for (let i = 0; i < NC; i++) CM.push([R() * 6.283, Math.sqrt(R()), Math.pow(R(), 1.6), 0.25 + R() * 0.5, R()]); }
+const PX = V(0, 0, 1).cross(DIR).normalize(), PZ = DIR.clone().cross(PX).normalize();
+// field lines: dots along the loops of a dipole whose axis lies across the Sun-Earth line
+const NF = 16 * 3 * 34, field = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.45, 0.72, 1.0).multiplyScalar(1.7), transparent: true, opacity: 0.95, fog: false }), NF); field.frustumCulled = false; gSp.add(field);
+const ovals = [1, -1].map(s => { const m = new THREE.Mesh(new THREE.TorusGeometry(ER * 0.42, 0.22, 8, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.0, 0.55).multiplyScalar(2.6), transparent: true, fog: false })); m.userData.s = s; gSp.add(m); return m; });
+
+// =====================================================  the open line at night: poles marching over the hills under the aurora
+const gW = new THREE.Group(); gW.position.x = WX; sc.add(gW); const WP = [];
+{ const R = rng(404); const g = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1200, 60, 44).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x24402f, flatShading: true })); const p = g.geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x * 0.7, z + 20); p.setY(i, (fbm(x * 0.012 + 3, 0.3, z * 0.012, 3) - 0.45) * 26 * smooth(seg(d, 30, 220))); } g.geometry.computeVertexNormals(); g.position.set(0, -0.05, -200); g.receiveShadow = true; gW.add(g);
+  for (let i = 0; i < 11; i++) { const x = -34 + i * 16, z = 14 - i * 22 - i * i * 0.6; WP.push(V(x, 6.9, z)); pole(gW, x, z, 0.62); }
+  for (let i = 0; i < WP.length - 1; i++) for (const s of [-0.7, 0.7]) { const o = V(Math.cos(0.62) * s, 0, -Math.sin(0.62) * s); wire(gW, WP[i].clone().add(o), WP[i + 1].clone().add(o), 1.0); }
+  // a station house with lit windows, a track, fences, trees
+  const st = new THREE.Group(); st.add(box(7, 3.4, 4.6, 0x7a4a36, 0, 1.7, 0)); const rf = new THREE.Mesh(new THREE.ConeGeometry(5.4, 2.2, 4), mat(0x3a3f4a)); rf.position.y = 4.5; rf.rotation.y = Math.PI / 4; rf.scale.z = 0.75; st.add(rf); st.add(box(0.7, 1.6, 0.7, 0x5a3a30, 2.2, 5.0, 0)); for (const x of [-2.2, 0, 2.2]) st.add(box(1.0, 1.2, 0.08, 0xffd98a, x, 1.9, 2.33, { emissive: 0xffc866, emissiveIntensity: 1.6 })); st.add(box(1.0, 2.0, 0.08, 0x3a2a1c, -0.0, 1.0, -2.33)); st.position.set(-13, 0, -4); st.rotation.y = 0.5; gW.add(shadowAll(st));
+  const wl = new THREE.PointLight(0xffc070, 14, 26, 1.5); wl.position.set(-11, 2.4, -0.5); gW.add(wl);
+  for (let i = 0; i < 46; i++) { const x = -150 + R() * 300, z = -10 - R() * 320; if (Math.abs(x - (-34 + (14 - z) / 26 * 16)) < 9) continue; const h = 4 + R() * 6, t = new THREE.Group(); t.add(box(0.4, h * 0.3, 0.4, 0x3a2a1c, 0, h * 0.15, 0)); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(h * (0.32 - k * 0.07), h * 0.45, 6), mat(k % 2 ? 0x1f4a34 : 0x265a3e)); c.position.y = h * (0.42 + k * 0.24); t.add(c); } const y = (fbm(x * 0.012 + 3, 0.3, (z + 200) * 0.012, 3) - 0.45) * 26 * smooth(seg(Math.hypot(x * 0.7, z + 220), 30, 220)); t.position.set(x, y - 0.3, z); gW.add(shadowAll(t)); }
+  for (let i = 0; i < 26; i++) { gW.add(box(0.12, 1.1, 0.12, 0x4a3524, -24 + i * 2.2, 0.55, 9)); if (i < 25) gW.add(box(2.2, 0.08, 0.06, 0x4a3524, -22.9 + i * 2.2, 0.85, 9)); }
+  for (const [x, z, ry] of [[-8.5, 1.5, 0.3], [-7.3, 2.3, -0.2], [-10.4, 3.2, 0.5]]) { const p = OLD(R, [0xf1ede2, 0x5b6b7c, 0x7a5a48][Math.floor(R() * 3)]); p.position.set(x, 0, z); p.rotation.y = Math.PI + ry; p.userData.aR.rotation.z = 2.6; gW.add(p); }
+}
+aurora(gW, 30, 150, -560, 1300, 330, 5.1, [0x35ff8a, 0xff3fa0], 5, 0.36);
+const NW = 60, wpulse = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.45, 1.0, 0.65).multiplyScalar(2.8), fog: false }), NW); wpulse.frustumCulled = false; gW.add(wpulse);
+
+// =====================================================  Havana, Cuba: palms, the sea and a red aurora low in the north
+const gCu = new THREE.Group(); gCu.position.x = CUX; sc.add(gCu); const CUP = [];
+{ const R = rng(23); const s = new THREE.Mesh(new THREE.PlaneGeometry(500, 80).rotateX(-Math.PI / 2), mat(0x8f8266)); s.position.set(0, 0, 14); s.receiveShadow = true; gCu.add(s);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(2400, 1400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x0f2a44, roughness: 0.18, metalness: 0.3 })); sea.position.set(0, 0.03, -722); gCu.add(sea);
+  for (const [x, z] of [[-9, -6], [-5.5, -12], [6.5, -9], [10.5, -4.5], [-13, -2], [13.5, -13], [-2.5, -16], [3.2, -18], [17, -7], [-18, -9]]) { const p = palm(R); p.position.set(x, 0, z); p.rotation.y = R() * 6; gCu.add(p); }
+  for (const [x, z, ry] of [[-2.6, -2.2, 0.2], [-1.6, -3.0, -0.1], [1.3, -2.4, -0.3], [2.6, -3.6, 0.2], [-4.7, -4.4, 0.4], [4.6, -5.2, -0.2], [0.2, -5.0, 0], [-0.6, -1.2, 0.1]]) { const p = OLD(R, [0xf1ede2, 0xe8d9b8, 0xc98a6e, 0x9fb7c9][Math.floor(R() * 4)], [0x2c2f36, 0x6b5844, 0xd8cdb8][Math.floor(R() * 3)]); p.position.set(x, 0, z); p.rotation.y = Math.PI + ry; gCu.add(p); CUP.push(p); }
+  for (const [x, z] of [[-11, 3], [9, 4]]) { const h = new THREE.Group(); h.add(box(4.4, 2.6, 3.4, 0xd9c7a0, 0, 1.3, 0)); const rf = new THREE.Mesh(new THREE.ConeGeometry(3.6, 1.6, 4), mat(0x9a5a3a)); rf.position.y = 3.4; rf.rotation.y = Math.PI / 4; h.add(rf); h.add(box(0.8, 1.0, 0.08, 0xffd98a, -1, 1.5, -1.73, { emissive: 0xffc866, emissiveIntensity: 1.4 })); h.position.set(x, 0, z); h.rotation.y = x < 0 ? 0.4 : -0.3; gCu.add(shadowAll(h)); }
+  for (let i = 0; i < 3; i++) { const b = new THREE.Group(); b.add(box(3.2, 0.5, 1.0, 0x6a4a30, 0, 0.25, 0)); b.add(box(0.1, 3.2, 0.1, 0x4a3524, 0, 1.9, 0)); b.position.set(-20 + i * 19, 0.1, -30 - i * 9); b.rotation.y = 0.3 * i; gCu.add(b); }
+}
+aurora(gCu, 0, 110, -620, 1500, 260, 9.3, [0xff2a3a, 0xc02a90], 4, 0.4);
+const post = makePost(renderer, sc, cam, { bloom: 0.34, bloomThreshold: 0.9, sat: 1.14, con: 1.07 });
+
+function camPath(c, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); c.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); c.fov = lerp(a[3], b[3], u); c.up.set(0, 1, 0); c.lookAt(l); c.updateProjectionMatrix(); }
+const SHOT = (t) => t < T.obs ? 'open' : t < T.flare ? 'obs' : t < T.space ? 'flare' : t < T.field ? 'space' : t < T.wires ? 'field' : t < T.chaos ? 'wires' : t < T.cuba ? 'chaos' : t < T.off ? 'cuba' : t < T.rev ? 'off' : t < T.send ? 'rev' : t < T.fin ? 'send' : 'fin';
+const crossU = (t) => seg(t, TA, TB);
+const flareK = (t) => Math.min(easeOut(seg(t, L[6] + 0.45, L[6] + 0.9)), 1 - smooth(seg(t, L[7] + 0.5, L[7] + 1.6)));
+const unplug = (t) => easeIO(seg(t, L[16] + 1.7, L[16] + 2.3));
+function frame(t) {
+  const sh = SHOT(t), office = sh === 'open' || sh === 'chaos' || sh === 'off' || sh === 'send', space = sh === 'space' || sh === 'field' || sh === 'rev', obs = sh === 'obs' || sh === 'flare', wires = sh === 'wires' || sh === 'fin', cuba = sh === 'cuba';
+  gOff.visible = office; gObs.visible = obs; gSp.visible = space; gW.visible = wires; gCu.visible = cuba; skyD.visible = false; skyN.visible = true; starF.visible = !obs;
+  hemi.intensity = obs ? 1.15 : office ? 0.95 : space ? 0.06 : wires ? 1.25 : 1.2; hemi.color.set(obs ? 0xf2f6ff : wires ? 0x9fffd0 : cuba ? 0xffb0b8 : 0xaec4ff); hemi.groundColor.set(obs ? 0x8a8f99 : office ? 0x3a3040 : 0x1a2030);
+  sun.intensity = obs ? 2.0 : office ? 0.0 : space ? 0.0 : 1.0; sun.color.set(obs ? 0xfff4e2 : wires ? 0x8fffc8 : 0xff9aa8); sunAt(obs ? OBX : wires ? WX : cuba ? CUX : 0, obs ? 12 : -6, obs ? 26 : 30, obs ? 14 : -26);
+  sc.fog.color.set(obs ? 0xd9cfbd : wires ? 0x0b1a1c : cuba ? 0x1a0f1c : 0x0a1024); sc.fog.near = wires || cuba ? 120 : 300; sc.fog.far = wires || cuba ? 1300 : 3500;
+  auroraUpdate(t, office ? (sh === 'open' ? 0.95 : 1) : 1);
+  if (office) {
+    const storm = sh === 'chaos', off = sh === 'off' || sh === 'send', un = sh === 'send' ? 1 : sh === 'off' ? unplug(t) : sh === 'open' ? 1 : 0;
+    lead.rotation.z = -0.95 * un; lead.rotation.x = 0.25 * un;
+    // the key rattles by itself when current comes down the line
+    const tap = storm ? Math.max(0, Math.sin(t * 43) * Math.sin(t * 7.3)) : (Math.sin(t * 9.5) > 0.2 && Math.sin(t * 2.3 + 1) > -0.3 ? 1 : 0); keyLever.rotation.z = 0.06 - 0.1 * tap;
+    const u = op.userData; u.pose(t * 1.2, 'sit'); u.aR.rotation.x = -0.95 + 0.05 * Math.sin(t * 9.5); u.aL.rotation.x = -0.7; op.rotation.x = 0; op.position.z = 0.25;
+    if (storm) { const j = Math.max(0, Math.sin((t - L[14] - 1.6) * 6)) * Math.exp(-Math.max(0, t - L[14] - 1.6) * 1.2) * (t > L[14] + 1.6 ? 1 : 0); op.rotation.x = -0.35 * j - (t > L[14] + 1.6 ? 0.12 : 0); u.aR.rotation.x = -0.95 - 1.2 * j; u.aL.rotation.x = -0.7 - 1.4 * j; op.position.z = 0.25 + (t > L[14] + 1.6 ? 0.25 * easeOut(seg(t, L[14] + 1.6, L[14] + 2.0)) : 0); }
+    const u2 = op2.userData; u2.pose(t * 1.1, 'stand'); u2.aR.rotation.x = off ? lerp(-0.2, -1.25, smooth(seg(t, L[16] + 0.9, L[16] + 1.7))) : sh === 'open' ? -1.25 : -0.2; if (storm) u2.aL.rotation.z = -2.4;
+    for (let i = 0; i < NSP; i++) { const [a, sp, v, off2, strong] = SPK[i], ph = (t * v + off2) % 1, on = storm ? (i < NSP * smooth(seg(t, L[14] + 0.1, L[14] + 0.7)) ? 1 : 0) : 0, o = strong ? V(0.75, 1.4, -1.45) : V(-0.3, 1.25, -1.05);
+      _o.position.set(o.x + Math.cos(a) * sp * ph * 0.9, o.y + sp * ph * 1.1 - 2.6 * ph * ph, o.z + Math.sin(a) * sp * ph * 0.7 + ph * 0.5); _o.scale.setScalar(on * 0.028 * (1 - ph * 0.7)); _o.updateMatrix(); sparks.setMatrixAt(i, _o.matrix); } sparks.instanceMatrix.needsUpdate = true;
+    const fk = storm ? easeOut(seg(t, L[14] + 2.5, L[14] + 3.2)) : 0; flames.forEach((f, i) => { f.visible = fk > 0.02; f.scale.set(fk * (0.8 + 0.3 * Math.sin(t * 17 + i * 2)), fk * (0.8 + 0.5 * Math.sin(t * 23 + i * 1.3)), fk); f.position.y = 1.3 + 0.05 * Math.sin(t * 19 + i); }); fireL.intensity = fk * (7 + 2 * Math.sin(t * 21));
+    lampL.intensity = 16 + Math.sin(t * 13) * 0.8 + (storm ? 3 * Math.max(0, Math.sin(t * 43)) : 0); aurL.intensity = 14 + 4 * Math.sin(t * 1.3);
+    // the current running in along the line (only once the storm is on)
+    const cur = sh === 'open' ? 1 : storm ? 1 : off ? 1 : 0, tot = LLEN[LLEN.length - 1];
+    for (let i = 0; i < NP; i++) { const d = tot * (1 - ((t * 0.16 + i / NP) % 1)), p = lineAt(d); _o.position.copy(p); _o.scale.setScalar(cur * (d < 14 ? 0.035 : 0.12) * (0.75 + 0.25 * Math.sin(t * 8 + i))); _o.updateMatrix(); pulses.setMatrixAt(i, _o.matrix); } pulses.instanceMatrix.needsUpdate = true;
+    if (sh === 'open') camPath(cam, [[0, V(-3.0, 3.0, 7.6), V(0.7, 0.7, -3), 50], [T.obs, V(-2.4, 2.9, 6.6), V(0.7, 0.7, -3), 50]], t);
+    else if (storm) camPath(cam, [[T.chaos, V(-2.7, 2.7, 4.6), V(0.2, 0.55, -1.6), 46], [T.cuba, V(-2.2, 2.6, 3.9), V(0.2, 0.55, -1.6), 46]], t);
+    else if (sh === 'off') camPath(cam, [[T.off, V(0.0, 2.7, 3.0), V(2.5, 0.85, -3.3), 44], [T.rev, V(0.5, 2.6, 2.2), V(2.5, 0.85, -3.3), 44]], t);
+    else camPath(cam, [[T.send, V(-1.6, 2.8, 5.8), V(0.5, 0.6, -3), 48], [T.fin, V(-1.0, 2.7, 4.8), V(0.5, 0.6, -3), 48]], t);
+  }
+  if (obs) {
+    const k = flareK(t), u = carr.userData; u.pose(t * 1.1, 'stand'); u.aR.rotation.x = -1.35 + 0.1 * Math.sin(t * 5); if (k > 0.3) { u.aR.rotation.x = -0.4; u.aL.rotation.z = -0.5 - 1.6 * smooth(seg(k, 0.3, 1)); }
+    beads.forEach(([b, h], i) => { const f = k * (0.85 + 0.15 * Math.sin(t * 15 + i * 2)); b.scale.set(1.5 * f + 0.001, 0.8 * f + 0.001, 1); h.material.opacity = 0.35 * f; h.scale.setScalar(0.5 + f); }); obsL.intensity = 4 * k;
+    if (sh === 'obs') camPath(cam, [[T.obs, V(OBX + 0.9, 2.7, 8.0), V(OBX + 0.35, 1.0, -1), 48], [T.flare, V(OBX + 0.5, 2.6, 6.9), V(OBX + 0.3, 1.0, -1), 48]], t);
+    else { const n = V(0, 0, 1).applyQuaternion(gObs.userData.bd.quaternion), c = IMG.clone().add(V(OBX, 0.14, 0)); camPath(cam, [[T.flare, c.clone().addScaledVector(n, 3.3).add(V(0, 0.1, 0)), c, 40], [T.space, c.clone().addScaledVector(n, 2.3).add(V(0, 0.06, 0)), c, 40]], t); }
+  }
+  if (space) {
+    const u = sh === 'space' ? crossU(t) : 1.6, fieldOn = sh === 'field', rev = sh === 'rev';
+    const fb = sh === 'space' ? Math.max(0, 1 - seg(t, T.space, TA + 1.2)) : 0; flareB.visible = fb > 0.02; flareB.scale.setScalar(0.4 + fb * 1.4);
+    // the cloud: a widening shell of charged gas; after it passes, a steady stream keeps coming
+    const stream = fieldOn || rev;
+    for (let i = 0; i < NC; i++) { const [a, rr, lag, sz, ph] = CM[i]; let s, w;
+      if (!stream) { s = (u - lag * 0.3 * u) * (GAP + ER * 1.6); w = rr * (2 + 0.42 * s); } else { s = ((t * 0.16 + ph) % 1) * (GAP + 60); w = rr * (2 + 0.42 * Math.min(s, GAP)); }
+      _o.position.copy(SURF).addScaledVector(DIR, s).addScaledVector(PX, Math.cos(a) * w).addScaledVector(PZ, Math.sin(a) * w);
+      const d = _o.position.clone().sub(EARTH), along = d.dot(DIR), side = d.clone().addScaledVector(DIR, -along), R0 = ER * 2.6, sl = side.length(); if (along > -R0 * 1.4 && sl < R0 * (1 + 0.25 * Math.max(0, along) / R0)) { const push = R0 * (1 + 0.25 * Math.max(0, along) / R0) * smooth(seg(along, -R0 * 1.4, -R0 * 0.2)); if (sl < push) _o.position.addScaledVector(side.lengthSq() > 1e-6 ? side.normalize() : PX, push - sl); }
+      _o.scale.setScalar((!stream && u <= 0 ? 0 : 1) * sz * (stream ? 0.42 : lerp(0.5, 1.0, Math.min(1, s / GAP)))); _o.updateMatrix(); cme.setMatrixAt(i, _o.matrix); } cme.instanceMatrix.needsUpdate = true;
+    // the field: squeezed on the side facing the Sun, stretched behind, and shaking after the hit
+    const hit = fieldOn ? seg(t, TI - 0.05, TI + 0.25) : rev ? 1 : sh === 'space' ? 0 : 1, shake = fieldOn ? hit * (0.35 + 0.65 * Math.exp(-Math.max(0, t - TI) * 0.9)) : rev ? 0.35 : 0; let n = 0;
+    for (let li = 0; li < 3; li++) for (let fi = 0; fi < 16; fi++) { const Lr = ER * [1.9, 2.9, 4.2][li], phi = fi / 16 * 6.283;
+      for (let k = 0; k < 34; k++) { const th = -1.25 + 2.5 * k / 33, r = Lr * Math.cos(th) * Math.cos(th) * (1 + shake * 0.07 * Math.sin(t * 13 + th * 4 + fi + li * 2)); let ax = r * Math.sin(th), q = r * Math.cos(th), dy = q * Math.cos(phi), dz = q * Math.sin(phi);
+        dy = dy < 0 ? dy * (1 - 0.42 * hit) : dy * (1 + 0.5 * hit); _o.position.copy(EARTH).addScaledVector(PX, ax).addScaledVector(DIR, dy).addScaledVector(PZ, dz); _o.scale.setScalar(sh === 'space' ? 0.0001 : 0.11 + 0.05 * shake); _o.updateMatrix(); field.setMatrixAt(n++, _o.matrix); } }
+    field.instanceMatrix.needsUpdate = true; field.visible = sh !== 'space';
+    ovals.forEach(m => { const s = m.userData.s, k = (fieldOn ? smooth(seg(t, TI + 0.2, TI + 1.2)) : rev ? 1 : 0); m.visible = k > 0.02; m.position.copy(EARTH).addScaledVector(PX, s * ER * 0.9); m.quaternion.setFromUnitVectors(V(0, 0, 1), PX); m.material.opacity = k * (0.8 + 0.2 * Math.sin(t * 6)); });
+    earth.userData.mesh.rotation.y = t * 0.05; gSp.userData.sun.rotation.y = t * 0.01;
+    if (sh === 'space') camPath(cam, [[T.space, SP.clone().add(V(0, 4, 255)), SP.clone().add(V(0, 4, 0)), 46], [T.field, SP.clone().add(V(4, 8, 245)), SP.clone().add(V(2, 8, 0)), 46]], t);
+    else if (fieldOn) { const jolt = Math.exp(-Math.max(0, t - TI) * 4) * (t > TI ? 1 : 0); camPath(cam, [[T.field, EARTH.clone().add(V(-9 + jolt * Math.sin(t * 70) * 0.9, -9 + jolt * Math.cos(t * 61) * 0.9, 96)), EARTH.clone().add(V(-9, -9, 0)), 46], [T.wires, EARTH.clone().add(V(-8, -7, 84)), EARTH.clone().add(V(-8, -7, 0)), 46]], t); }
+    else camPath(cam, [[T.rev, SP.clone().add(V(0, 0, 225)), SP.clone().add(V(0, 2, 0)), 46], [T.send, SP.clone().add(V(0, 6, 250)), SP.clone().add(V(0, 4, 0)), 46]], t);
+  }
+  if (wires) {
+    const tot = (WP.length - 1); for (let i = 0; i < NW; i++) { const s = i % 2 ? -0.7 : 0.7, o = V(Math.cos(0.62) * s, 0, -Math.sin(0.62) * s), d = tot * (1 - ((t * 0.09 + i / NW) % 1)), k = Math.min(tot - 1, Math.floor(d)), p = wireAt(WP[k].clone().add(o), WP[k + 1].clone().add(o), d - k, 1.0); _o.position.copy(p); _o.scale.setScalar(0.14 + 0.012 * p.distanceTo(V(-20, 4, 30)) * 0.12); _o.updateMatrix(); wpulse.setMatrixAt(i, _o.matrix); } wpulse.instanceMatrix.needsUpdate = true;
+    if (sh === 'wires') camPath(cam, [[T.wires, V(WX - 30, 1.9, 34), V(WX + 2, 8, -40), 52], [T.chaos, V(WX - 28, 1.8, 30), V(WX + 2, 8.5, -40), 52]], t);
+    else camPath(cam, [[T.fin, V(WX - 32, 2.2, 38), V(WX + 2, 10, -40), 54], [DUR, V(WX - 36, 3.0, 46), V(WX + 2, 12, -40), 54]], t);
+  }
+  if (cuba) { CUP.forEach((p, i) => { p.userData.pose(t * 1.1 + i, 'stand'); if (i % 2 === 0) p.userData.aR.rotation.z = 2.5 + 0.15 * Math.sin(t * 3 + i); }); camPath(cam, [[T.cuba, V(CUX + 1.5, 1.5, 8.5), V(CUX, 5.4, -30), 52], [T.off, V(CUX + 0.6, 1.45, 7.4), V(CUX, 5.7, -30), 52]], t); }
+  skyN.position.copy(cam.position); starF.position.copy(cam.position);
+  post.bloom.strength = space ? 0.36 : obs ? 0.12 : 0.3;
+  post.render();
+}
+
+const row = (a, html, cls = '') => `<div class="r ${cls}" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const note = (a, html) => `<div class="n" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const num = (x) => Math.round(x).toLocaleString('en-US');
+function overlayFrame(t) {
+  const sh = SHOT(t);
+  const ta = t < T.obs - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.obs - 0.5, T.obs - 0.1)) : 0;
+  O.set(O.title, '<em>1859.</em> Telegraph operators<br><em>unplug their batteries</em>.<br>The messages still go through.<br><em>Where’s the power from?</em>'); O.show(O.title, ta); O.title.style.top = '985px'; O.title.style.fontSize = '70px'; O.title.style.left = '40px'; O.title.style.width = '900px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1290px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  let chip = '', cha = 0, gold = false;
+  if (sh === 'open') { chip = 'Boston · 2 Sept 1859'; cha = win(0.0, T.obs) * 0.999 + 0.001; if (t < 0.35) cha = 1; }
+  else if (sh === 'flare') { chip = 'The Sun, projected on a board'; cha = win(T.flare + 0.2, T.space); }
+  else if (sh === 'space') { chip = 'Not to scale'; cha = win(T.space + 0.3, T.field); }
+  else if (sh === 'field') { chip = 'Not to scale'; cha = win(T.field + 0.3, T.wires); }
+  else if (sh === 'chaos') { chip = 'Sparks · shocks · fire'; cha = win(T.chaos + 0.4, T.cuba); gold = true; }
+  else if (sh === 'rev') { chip = 'Powered by the Sun'; cha = win(L[17] + 0.4, T.send); gold = true; }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '300px'; O.chip.firstChild.style.borderColor = gold ? '#ffd64a' : 'rgba(255,255,255,.55)'; O.chip.firstChild.style.color = gold ? '#ffd64a' : '#fff';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (sh === 'space') { ca2 = win(L[9] + 0.6, T.field); html = '<div class="h">Work it out · how fast?</div>' + row(seg(t, L[9] + 1.0, L[9] + 1.3), 'Distance: <b>150,000,000 km</b>', 's') + row(seg(t, L[10] + 1.0, L[10] + 1.3), 'Time: about <b>18 hours</b>', 's') + row(seg(t, L[11] + 0.6, L[11] + 0.9), '≈ <b>8 million km/h</b>') + note(seg(t, L[11] + 1.3, L[11] + 1.6), 'About 2,300 km every second'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2); calc.style.top = '390px';
+  let ha = 0; O.hud.style.top = '420px';
+  if (sh === 'obs') { O.hudSet('1 September 1859', '11:18 am', 'Redhill, England\nRichard Carrington’s observatory'); ha = win(T.obs + 0.2, T.flare); O.hud.style.top = '1010px'; }
+  else if (sh === 'flare') { const gone = t >= L[7] + 0.4; O.hudSet('1 September 1859', gone ? '+5 min' : '11:18 am', gone ? 'The lights fade away\nSeen for about five minutes' : 'Two patches of white light\nbeside a big group of sunspots'); ha = win(T.flare + 0.5, T.space); O.hud.style.top = '1010px'; }
+  else if (sh === 'space') { const u = crossU(t); O.hudSet('Time since the flare', (u >= 1 ? 'About ' : '') + Math.round(HOURS * u) + ' h', 'Travelled: ' + num(DIST * u) + ' million km\nSun to Earth: 150 million km'); ha = win(T.space + 0.3, T.field); O.hud.style.top = '1010px'; }
+  else if (sh === 'field') { O.hudSet('About 18 hours later', t < TI ? 'Incoming' : 'Impact', 'Earth’s magnetic field\nis squeezed and shaken'); ha = win(T.field + 0.2, T.wires); O.hud.style.top = '1010px'; }
+  else if (sh === 'wires') { O.hudSet('Induction', 'Current', 'A changing magnetic field\ndrives current in long wires'); ha = win(T.wires + 0.3, T.chaos); }
+  else if (sh === 'chaos') { O.hudSet('2 September 1859', 'The storm', 'Telegraph offices\nin North America and Europe'); ha = win(T.chaos + 0.3, T.cuba); O.hud.style.top = '1010px'; }
+  else if (sh === 'cuba') { O.hudSet('Aurora seen from', 'Havana', 'Cuba · 23° north\nNormally a polar sight'); ha = win(T.cuba + 0.3, T.off); }
+  else if (sh === 'off') { const un = unplug(t) > 0.5; O.hudSet('Boston ⇄ Portland, Maine', un ? 'Battery: off' : 'Battery: on', un ? 'Line current: still flowing\n2 September 1859' : 'Line current: far too strong\n2 September 1859'); ha = win(T.off + 0.3, T.rev); O.hud.style.top = '1010px'; }
+  else if (sh === 'rev') { O.hudSet('The answer', 'The Sun', '150 million km away\nIts storm drove the current'); ha = win(L[17] + 0.3, T.send); O.hud.style.top = '1010px'; }
+  else if (sh === 'send') { O.hudSet('Boston ⇄ Portland, Maine', 'Battery: off', 'Messages sent on the\naurora’s current alone'); ha = win(T.send + 0.3, T.fin); O.hud.style.top = '1010px'; }
+  else if (sh === 'fin' && t < T.end) { O.hudSet('The Carrington Event', '1–2 Sept 1859', 'One of the strongest\nsolar storms ever recorded'); ha = win(T.fin + 0.3, T.end); }
+  O.show(O.hud, ha); O.hud.style.left = '56px';
+  let lab = ''; const Lb = (x, y, a, html, al) => `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)};${al || ''}">${html}</div>`;
+  if (sh === 'space') { const p = proj(EARTH, cam); lab += Lb(p[0] - 56, p[1] + 78, win(T.space + 0.4, T.field), 'Earth'); const q = proj(SURF, cam); lab += Lb(q[0] + 110, q[1] + 30, win(T.space + 0.4, L[9] + 0.5), 'The Sun'); }
+  if (sh === 'field') { const p = proj(EARTH.clone().addScaledVector(PX, ER * 3.2), cam); lab += Lb(Math.min(p[0], 700), p[1] + 150, win(T.field + 0.5, T.wires), 'Magnetic\nfield lines', 'font-size:22px;color:#9cc0ff'); }
+  if (sh === 'off') { const p = proj(V(2.6, 1.75, -3.3), cam);  }
+  if (sh === 'wires') { const p = proj(wireAt(WP[1], WP[2], 0.5, 1).add(V(WX, 0, 0)), cam); lab += Lb(p[0] + 20, p[1] - 86, win(L[13] + 1.6, T.chaos), 'Current,\nno battery', 'font-size:23px;color:#8dffb8'); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, d, k] of [[T.obs, 0.3, 0.5], [L[6] + 0.45, 0.4, 0.5], [T.space, 0.3, 0.5], [T.field, 0.3, 0.4], [TI, 0.45, 0.75], [T.wires, 0.3, 0.4], [T.chaos, 0.3, 0.5], [L[14] + 1.6, 0.25, 0.55], [T.cuba, 0.3, 0.4], [T.off, 0.3, 0.4], [T.rev, 0.4, 0.8], [T.send, 0.3, 0.4], [T.fin, 0.3, 0.5]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(235,240,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

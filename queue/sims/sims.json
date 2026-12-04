@@ -514,6 +514,21 @@
     "https://www.tea.co.uk/news/article/slow-down-to-perfect-tea-pace-7-expert-tips-for-the-ultimate-brew",
     "https://en.wikipedia.org/wiki/High-altitude_cooking"
    ]
+  },
+  {
+   "file": "sim-39-carrington.mp4",
+   "title": "The Carrington Event, hour by hour: telegraph operators unplugged their batteries and the messages still went through. Where was the power coming from?",
+   "made": "2026-12-05",
+   "caption": "In 1859, telegraph operators unplugged their batteries and the messages still went through. Where was the power coming from? Work it out: on 1 September, astronomer Richard Carrington saw two white lights flare on the Sun. The cloud of charged gas it threw out crossed 150 million km in about 18 hours, around 8 million km/h, and shook the Earth's magnetic field. A changing magnetic field drives current through long wires, so telegraph lines sparked, auroras reached Cuba, and Boston and Portland sent messages on the aurora's current alone. ☀️\n\nFollow for a new simulation every day.\n\n#secondbysecond #simulation #science #physics #carringtonevent #solarstorm #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Arithmetic run in Python: 150,000,000 km / 18 h = 8.33 million km/h = 2,315 km/s ('eight million kilometres an hour'; 'about 2,300 km every second' on screen, the figure the National Academies book gives). Facts checked against pages read on 5 Dec 2026: Richard Carrington, at his observatory in Redhill, England, on 1 Sept 1859 at 11:18 am saw two patches of white light beside a sunspot group; they lasted about five minutes (National Academies, 'Storms from the Sun', ch. 3; History.com). The storm reached Earth 'about 18 hours later' (National Academies; NOAA Research says 'within 18 hours'; Astronomy.com says 17.5 hours), so the narration says 'about eighteen hours'. NOAA SWPC: the fastest Earth-directed CMEs arrive in as little as 15 to 18 hours and CME speeds run up to near 3,000 km/s, so this was at the fast end. Telegraphs: sparks from instruments, operators shocked, paper set alight, in North America and Europe (NOAA Research, History.com, National Academies). Auroras seen in Cuba and Jamaica; Havana at 'the twenty-third degree of latitude' (National Academies, History.com). On the morning of 2 Sept 1859 the Boston and Portland (Maine) operators disconnected their batteries and worked the line on the auroral current alone (National Academies, NOAA Research, History.com; the two published versions of their exchange differ in wording, so no quotation is shown). Mechanism: a changing magnetic field induces currents in long conductors (Faraday induction; NOAA SWPC describes geomagnetically induced currents in power grids and pipelines); 'pushes current through wires' is the plain-words version. 'One of the strongest solar storms ever recorded' follows the National Academies wording. Not stated because not verified: the two-hour length of the Boston-Portland working, the exact arrival time, 17.6 hours. On screen: the space shots are labelled 'not to scale'; the office, observatory, sunspot drawing, line and Havana beach are illustrations; the HUD clock in the crossing runs evenly from 0 to 18 h. Voice: Kokoro blend through voice.py (huggingface.co not reachable), every line checked by transcription (three lines were reworded because the check misheard a first word); the finished audio was transcribed again after the mux. 139 spoken words, 53.6 s.",
+   "sources": [
+    "https://www.nationalacademies.org/read/10249/chapter/5",
+    "https://research.noaa.gov/?p=22740",
+    "https://www.history.com/articles/a-perfect-solar-superstorm-the-1859-carrington-event",
+    "https://www.astronomy.com/today-in-the-history-of-astronomy/sept-2-1859-the-carrington-event-peaks/",
+    "https://swpc-drupal.woc.noaa.gov/phenomena/coronal-mass-ejections",
+    "https://swpc-drupal.woc.noaa.gov/phenomena/geomagnetic-storms"
+   ]
   }
  ]
 }
