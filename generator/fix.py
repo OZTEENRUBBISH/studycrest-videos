@@ -221,6 +221,28 @@ FIX = {
             ("The real answer? Nine thousand dollars a year!", "reveal", "final", "The real answer? $9,000 a year!"),
             ("Now you know exactly where it went wrong.", "explain", "result")] + OFFER,
     hook_caption="Marked wrong, and nobody tells you why? 🤔", hashtags="#accounting #depreciation #accountingstudent"),
+ # problem: silly slips losing marks. subject: economics. CPI 80 -> 84: rise 4; inflation = 4 / 80 = 5%.
+ # wrong: the rise divided by the new index, 4 / 84 = 4.76% (written 4.8%).
+ "economics-inflation": dict(tag="ECONOMICS · INFLATION", problem="silly slips losing marks", subject="economics",
+    q="The consumer price index rises from 80 to 84 over one year. Find the annual inflation rate.",
+    lines=["rise = 84 − 80 = 4", "rate = 4 ÷ 84", "= 4.8%"], wrong=1,
+    hint="Hint: divide by which year's index?", fix="rate = 4 ÷ 80", final="= 5%",
+    hook=Q3("Silly mistake.", "Marks gone.", "Again?"), cover=("Silly mistake.", "Marks gone.", "Again?"),
+    heads=dict(problem=("You knew the method.", "One slip changed the answer."), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right answer:", "5%, not 4.8%.")),
+    script=[("Another silly mistake, and the marks are gone?", "hook", "hook"),
+            ("The price index climbs from eighty to eighty-four.", "explain", "q", "The price index climbs from 80 to 84."),
+            ("That's a rise of four, so you divide.", "explain", "w0", "That's a rise of 4, so you divide."),
+            ("You write four point eight percent.", "explain", "w2", "You write 4.8%."),
+            ("Looks right. But is it?", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the rise. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, which year goes underneath?", "explain", "hint"),
+            ("Divide by the old index, eighty.", "explain", "fix", "Divide by the old index, 80."),
+            ("The real answer? Exactly five percent!", "reveal", "final", "The real answer? Exactly 5%!"),
+            ("Caught before you hand it in.", "explain", "result")] + OFFER,
+    hook_caption="Another silly mistake, and the marks are gone? 😩", hashtags="#economics #inflation #economicsstudent"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).
