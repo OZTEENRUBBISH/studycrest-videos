@@ -384,6 +384,12 @@
    "kind": "fix",
    "due_at": "2026-12-05T06:00:00+11:00",
    "buffer_post_id": "6b12cd8352f78f3bb22b4692"
+  },
+  {
+   "file": "sim-38-everest",
+   "kind": "sim",
+   "due_at": "2026-12-05T18:00:00+11:00",
+   "buffer_post_id": "6b12d39227b613328e9a0154"
   }
  ],
  "making": []
