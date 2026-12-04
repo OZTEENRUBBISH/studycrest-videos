@@ -378,13 +378,13 @@
    "kind": "fix",
    "due_at": "2026-12-04T12:00:00+11:00",
    "buffer_post_id": "6b117923b513ce2087240e1b"
+  },
+  {
+   "file": "studycrest-45-fix-economics-inflation",
+   "kind": "fix",
+   "due_at": "2026-12-05T06:00:00+11:00",
+   "buffer_post_id": "6b12cd8352f78f3bb22b4692"
   }
  ],
- "making": [
-  {
-   "key": "economics-inflation",
-   "status": "making",
-   "claimed_at": "2026-12-05T01:14:00+11:00"
-  }
- ]
+ "making": []
 }
