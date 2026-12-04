@@ -396,6 +396,12 @@
    "kind": "fix",
    "due_at": "2026-12-05T12:00:00+11:00",
    "buffer_post_id": "6b12e8ac10d0500bceb674dd"
+  },
+  {
+   "file": "sim-39-carrington",
+   "kind": "sim",
+   "due_at": "2026-12-06T00:00:00+11:00",
+   "buffer_post_id": "6b12f0d904744c7a5f2592e3"
   }
  ],
  "making": []
