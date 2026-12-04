@@ -210,6 +210,14 @@ POSTS = {
     steps_slide("blue", "Set it up in three steps", [("Add questions you've done", "Photos, a PDF, or type them in"), ("Pick how many", "3, 5 or 8 at a time"), ("Pick the difficulty", "Easier, the same, or harder")], 2, n),
     shot_slide("blue", "Then check your working", "check.png", (0, 0, 760, 420), "A tick, a flag or a hint on every line as you write.", 3, n),
     cta_slide("blue", 4, n)],
+ "R-law-degree-5-jobs": lambda n=7: [
+    cover("ink", "⚖️", "Doing or thinking of doing a law degree?", "Here are 5 jobs and what they pay.", 0, n),
+    salary("ink", "⚖️", "Lawyer", "$159,670", "Advises and represents clients in legal proceedings and transactions. Needs a law degree.", 1, n),
+    salary("ink", "🏛️", "Judge or Hearing Officer", "$132,800", "Oversees legal matters in court or administrative proceedings. Needs a law degree.", 2, n),
+    salary("ink", "🤝", "Arbitrator or Mediator", "$75,530", "Helps people resolve conflicts outside the court system. Usually needs a bachelor's degree.", 3, n),
+    salary("ink", "⌨️", "Court Reporter", "$72,420", "Makes word-for-word transcripts of trials and other legal proceedings. A shorter course, not a degree.", 4, n),
+    salary("ink", "📁", "Paralegal or Legal Assistant", "$62,890", "Supports lawyers with files, legal research and drafting documents. Usually needs an associate's degree.", 5, n),
+    cta_slide("ink", 6, n, kicker="First, you have to pass the degree.")],
 }
 
 if __name__ == "__main__":
