@@ -500,6 +500,20 @@
     "https://www.sciencing.com/calculate-volume-person-7853815",
     "https://wwwn.cdc.gov/TSP/ToxFAQs/ToxFAQsDetails.aspx?faqid=1195&toxid=24"
    ]
+  },
+  {
+   "file": "sim-38-everest.mp4",
+   "title": "What if you made tea on top of Everest? How hot would your boiling water get?",
+   "made": "2026-12-05",
+   "caption": "What if you made tea on top of Everest? How hot would your boiling water get? Work it out: at sea level the air above presses down and water boils at 100 °C. On the summit, almost 9 km up, two thirds of the air is below you, so the pressure is only a third and water boils at about 72 °C. It bubbles hard but can't get any hotter, and black tea brews best above 90, so your tea comes out thin and pale. 🏔️\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #everest #boilingpoint #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Arithmetic run in Python. Sea level: 760 Torr = 101.3 kPa, water boils at 100 C. Everest: 8,848.86 m (announced jointly by China and Nepal, 8 Dec 2020), 'almost nine kilometres'; 8,849 m on screen. Summit pressure: measured directly at 253 Torr in Oct 1981 and within about 1 Torr of that in May 1997 (J B West, J Appl Physiol 1999) = 33.7 kPa = 33.3% of sea level ('one third'; '34 kPa' on screen); pressure is the weight of the air above, so about two thirds of the air is below the summit. Boiling point: water's vapour pressure equals 253 Torr at 71.9 C (Antoine equation) or 71.8 C (Buck equation), 'seventy-two degrees'. 100 - 71.8 = 28.2 C over 8,849 m is one degree per 314 m ('about one degree lower every three hundred metres'; the USDA rule is just under 1 F per 500 ft, about 1 C per 290 m near sea level). Water at a rolling boil stays at its boiling point however hard it is heated. Black tea: 90 to 98 C (UK Tea & Infusions Association, 30 May 2025), so 72 C water brews it weakly ('thin and pale'; the two mugs are an illustration, not a measured colour). Pressure cookers: 'at high altitudes, the pressure cooker is an essential kitchen tool', because cooking under pressure raises the boiling temperature of water (USDA FSIS). On screen: the two yellow arrows are to scale with each other (101 and 34); the stove on the summit is labelled 'a thought experiment' and the climb 'not to scale'; the HUD pressure during the climb is an exponential run from 101 to 34 kPa as an illustration; the beach, camp, people and mountain shapes are invented. Voice: Kokoro blend through voice.py (huggingface.co not reachable), every line checked by transcription ('one third of sea level' and 'comes out weak' were reworded because the check heard homophones); the finished audio was transcribed again after the mux.",
+   "sources": [
+    "https://pubmed.ncbi.nlm.nih.gov/10066724",
+    "https://govt.chinadaily.com.cn/s/202012/09/WS5fd09fc4498eaba5051bd741/qomolangma-remeasured-at-8-848-86-m.html",
+    "https://www.fsis.usda.gov/es/node/3340",
+    "https://www.tea.co.uk/news/article/slow-down-to-perfect-tea-pace-7-expert-tips-for-the-ultimate-brew",
+    "https://en.wikipedia.org/wiki/High-altitude_cooking"
+   ]
   }
  ]
 }

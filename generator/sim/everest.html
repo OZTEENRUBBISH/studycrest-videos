@@ -1,0 +1,199 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// What if you made tea on top of Everest? How hot would your boiling water get?  Told as a problem being solved: at sea level (101 kPa) water boils
+// at 100 C because the air above presses down and water boils when its steam can push back; Everest is 8,848.86 m high; the pressure measured on the
+// summit is 253 Torr = 33.7 kPa, one third of sea level (so two thirds of the air is below you); water's vapour pressure reaches that at 71.8 C,
+// "seventy-two degrees": about one degree lower every 314 m. Black tea brews best at 90 to 98 C (UK Tea & Infusions Association), so summit tea is
+// thin and pale; a pressure cooker raises the pressure and so the boiling point (USDA). The stove on the summit is a thought experiment; the mountain,
+// the pot and the arrows are not to scale.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, palm, umbrella, cloud, skyDome, arrow, overlay, capAt, proj, makePost, fbm } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/48.1/*END*/;
+const L = /*L*/[0.35, 2.247, 4.006, 5.506, 8.271, 10.614, 13.368, 16.798, 19.208, 21.873, 24.088, 27.401, 30.766, 33.498, 36.172, 38.997, 41.971, 45.047]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[5.46, 8.06, "At sea level, water boils<br>at <em>a hundred degrees</em>."], [8.22, 10.4, "That's because all the air<br>above <em>presses down</em>."], [10.56, 12.66, "Water boils when its steam<br>can <em>push back</em>."], [13.32, 16.39, "Now climb. Everest is almost<br><em>nine kilometres</em> high."], [16.75, 19.0, "Up here, <em>two thirds</em> of<br>the air is below you."], [19.16, 21.56, "So the air pressure drops<br>to just <em>one third</em>."], [21.82, 23.88, "Less pressure means<br>water <em>boils sooner</em>."], [24.04, 26.8, "About <em>one degree lower</em><br>every three hundred metres."], [27.35, 30.06, "So your water boils at just<br><em>seventy-two degrees!</em>"], [30.72, 33.09, "It's bubbling hard, but it<br><em>can't get any hotter</em>."], [33.45, 35.86, "Black tea brews best<br>above <em>ninety degrees</em>."], [36.12, 38.39, "So your summit tea comes<br>out <em>thin and pale</em>."], [38.95, 41.26, "That's why high camps cook<br>in <em>pressure cookers</em>."], [41.92, 44.54, "Boiling isn't just about heat.<br>It's about <em>pressure</em>."]]/*END*/;
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:580px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.78);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:46px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600} #calc .r.s{font-size:39px}
+  #calc .n{font-weight:700;font-size:24px;letter-spacing:2.5px;text-transform:uppercase;color:#ffd64a;margin-top:12px}
+  #cap{background:rgba(8,12,30,.55);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.72),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{background:rgba(8,12,30,.6);padding:6px 14px;border-radius:12px}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 2500);
+
+// =====================================================  TIMELINE (every time comes from the narration) and the numbers
+const T = { sea: L[3] - 0.3, climb: L[6] - 0.3, sum: L[7] - 0.3, rev: L[11] - 0.3, tea: L[13] - 0.3, cook: L[15] - 0.3, fin: L[16] - 0.3, end: L[17] - 0.25 };
+const HEIGHT = 8849, P0 = 101.3, PS = 33.7, TB = 71.8;      // metres; kPa at sea level and on the summit (253 Torr); boiling point on the summit
+const BX = -300, CX = 300;      // the beach and the high camp sit far to either side of the summit (which is at the origin)
+
+// =====================================================  skies, light
+const sc = new THREE.Scene(); sc.fog = new THREE.Fog(0xbcd6f0, 150, 1100);
+const skyHi = skyDome(0x06224f, 0x4f96e6, 0xd6e8f8), skyLo = skyDome(0x2f7fe0, 0xa8d4f5, 0xe8f2fa); skyHi.scale.setScalar(2); skyLo.scale.setScalar(2); sc.add(skyHi); sc.add(skyLo);
+const hemi = new THREE.HemisphereLight(0xf2f6ff, 0x8a8f99, 1.5); sc.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff4e2, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 0.5, far: 120 }); sun.shadow.camera.updateProjectionMatrix(); sc.add(sun); sc.add(sun.target);
+const sunAt = (x) => { sun.position.set(x - 14, 30, 18); sun.target.position.set(x, 0, 0); sun.target.updateMatrixWorld(); };
+
+// =====================================================  mountains
+function peak(r, h, seed, snow = 0.45, sides = 9) {      // a jagged cone, apex at the origin of the mesh, snow above the snow line
+  const geo = new THREE.ConeGeometry(r, h, sides, 7, true).toNonIndexed(); geo.translate(0, -h / 2, 0); const p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), d = -y / h; if (d > 0.01) { const n = fbm(x * 0.05 + seed, y * 0.05, z * 0.05 + seed * 2, 3) - 0.5, k = 1 + n * 0.9 * Math.min(1, d * 3); p.setX(i, x * k); p.setZ(i, z * k); p.setY(i, y + n * h * 0.08 * d); } }
+  for (let i = 0; i < p.count; i += 3) { const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, x = p.getX(i), z = p.getZ(i), d = -y / h, n = fbm(x * 0.09 + seed, y * 0.09, z * 0.09, 2);
+    if (d < snow + (n - 0.5) * 0.35) c.set(n > 0.55 ? 0xe6eef9 : 0xf7faff); else c.set(n > 0.5 ? 0x6a7180 : 0x565c69);
+    for (let k = 0; k < 3; k++) { col[(i + k) * 3] = c.r; col[(i + k) * 3 + 1] = c.g; col[(i + k) * 3 + 2] = c.b; } }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }));
+}
+function snowBlob(r, sy, seed, color = 0xf4f8ff) { const geo = new THREE.IcosahedronGeometry(r, 3), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = fbm(x * 0.4 + seed, y * 0.4, z * 0.4, 2) - 0.5, k = 1 + n * 0.16; p.setXYZ(i, x * k, y * k * sy, z * k); }
+  geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mat(color)); m.receiveShadow = true; return m; }
+// Everest: the summit cap is at y = 0, the mountain falls away below it
+{ const m = peak(105, 160, 3.1, 0.62, 11); m.position.set(0, -0.9, -2); sc.add(m);
+  const cap = snowBlob(7.2, 0.28, 1.7); cap.position.set(0, -2.0, 0); sc.add(cap);
+  for (const [x, y, z, r, sy] of [[9, -3.4, -5, 6, 0.3], [17, -7, -9, 7, 0.3], [-8, -4, -7, 5, 0.3], [-15, -9, -12, 7, 0.3], [0, -13, -1, 14, 0.9], [0, -27, -2, 25, 0.9], [0, -46, -3, 38, 0.9], [0, -70, -3, 56, 0.9]]) { const b = snowBlob(r, sy, x + r); b.position.set(x, y, z); sc.add(b); }
+  const R = rng(77);      // the rest of the range, all lower, and a floor of cloud far below
+  for (let i = 0; i < 46; i++) { const a = R() * 6.283, d = 190 + R() * 560, h = 90 + R() * 110, m = peak(50 + R() * 60, h, i * 1.3 + 9, 0.3 + R() * 0.25, 8); m.position.set(Math.cos(a) * d, -5 - R() * 24 - d * 0.012, Math.sin(a) * d); sc.add(m); }
+  for (let i = 0; i < 44; i++) { const a = R() * 6.283, d = 150 + R() * 650, c = cloud(R); c.scale.setScalar(2.2 + R() * 2.4); c.position.set(Math.cos(a) * d, -40 - R() * 22 - (d < 300 ? 30 : 0), Math.sin(a) * d); sc.add(c); }
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), mat(0x6f7f73)); fl.position.y = -160; sc.add(fl); }
+// prayer flags and two more climbers on the summit
+{ const cols = [0x2f56d6, 0xf4f4f0, 0xe2372c, 0x2bb673, 0xf2c94c]; const a = V(-3.4, 1.5, -1.8), b = V(-0.6, 0.25, -2.6), c = V(3.6, 1.3, -1.6);
+  sc.add(box(0.06, 1.7, 0.06, 0x8a6d3b, a.x, 0.75, a.z)); sc.add(box(0.06, 1.5, 0.06, 0x8a6d3b, c.x, 0.65, c.z));
+  for (let i = 0; i <= 22; i++) { const u = i / 22, x = lerp(a.x, c.x, u), z = lerp(a.z, c.z, u) - 0.5 * Math.sin(Math.PI * u), y = lerp(a.y, c.y, u) - 0.75 * Math.sin(Math.PI * u); const f = box(0.24, 0.3, 0.02, cols[i % 5], x, y - 0.15, z); f.rotation.y = 0.2; f.rotation.z = 0.08 * Math.sin(i * 1.7); sc.add(f); } }
+const suit = (R, c) => person(R, 'stand', { shirt: c, sleeve: c, pants: c, hair: c, shorts: false, shoe: 0x2a2a2a });
+const CLIMB = []; { const R = rng(12); for (const [x, z, ry, c] of [[-2.6, -0.9, 0.7, 0xf2994a], [2.9, -0.7, -0.7, 0x2f56d6], [3.7, 0.3, -1.0, 0xf2c94c]]) { const p = suit(R, c); p.position.set(x, 0.0, z); p.rotation.y = ry; sc.add(p); CLIMB.push(p); } }
+
+// =====================================================  the stove and the glass pot (the same set at sea level and on the summit); not to scale
+const NB = 70, NS = 26, _o = new THREE.Object3D();
+function stoveSet(x, y, z, seed) { const g = new THREE.Group(); g.position.set(x, y, z);
+  const cyl = (r, h, c, px, py, o) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20), mat(c, o)); m.position.set(px, py, 0); m.castShadow = true; g.add(m); return m; };
+  cyl(0.2, 0.1, 0x3a3f47, 0, 0.05); cyl(0.26, 0.02, 0x2a2e35, 0, 0.19); cyl(0.12, 0.22, 0xe2574c, -0.42, 0.11); g.add(box(0.3, 0.03, 0.03, 0x777c85, -0.25, 0.06, 0));
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.12, 10), new THREE.MeshBasicMaterial({ color: 0x58b4ff })); flame.position.y = 0.14; g.add(flame);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.285, 0.285, 0.33, 24), new THREE.MeshStandardMaterial({ color: 0x3f9ff0, transparent: true, opacity: 0.5, roughness: 0.15, depthWrite: false, emissive: 0x0d3f86, emissiveIntensity: 0.4 })); water.position.y = 0.2 + 0.165; water.renderOrder = 2; g.add(water);
+  const bub = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }), NB); bub.frustumCulled = false; bub.renderOrder = 3; g.add(bub);
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.44, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide })); glass.position.y = 0.2 + 0.22; glass.renderOrder = 4; g.add(glass);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.014, 6, 28).rotateX(Math.PI / 2), mat(0xdfe6ee)); rim.position.y = 0.64; g.add(rim); g.add(box(0.26, 0.04, 0.05, 0x22252b, 0.42, 0.56, 0));
+  const steam = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false }), NS); steam.frustumCulled = false; steam.renderOrder = 5; g.add(steam);
+  const R = rng(seed), B = [], S = []; for (let i = 0; i < NB; i++) B.push([R() * 6.283, Math.sqrt(R()) * 0.24, 0.9 + R() * 1.4, R(), 0.012 + R() * 0.02]); for (let i = 0; i < NS; i++) S.push([R() * 6.283, R() * 0.2, 0.35 + R() * 0.3, R(), 0.07 + R() * 0.07]);
+  sc.add(g);
+  return { g, top: y + 0.66, surf: y + 0.53, update(t, boil, heat) {      // boil 0..1: how hard it bubbles; heat 0..1: the flame
+      flame.scale.set(0.6 + heat * 0.5 + 0.08 * Math.sin(t * 31), 0.5 + heat * 0.9 + 0.2 * Math.sin(t * 23 + 1), 0.6 + heat * 0.5); flame.visible = heat > 0.02;
+      for (let i = 0; i < NB; i++) { const [a, r, v, off, s] = B[i], ph = (t * v + off) % 1, on = i < NB * boil ? 1 : 0; _o.position.set(Math.cos(a + ph * 2) * r, 0.215 + ph * 0.31, Math.sin(a + ph * 2) * r); _o.scale.setScalar(on * s * (0.5 + ph)); _o.updateMatrix(); bub.setMatrixAt(i, _o.matrix); } bub.instanceMatrix.needsUpdate = true;
+      for (let i = 0; i < NS; i++) { const [a, r, v, off, s] = S[i], ph = (t * v + off) % 1, on = i < NS * boil ? 1 : 0; _o.position.set(Math.cos(a) * r + 0.25 * ph * Math.sin(a * 3 + t), 0.62 + ph * 1.5, Math.sin(a) * r * 0.6 + 0.12 * ph); _o.scale.setScalar(on * s * (0.5 + 1.8 * ph) * Math.sin(Math.PI * Math.min(1, ph * 1.05))); _o.updateMatrix(); steam.setMatrixAt(i, _o.matrix); } steam.instanceMatrix.needsUpdate = true; } };
+}
+
+// =====================================================  sea level: a beach
+{ const s = new THREE.Mesh(new THREE.PlaneGeometry(500, 300).rotateX(-Math.PI / 2), mat(0xecd9a6)); s.position.set(BX, 0, 0); s.receiveShadow = true; sc.add(s);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1600, 900).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2b93dc, roughness: 0.25 })); sea.position.set(BX, 0.03, -466); sc.add(sea);
+  const foam = new THREE.Mesh(new THREE.PlaneGeometry(500, 1.2).rotateX(-Math.PI / 2), mat(0xffffff)); foam.position.set(BX, 0.04, -16.2); sc.add(foam);
+  const R = rng(41);
+  for (const [x, z] of [[-9, -6], [-5.5, -10], [6.5, -8], [10.5, -4.5], [-12.5, -1.5], [13, -11]]) { const p = palm(R); p.position.set(BX + x, 0, z); p.rotation.y = R() * 6; sc.add(p); }
+  for (const [x, z] of [[-4.2, -5], [4.6, -5.6], [8, -1.5]]) { const u = umbrella(R); u.position.set(BX + x, 0, z); sc.add(u); const p = person(R, 'sit'); p.position.set(BX + x + 0.5, 0, z + 0.5); p.rotation.y = R() * 2 - 1; p.userData.pose(0, 'sit'); sc.add(p); }
+  for (const [x, z, ry] of [[-3.2, -2.2, 0.6], [-2.4, -3.0, 0.4], [3.0, -2.4, -0.6], [5.6, -3.4, -0.4], [-6.5, -3.5, 0.8], [1.6, -7, 0]]) { const p = person(R, 'stand'); p.position.set(BX + x, 0, z); p.rotation.y = ry; sc.add(p); }
+  for (let i = 0; i < 7; i++) { const c = cloud(R); c.scale.setScalar(1.4 + R()); c.position.set(BX - 260 + i * 85 + R() * 30, 70 + R() * 50, -330 - R() * 160); sc.add(c); }
+  sc.add(box(1.9, 0.08, 0.9, 0xb08a56, BX, 0.78, 0)); for (const [x, z] of [[-0.85, -0.36], [0.85, -0.36], [-0.85, 0.36], [0.85, 0.36]]) sc.add(box(0.08, 0.76, 0.08, 0x8a6d3b, BX + x, 0.38, z)); }
+const stoveB = stoveSet(BX + 0.15, 0.82, 0, 5);
+const heroB = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12 }); heroB.scale.setScalar(1.1); heroB.position.set(BX - 1.5, 0, -0.1); heroB.rotation.y = 0.9; sc.add(heroB);
+
+// =====================================================  the summit: you, a rock, the stove, two mugs
+sc.add(box(2.7, 0.5, 1.0, 0x6a7180, 0.55, 0.2, 0.9)); sc.add(box(2.5, 0.08, 0.9, 0x7d8592, 0.55, 0.48, 0.9));
+const stoveS = stoveSet(0, 0.52, 0.9, 9);
+const hero = suit(rng(2), 0xe2372c); hero.scale.setScalar(1.1); hero.position.set(-1.35, 0.02, 0.75); hero.rotation.y = 1.0; sc.add(hero);
+function mug(x, c, op) { const g = new THREE.Group(); const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.3, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide })); gl.position.y = 0.15; gl.renderOrder = 4; g.add(gl);
+  const tea = new THREE.Mesh(new THREE.CylinderGeometry(0.138, 0.138, 0.24, 20), new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: op, roughness: 0.2, emissive: c, emissiveIntensity: 0.12 })); tea.position.y = 0.13; tea.renderOrder = 2; g.add(tea);
+  const h = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.018, 6, 14, Math.PI).rotateZ(-Math.PI / 2), mat(0xeef2f6)); h.position.set(0.15, 0.15, 0); g.add(h); g.position.set(x, 0.53, 0.95); sc.add(g); return g; }
+const mugStrong = mug(0.85, 0x5a1e04, 0.97), mugWeak = mug(1.45, 0xf2cf7c, 0.55);
+// arrows: the air pressing down (to scale with each other: 101 and 34), the steam pushing back
+const AL = 1.05; const aSea = arrow(AL, 0xffd23c, 0.1); aSea.rotation.z = Math.PI; sc.add(aSea); const aTop = arrow(AL * PS / P0, 0xffd23c, 0.1); aTop.rotation.z = Math.PI; sc.add(aTop);
+const aUp = [arrow(0.42, 0xffffff, 0.04), arrow(0.42, 0xffffff, 0.04)]; aUp.forEach(a => sc.add(a));
+
+// =====================================================  a high camp: tents and a pressure cooker
+{ const R = rng(303); const s = snowBlob(60, 0.05, 4.4, 0xeef4fb); s.position.set(CX, -3.0, -8); sc.add(s);
+  for (let i = 0; i < 9; i++) { const m = peak(50 + R() * 40, 110 + R() * 60, i * 2.1 + 30, 0.55, 8); m.position.set(CX - 220 + i * 55 + R() * 20, 60 + R() * 60, -150 - R() * 90); sc.add(m); }
+  for (const [x, z, c, ry] of [[-4.6, -4.5, 0xf2c94c, 0.3], [-1.4, -6.2, 0xf2994a, 0.9], [2.4, -5.4, 0xe2574c, 0.5], [5.4, -3.8, 0xf2c94c, 1.1], [-7.4, -2.2, 0xf2994a, 0.7], [7.6, -7, 0x2f56d6, 0.2]]) { const t = new THREE.Mesh(new THREE.ConeGeometry(1.7, 1.5, 4), mat(c)); t.position.set(CX + x, 0.75, z); t.rotation.y = ry; t.castShadow = true; sc.add(t); const dr = box(0.5, 0.7, 0.04, 0x30343c, CX + x + Math.sin(ry + 0.785) * 0.86, 0.35, z + Math.cos(ry + 0.785) * 0.86); dr.rotation.y = ry + 0.785; sc.add(dr); }
+  for (const [x, z, ry, c] of [[-1.7, 0.2, 0.9, 0xe2372c], [1.8, 0.1, -0.9, 0x2bb673], [-3.2, -1.6, 0.6, 0x2f56d6], [3.6, -1.9, -0.5, 0xf2994a], [0.3, -3.2, 0, 0x9b59b6]]) { const p = suit(R, c); p.position.set(CX + x, 0, z); p.rotation.y = ry; sc.add(p); }
+  sc.add(box(1.1, 0.6, 0.8, 0xb08a56, CX, 0.3, 0.6)); sc.add(box(1.2, 0.05, 0.9, 0x8a6d3b, CX, 0.62, 0.6));
+  const g = new THREE.Group(); g.position.set(CX, 0.65, 0.6); const M = { metalness: 0.75, roughness: 0.35 };
+  const cyl = (r, h, c, y, o) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24), mat(c, o)); m.position.y = y; m.castShadow = true; g.add(m); return m; };
+  cyl(0.2, 0.1, 0x3a3f47, 0.05); cyl(0.36, 0.36, 0xc3cad3, 0.3, M); cyl(0.385, 0.06, 0xaab2bd, 0.5, M); cyl(0.05, 0.1, 0x22252b, 0.58); g.add(box(0.34, 0.06, 0.09, 0x22252b, 0.5, 0.46, 0)); g.add(box(0.2, 0.06, 0.09, 0x22252b, -0.45, 0.46, 0)); cyl(0.03, 0.08, 0xe2574c, 0.57).position.x = 0.2;
+  const fl = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.12, 10), new THREE.MeshBasicMaterial({ color: 0x58b4ff })); fl.position.y = 0.12; g.add(fl); sc.add(g); }
+const jet = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false }), 22); jet.frustumCulled = false; sc.add(jet);
+const post = makePost(renderer, sc, cam, { bloom: 0.16, bloomThreshold: 0.93, sat: 1.12, con: 1.07 });
+
+function camPath(c, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); c.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); c.fov = lerp(a[3], b[3], u); c.up.set(0, 1, 0); c.lookAt(l); c.updateProjectionMatrix(); }
+const SHOT = (t) => t < T.sea ? 'open' : t < T.climb ? 'sea' : t < T.sum ? 'climb' : t < T.rev ? 'sum' : t < T.tea ? 'rev' : t < T.cook ? 'tea' : t < T.fin ? 'cook' : 'fin';
+const climbU = (t) => easeIO(seg(t, T.climb + 0.5, T.sum - 0.5));
+// the water: its temperature in each place, and how hard it boils
+const seaTemp = (t) => lerp(86, 100, smooth(seg(t, T.sea, L[3] + 1.5)));
+const topTemp = (t) => t < T.sum ? TB : lerp(31, TB, smooth(seg(t, T.sum, L[11] + 0.5)));
+function frame(t) {
+  const sh = SHOT(t), low = sh === 'sea'; skyLo.visible = low; skyHi.visible = !low; sc.fog.color.set(low ? 0xd4e9f8 : 0xbcd6f0); sc.fog.near = low ? 80 : 150; sc.fog.far = low ? 700 : 1100; sunAt(low ? BX : sh === 'cook' ? CX : 0);
+  stoveB.update(t, low ? smooth(seg(seaTemp(t), 93, 100)) : 0, 1);
+  const boilTop = t < T.sum ? 1 : smooth(seg(topTemp(t), 64, TB)); stoveS.update(t, boilTop, 1);
+  heroB.userData.pose(t * 1.4, 'stand'); heroB.userData.aR.rotation.x = -1.1 + 0.08 * Math.sin(t * 2);
+  { const u = hero.userData; u.pose(t * 1.3, 'stand'); u.aR.rotation.x = -1.0 + 0.08 * Math.sin(t * 2.1); if (sh === 'open') { u.aL.rotation.z = -2.5 - 0.25 * Math.sin(t * 6); } if (sh === 'rev' && t > L[11]) { const k = Math.exp(-(t - L[11]) * 0.9); u.aL.rotation.z = -2.4 * k; u.aR.rotation.z = 2.4 * k; u.aR.rotation.x = -1.0 * (1 - k); } }
+  for (let i = 0; i < CLIMB.length; i++) { const p = CLIMB[i], u = p.userData; u.pose(t * 1.2 + i * 2, 'stand'); if (sh === 'fin') u.aR.rotation.z = 2.5 + 0.3 * Math.sin(t * 7 + i); }
+  mugStrong.visible = sh === 'tea' || sh === 'fin'; mugWeak.visible = (sh === 'tea' && t >= L[14] + 0.2) || sh === 'fin'; { const a = easeOut(seg(t, L[13] + 0.1, L[13] + 0.5)); mugStrong.scale.setScalar(sh === 'tea' ? Math.max(a, 0.01) : 1); const b = easeOut(seg(t, L[14] + 0.2, L[14] + 0.6)); mugWeak.scale.setScalar(sh === 'tea' ? Math.max(b, 0.01) : 1); }
+  // arrows
+  { const a = sh === 'sea' ? Math.min(seg(t, L[4] + 0.2, L[4] + 0.6), 1 - seg(t, T.climb - 0.3, T.climb)) : 0; aSea.visible = a > 0.01; aSea.userData.mat.opacity = a; aSea.position.set(BX + 0.15, stoveB.top + 0.22 + AL + 0.05 * Math.sin(t * 5), 0);
+    const b = sh === 'sum' ? Math.min(seg(t, L[8] + 0.3, L[8] + 0.7), 1 - seg(t, T.rev - 0.3, T.rev)) : 0; aTop.visible = b > 0.01; aTop.userData.mat.opacity = b; aTop.position.set(0, stoveS.top + 0.2 + AL * PS / P0 + 0.03 * Math.sin(t * 5), 0.9);
+    const c = sh === 'sea' ? Math.min(seg(t, L[5] + 0.3, L[5] + 0.7), 1 - seg(t, T.climb - 0.3, T.climb)) : 0; aUp.forEach((ar, i) => { ar.visible = c > 0.01; ar.userData.mat.opacity = c; ar.position.set(BX + 0.15 + (i ? 0.5 : -0.5), stoveB.top - 0.25 + 0.06 * Math.sin(t * 6 + i), 0); }); }
+  // the cooker's jet of steam
+  jet.visible = sh === 'cook'; if (jet.visible) { for (let i = 0; i < 22; i++) { const ph = (t * 1.3 + i / 22) % 1; _o.position.set(CX + 0.2 + 0.25 * ph * Math.sin(i * 2.4), 0.65 + 0.63 + ph * 1.9, 0.6 + 0.1 * ph * Math.cos(i * 1.7)); _o.scale.setScalar((0.03 + 0.16 * ph) * Math.sin(Math.PI * Math.min(1, ph * 1.02))); _o.updateMatrix(); jet.setMatrixAt(i, _o.matrix); } jet.instanceMatrix.needsUpdate = true; }
+  if (sh === 'open') camPath(cam, [[0, V(3.0, 2.4, 9.8), V(-0.2, -0.5, 0), 48], [T.sea, V(1.9, 2.2, 8.6), V(-0.2, -0.5, 0), 48]], t);
+  else if (sh === 'sea') camPath(cam, [[T.sea, V(BX + 1.1, 1.9, 5.5), V(BX - 0.3, 1.36, 0), 46], [T.climb, V(BX + 0.9, 1.9, 5.1), V(BX - 0.3, 1.36, 0), 46]], t);
+  else if (sh === 'climb') { const u = climbU(t); cam.position.set(lerp(95, 12, u), lerp(-62, 4.5, u), lerp(175, 26, u)); cam.fov = 50; cam.up.set(0, 1, 0); cam.lookAt(V(0, lerp(-70, -1.5, u), 0)); cam.updateProjectionMatrix(); }
+  else if (sh === 'sum') camPath(cam, [[T.sum, V(0.3, 2.0, 9.6), V(-0.5, 1.12, 0.6), 46], [T.rev, V(0.2, 2.0, 9.0), V(-0.5, 1.1, 0.6), 46]], t);
+  else if (sh === 'rev') camPath(cam, [[T.rev, V(0.5, 1.75, 4.1), V(-0.05, 0.8, 0.9), 46], [T.tea, V(0.4, 1.75, 3.7), V(-0.05, 0.82, 0.9), 46]], t);
+  else if (sh === 'tea') camPath(cam, [[T.tea, V(1.3, 1.6, 4.1), V(1.15, 0.62, 0.9), 46], [T.cook, V(1.25, 1.6, 3.8), V(1.15, 0.62, 0.9), 46]], t);
+  else if (sh === 'cook') camPath(cam, [[T.cook, V(CX + 0.9, 2.1, 6.0), V(CX, 0.2, 0), 46], [T.fin, V(CX + 0.6, 2.0, 5.2), V(CX, 0.25, 0), 46]], t);
+  else camPath(cam, [[T.fin, V(2.4, 2.5, 9.0), V(0.3, -0.6, 0), 48], [DUR, V(4.2, 3.3, 11.5), V(0.3, -0.6, 0), 48]], t);
+  post.render();
+}
+
+const row = (a, html, cls = '') => `<div class="r ${cls}" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const note = (a, html) => `<div class="n" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const num = (x) => Math.round(x).toLocaleString('en-US');
+function overlayFrame(t) {
+  const sh = SHOT(t);
+  const ta = t < T.sea - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.sea - 0.5, T.sea - 0.1)) : 0;
+  O.set(O.title, 'What if you made <em>tea</em><br>on top of <em>Everest</em>?<br>How hot would your<br><em>boiling water</em> get?'); O.show(O.title, ta); O.title.style.top = '985px'; O.title.style.fontSize = '80px'; O.title.style.left = '40px'; O.title.style.width = '900px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1290px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  let chip = '', cha = 0;
+  if (sh === 'climb') { chip = 'Not to scale'; cha = win(T.climb + 0.3, T.sum); }
+  else if (sh === 'rev' && t < L[12] - 0.1) { chip = 'A thought experiment'; cha = win(T.rev + 0.3, L[12] - 0.1); }
+  else if (sh === 'rev' && t >= L[12]) { chip = 'Boiling · but not hot'; cha = win(L[12], T.tea); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '300px'; const hot = sh === 'rev' && t >= L[12]; O.chip.firstChild.style.borderColor = hot ? '#ffd64a' : 'rgba(255,255,255,.55)'; O.chip.firstChild.style.color = hot ? '#ffd64a' : '#fff';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (sh === 'sum') { ca2 = win(T.sum, T.rev); html = '<div class="h">Work it out · the summit</div>' + row(seg(t, L[7] + 0.5, L[7] + 0.8), 'Air below you: <b>two thirds</b>', 's') + row(seg(t, L[8] + 1.4, L[8] + 1.7), '101 kPa → <b>34 kPa</b>') + row(seg(t, L[10] + 1.4, L[10] + 1.7), '<b>1 °C</b> lower per <b>300 m</b>', 's') + note(seg(t, L[10] + 2.2, L[10] + 2.5), '8,849 m: about 28 °C lower'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2); calc.style.top = '300px';
+  let ha = 0; O.hud.style.top = '420px';
+  if (sh === 'sea') { O.hudSet('Sea level · 0 m', seaTemp(t) >= 99.5 ? '100 °C' : Math.round(seaTemp(t)) + ' °C', seaTemp(t) >= 99.5 ? 'Boiling\nAir pressure: 101 kPa' : 'Heating\nAir pressure: 101 kPa'); ha = win(T.sea + 0.2, T.climb); }
+  else if (sh === 'climb') { const u = climbU(t); O.hudSet('Altitude', num(HEIGHT * u) + ' m', 'Air pressure: ' + Math.round(P0 * Math.pow(PS / P0, u)) + ' kPa\nMount Everest: 8,849 m'); ha = win(T.climb + 0.2, T.sum); }
+  else if (sh === 'rev') { O.hudSet('Boiling on the summit', '72 °C', t < L[12] ? '100 − 28 = 72\nAir pressure: 34 kPa' : 'Heat it harder: more steam\nBut still 72 °C'); ha = win(L[11] + 0.9, T.tea); }
+  else if (sh === 'tea') { O.hudSet('Black tea brews at', '90–98 °C', t < L[14] ? 'Summit water: only 72 °C' : 'Summit water: only 72 °C\nToo cool to brew it well'); ha = win(T.tea + 0.3, T.cook); }
+  else if (sh === 'cook') { O.hudSet('Pressure cooker', 'Sealed lid', 'Traps the steam: pressure up\nSo the water gets hotter'); ha = win(T.cook + 0.3, T.fin); }
+  else if (sh === 'fin' && t < T.end) { O.hudSet('Same water', 'Pressure decides', 'Sea level: boils at 100 °C\nEverest summit: 72 °C'); ha = win(T.fin + 0.3, T.end); O.hud.style.top = '1010px'; }
+  O.show(O.hud, ha); O.hud.style.left = '56px';
+  let lab = ''; const Lb = (x, y, a, html, al) => `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)};${al || ''}">${html}</div>`;
+  if (sh === 'sea') { const p = proj(V(BX + 0.15, stoveB.top + 0.22 + AL * 0.62, 0), cam); lab += Lb(p[0] - 400, p[1] - 50, Math.min(seg(t, L[4] + 0.5, L[4] + 0.9), 1 - seg(t, T.climb - 0.3, T.climb)), 'Air pressing down<b>101 kPa</b>', 'color:#ffd64a;text-align:right;width:310px');
+    const q = proj(V(BX + 0.15 - 0.5, stoveB.top - 0.05, 0), cam); lab += Lb(q[0] - 250, q[1] - 40, Math.min(seg(t, L[5] + 0.6, L[5] + 1.0), 1 - seg(t, T.climb - 0.3, T.climb)), 'Steam\npushes back', 'font-size:22px;text-align:right;width:190px'); }
+  if (sh === 'sum') { const p = proj(V(0.12, stoveS.top + 0.2 + AL * PS / P0 * 0.6, 0.9), cam); lab += Lb(p[0] + 26, p[1] - 50, Math.min(seg(t, L[8] + 0.6, L[8] + 1.0), 1 - seg(t, T.rev - 0.3, T.rev)), 'Air<b>34 kPa</b>', 'color:#ffd64a;width:150px');
+    const q = proj(V(0, 0.42, 1.4), cam); lab += Lb(q[0] - 75, q[1], win(T.sum + 0.5, T.rev), 'Water<b>' + Math.round(topTemp(t)) + ' °C</b>'); }
+  if (sh === 'tea') { const p = proj(V(0.85, 0.5, 1.15), cam); lab += Lb(p[0] - 140, p[1] + 30, win(L[13] + 0.6, T.cook), 'Brewed at 95 °C', 'font-size:24px');
+    const q = proj(V(1.45, 0.5, 1.15), cam); lab += Lb(q[0] - 140, q[1] + 30, Math.min(seg(t, L[14] + 0.6, L[14] + 1.0), 1 - seg(t, T.cook - 0.3, T.cook)), 'Brewed at 72 °C', 'font-size:24px;color:#ffd64a'); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, d, k] of [[T.sea, 0.3, 0.5], [T.climb, 0.3, 0.5], [T.sum, 0.3, 0.5], [T.rev, 0.4, 0.8], [T.tea, 0.3, 0.5], [T.cook, 0.3, 0.5], [T.fin, 0.3, 0.6]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(235,240,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>
