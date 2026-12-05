@@ -529,6 +529,19 @@
     "https://swpc-drupal.woc.noaa.gov/phenomena/coronal-mass-ejections",
     "https://swpc-drupal.woc.noaa.gov/phenomena/geomagnetic-storms"
    ]
+  },
+  {
+   "file": "sim-40-seawater.mp4",
+   "title": "You're on a life raft with no fresh water. What if you drank the sea instead?",
+   "made": "2026-12-06",
+   "caption": "You're on a life raft with no fresh water. What if you drank the sea instead? Work it out: seawater is about 3.5% salt, about four times saltier than your blood, and your kidneys have to flush that salt out. But your urine can only get about half as salty as the sea, so clearing the salt in one litre of seawater takes two litres of urine. Drink one litre, lose two: every sip leaves you drier. 🌊\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #biology #seawater #survival #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Figures from the physiology textbook passage read on 6 Dec 2026 (Guyton and Hall's account of obligatory urine volume, as reproduced on brainkart.com; the page itself does not name the book): sodium chloride in the oceans averages about 3.0 to 3.5%, 1000 to 1200 mOsm/L; the human kidney concentrates urine to about 1200 mOsm/L at most (a second page of the same text says 1200 to 1400); urea and other solutes contribute about 600 mOsm/L of that, so the most sodium chloride urine can carry is about 600 mOsm/L; so 'for every liter of seawater drunk, 2 liters of urine volume would be required', 'a net fluid loss of 1 liter for every liter of seawater drunk'. Plasma is about 300 mOsm/L (same text). Arithmetic run: 1200 / 600 = 2 litres; 1 - 2 = -1 litre; 1200 / 300 = 4 ('about four times saltier than your blood'); 600 / 1200 = half ('about half as salty as the sea'); 3.5% of 1000 g = 35 g ('about 35 grams in every litre' on screen). NOAA Ocean Service, 'Can humans drink seawater?': 'Human kidneys can only make urine that is less salty than salt water. Therefore, to get rid of all the excess salt taken in by drinking seawater, you have to urinate more water than you drank. Eventually, you die of dehydration even as you become thirstier.' USGS Water Science School agrees in general terms and gives no figures. The film uses the upper seawater figure (1200) as the textbook's worked example does; with 1000 the loss is smaller but still a loss, so the narration says 'about' and the on-screen sums are labelled in milliosmoles per litre. Not stated because not verified in this run: any survival time, any figure for the salt in blood as a percentage, NOAA's own salinity figure (that page could not be opened). The thirst counter (1, 2, 3 litres) simply repeats the same sum. The kidney, the glasses and the grains of salt are a diagram, labelled 'not to scale'; the raft scene is an illustration. Rainwater is called 'fresh' with 'almost no salt' as general knowledge, with no figure. Voice: Kokoro blend through voice.py (huggingface.co not reachable), every line checked by transcription (six lines were reworded because the check misheard a word; 'seawater' was added to the check's table of spellings, since Whisper writes 'sea water'); the finished audio was transcribed again after the mux. 140 spoken words, 46.4 s.",
+   "sources": [
+    "https://oceanservice.noaa.gov/facts/drinksw.html",
+    "https://www.usgs.gov/water-science-school/science/water-qa-why-cant-people-drink-seawater",
+    "https://www.brainkart.com/article/Obligatory-Urine-Volume_19419/",
+    "https://www.brainkart.com/article/Kidneys-Conserve-Water-by-Excreting-a-Concentrated-Urine_19418/"
+   ]
   }
  ]
 }

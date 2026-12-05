@@ -12,20 +12,22 @@ BASE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, BASE); sys
 SCRIPT = [
  ("You're on a life raft, with no fresh water.", "hook", "", 0.0),
  ("What if you drank the sea instead?", "hook", "", 0.0),
- ("Let's work it out!", "hook", "", 0.0),
- ("Seawater is about three and a half percent salt.", "explain", "Seawater is about<br><em>3.5% salt</em>.", 0.5),
- ("That's about four times saltier than your blood.", "explain", "That's about <em>four times</em><br>saltier than your blood.", 0.3),
- ("So your kidneys have to flush that salt out.", "explain", "So your <em>kidneys</em> have to<br>flush that salt out.", 0.7),
- ("But flushing out salt takes water.", "explain", "But flushing out salt<br><em>takes water</em>.", 0.3),
+ ("Let's work it out!", "hook", "", 0.15),
+ ("Seawater is about three point five percent salt.", "explain", "Seawater is about<br><em>3.5% salt</em>.", 0.5),
+ ("About four times saltier than your blood.", "explain", "About <em>four times</em><br>saltier than your blood.", 0.3),
+ ("Your kidneys have to flush that salt out.", "explain", "Your <em>kidneys</em> have to<br>flush that salt out.", 0.7),
+ ("And flushing out salt takes water.", "explain", "And flushing out salt<br><em>takes water</em>.", 0.3),
  ("And your urine can only get so salty.", "explain", "And your urine can only<br>get <em>so salty</em>.", 0.3),
- ("At most, about half as salty as the sea.", "explain", "At most, about <em>half as salty</em><br>as the sea.", 0.3),
- ("So you drink one litre of seawater.", "explain", "So you drink<br><em>one litre</em> of seawater.", 0.7),
+ ("At most, about half as salty as the sea.", "explain", "At most, about <em>half as salty</em><br>as the sea.", 0.4),
+ ("The rest is taken by other waste.", "explain", "The rest is taken<br>by <em>other waste</em>.", 0.3),
+ ("Now, say you drink one litre.", "explain", "Now, say you drink<br><em>one litre</em>.", 0.7),
  ("To clear its salt, you need two litres of urine.", "explain", "To clear its salt, you need<br><em>two litres</em> of urine.", 0.3),
- ("Every litre you drink costs you two!", "reveal", "Every litre you drink<br><em>costs you two!</em>", 0.5),
+ ("Drink one litre, and you lose two litres!", "reveal", "Drink one litre, and<br>you <em>lose two litres!</em>", 0.5),
+ ("That's one litre of your own water, gone.", "explain", "That's one litre of<br><em>your own water</em>, gone.", 0.6),
  ("The more you drink, the thirstier you get.", "explain", "The more you drink,<br>the <em>thirstier</em> you get.", 0.7),
- ("Water everywhere, and every sip dries you out.", "explain", "Water everywhere, and<br>every sip <em>dries you out</em>.", 0.4),
- ("So you catch the rain instead.", "explain", "So you catch<br>the <em>rain</em> instead.", 0.7),
- ("Seawater doesn't give you water. It takes it.", "explain", "Seawater doesn't give you water.<br>It <em>takes it</em>.", 0.8),
+ ("Water everywhere, and every sip dries you out.", "explain", "Water everywhere, and<br>every sip <em>dries you out</em>.", 0.5),
+ ("The safe move is to catch the rain.", "explain", "The safe move is<br>to catch the <em>rain</em>.", 0.9),
+ ("Seawater doesn't give you water. It takes it.", "explain", "Seawater doesn't give you water.<br>It <em>takes it</em>.", 1.0),
  ("Follow for more.", "offer", "", 0.6)]
 if __name__ == "__main__":
     import voice
@@ -63,22 +65,22 @@ if __name__ == "__main__":
     # beds: the open sea and an open chord for the question, a thinking pulse for the sums, a low chord inside the body, a bright one from the answer on
     place(bed, pad(["C3", "G3", "E4"], L[3] + 0.3, 0.3, 0.6, 0.03), 0.0)
     place(bed, pad(["A2", "E3", "C4", "G4"], L[5] - L[3] + 0.4, 0.4, 0.6, 0.03), L[3] - 0.2)
-    place(bed, pad(["D2", "A2", "F3", "C4"], L[9] - L[5] + 0.4, 0.5, 0.5, 0.034), L[5] - 0.2)
-    place(bed, pad(["A2", "E3", "C4", "G4"], L[11] - L[9] + 0.4, 0.4, 0.5, 0.03), L[9] - 0.2)
-    for a, b in ((3, 5), (9, 11)):
+    place(bed, pad(["D2", "A2", "F3", "C4"], L[10] - L[5] + 0.4, 0.5, 0.5, 0.034), L[5] - 0.2)
+    place(bed, pad(["A2", "E3", "C4", "G4"], L[12] - L[10] + 0.4, 0.4, 0.5, 0.03), L[10] - 0.2)
+    for a, b in ((3, 5), (10, 12)):
         for k in range(int((L[b] - L[a]) / 0.5)): place(bed, tickfx(880 if k % 4 else 1320, 0.008), L[a] + k * 0.5, pan=(-0.3 if k % 2 else 0.3))
-    place(bed, pad(["C2", "G2", "C3", "E3", "G3"], L[14] - L[11] + 0.4, 0.3, 0.8, 0.036), L[11] - 0.1)
-    place(bed, pad(["A2", "E3", "A3", "C4"], L[15] - L[14] + 0.3, 0.4, 0.5, 0.03), L[14] - 0.2)
-    place(bed, pad(["D2", "A2", "D3", "F3", "A3"], DUR - L[15] + 0.2, 0.5, 2.2, 0.036), L[15] - 0.2)
-    place(bed, surf(L[5] + 0.2, 0.02), 0.0); place(bed, surf(DUR - L[9] + 0.1, 0.02), L[9] - 0.1); place(bed, hum(L[9] - L[5], 0.014), L[5])
-    place(bed, rain(L[15] - L[14] + 1.2, 0.022), L[14] + 0.3)
-    for k in (3, 5, 9, 11, 12, 14, 15, 16): place(fx, whoosh(0.5, 0.075), L[k] - 0.3)
-    for k, dt in ((3, 1.6), (4, 1.5), (8, 1.6), (9, 1.3), (10, 1.9)): place(fx, tickfx(1568, 0.05), L[k] + dt)
+    place(bed, pad(["C2", "G2", "C3", "E3", "G3"], L[16] - L[12] + 0.4, 0.3, 0.8, 0.036), L[12] - 0.1)
+    place(bed, pad(["A2", "E3", "A3", "C4"], L[17] - L[16] + 0.3, 0.4, 0.5, 0.03), L[16] - 0.2)
+    place(bed, pad(["D2", "A2", "D3", "F3", "A3"], DUR - L[17] + 0.2, 0.5, 2.2, 0.036), L[17] - 0.2)
+    place(bed, surf(L[5] + 0.2, 0.02), 0.0); place(bed, surf(DUR - L[10] + 0.1, 0.02), L[10] - 0.1); place(bed, hum(L[10] - L[5], 0.014), L[5])
+    place(bed, rain(L[17] - L[16] + 1.2, 0.022), L[16] + 0.3)
+    for k in (3, 5, 10, 12, 14, 16, 17, 18): place(fx, whoosh(0.5, 0.075), L[k] - 0.3)
+    for k, dt in ((3, 1.6), (4, 1.5), (8, 1.6), (10, 1.3), (11, 1.9)): place(fx, tickfx(1568, 0.05), L[k] + dt)
     for k in range(8): place(fx, drip(700 + 90 * (k % 4), 0.04), L[6] + 0.3 + k * 0.45, pan=(-0.2 if k % 2 else 0.2))
-    place(fx, slosh(1.0, 0.04), L[9] + 0.6); place(fx, slosh(0.8, 0.03), L[12] + 0.5); place(fx, slosh(0.8, 0.03), L[13] + 0.4)
-    place(fx, riser(0.9, 0.04), L[11] - 0.85); place(fx, hit(0.24), L[11] + 0.2); place(fx, chime(("C5", "G5", "C6"), 0.08), L[11] + 0.3)
-    place(fx, hit(0.14), L[13] + 1.6); place(fx, chime(("G5", "C6", "E6"), 0.05), L[14] + 1.2)
-    place(fx, riser(1.0, 0.03), L[16] - 1.0); place(fx, chime(("C5", "E5", "G5"), 0.05), L[16] + 0.1)
+    place(fx, slosh(1.0, 0.04), L[10] + 0.6); place(fx, slosh(0.8, 0.03), L[14] + 0.5); place(fx, slosh(0.8, 0.03), L[15] + 0.4)
+    place(fx, riser(0.9, 0.04), L[12] - 0.85); place(fx, hit(0.24), L[12] + 0.2); place(fx, chime(("C5", "G5", "C6"), 0.08), L[12] + 0.3)
+    place(fx, hit(0.14), L[15] + 1.6); place(fx, chime(("G5", "C6", "E6"), 0.05), L[16] + 1.2)
+    place(fx, riser(1.0, 0.03), L[18] - 1.0); place(fx, chime(("C5", "E5", "G5"), 0.05), L[18] + 0.1)
     e = np.sqrt(lp(vo ** 2, 6, 1).clip(0)); duck = 1 - 0.6 * np.clip(e / 0.05, 0, 1)
     fade = np.ones(n); fade[-int(0.7 * SR):] = np.linspace(1, 0, int(0.7 * SR))
     m = np.tanh(((bed + fx * 0.9) * duck[:, None] + vo[:, None] * 0.9) * fade[:, None] * 1.05); m = m / np.max(np.abs(m)) * 0.85

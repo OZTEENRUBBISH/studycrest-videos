@@ -289,8 +289,8 @@
    "setting": "A life raft on the open ocean, with a cutaway of a kidney",
    "hook": "What if you drank only seawater?",
    "the surprising true point": "Seawater is saltier than the saltiest urine your kidneys can make, so every mouthful costs you more water than it gives",
-   "status": "making",
-   "claimed_at": "2026-12-06T01:15:00+11:00"
+   "status": "made",
+   "file": "sim-40-seawater"
   },
   {
    "title": "The Wright brothers' first flight, second by second",
@@ -468,6 +468,22 @@
    "the surprising true point": "Light arrives almost at once but sound crawls at about a third of a kilometre a second, so every three seconds you count is about one kilometre: five seconds puts the strike under two kilometres away",
    "status": "made",
    "file": "sim-33-thunder"
+  },
+  {
+   "title": "How much does the air in your bedroom weigh?",
+   "kind": "what-if",
+   "hook": "How much does the air in your bedroom weigh? Work it out: length times width times height, times the density of air",
+   "setting": "A teenager's bedroom with a bathroom scale, the air drawn as a block that is lifted out and weighed beside a person",
+   "the surprising true point": "Air is not weightless: at about 1.2 kg per cubic metre, an ordinary 4 by 3 by 2.5 metre bedroom holds about 36 kg of it, as much as a child, and you never feel it because it presses on you evenly from every side",
+   "status": "planned"
+  },
+  {
+   "title": "How tall a mirror do you need to see your whole body?",
+   "kind": "what-if",
+   "hook": "How tall a mirror do you need to see yourself from head to toe? Work it out with one rule: light bounces off at the angle it arrives",
+   "setting": "A clothes shop fitting room with a full-length mirror, light rays drawn from the shoes and the hair to the eyes, then the same person stepping back",
+   "the surprising true point": "Only half your height: the ray from your feet reflects halfway between your feet and your eyes, so a 170 cm person needs an 85 cm mirror, and stepping further back does not change it",
+   "status": "planned"
   }
  ]
 }

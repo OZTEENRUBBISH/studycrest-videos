@@ -1,0 +1,191 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// You're on a life raft with no fresh water. What if you drank the sea instead?  Told as a problem being solved: seawater is about 3.5% salt
+// (1000 to 1200 mOsm/L), about four times saltier than blood plasma (about 300 mOsm/L); the kidney can concentrate urine to about 1200 mOsm/L,
+// but urea and other waste take about 600 of that, so the most salt urine can carry is about 600 mOsm/L, half as salty as the sea; one litre of
+// seawater brings 1200 mOsm of salt, which needs 1200 / 600 = 2 litres of urine, a net loss of one litre for every litre drunk (Guyton and Hall,
+// Textbook of Medical Physiology; NOAA Ocean Service, "Can humans drink seawater?"). The glasses, the kidney and the grains of salt are a
+// diagram, not to scale.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, cloud, skyDome, overlay, capAt, proj, makePost, fbm } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/46.4/*END*/;
+const L = /*L*/[0.35, 2.366, 4.019, 5.519, 8.368, 10.983, 13.116, 15.116, 17.518, 19.869, 22.305, 23.987, 26.994, 29.819, 32.385, 34.714, 37.892, 40.625, 43.348]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[5.47, 8.16, "Seawater is about<br><em>3.5% salt</em>."], [8.32, 10.37, "About <em>four times</em><br>saltier than your blood."], [10.93, 12.91, "Your <em>kidneys</em> have to<br>flush that salt out."], [13.07, 14.91, "And flushing out salt<br><em>takes water</em>."], [15.07, 17.21, "And your urine can only<br>get <em>so salty</em>."], [17.47, 19.66, "At most, about <em>half as salty</em><br>as the sea."], [19.82, 21.7, "The rest is taken<br>by <em>other waste</em>."], [22.25, 23.78, "Now, say you drink<br><em>one litre</em>."], [23.94, 26.39, "To clear its salt, you need<br><em>two litres</em> of urine."], [26.94, 29.21, "Drink one litre, and<br>you <em>lose two litres!</em>"], [29.77, 31.77, "That's one litre of<br><em>your own water</em>, gone."], [32.34, 34.3, "The more you drink,<br>the <em>thirstier</em> you get."], [34.66, 37.08, "Water everywhere, and<br>every sip <em>dries you out</em>."], [37.84, 39.72, "The safe move is<br>to catch the <em>rain</em>."], [40.58, 42.84, "Seawater doesn't give you water.<br>It <em>takes it</em>."]]/*END*/;
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:300px;width:620px;padding:24px 30px 22px;border-radius:26px;background:rgba(8,12,30,.8);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600} #calc .r.s{font-size:39px}
+  #calc .n{font-weight:700;font-size:22px;letter-spacing:2.5px;text-transform:uppercase;color:#ffd64a;margin-top:12px}
+  #cap{background:rgba(8,12,30,.55);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.72),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{background:rgba(8,12,30,.6);padding:6px 14px;border-radius:12px}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 2500);
+
+// =====================================================  TIMELINE (every time comes from the narration) and the numbers
+const T = { salt: L[3] - 0.3, kid: L[5] - 0.3, sum: L[10] - 0.3, rev: L[12] - 0.3, thirst: L[14] - 0.3, rain: L[16] - 0.3, fin: L[17] - 0.3, end: L[18] - 0.25 };
+const SEA = 1200, URINE = 600, BLOOD = 300;      // milliosmoles per litre: salt in seawater, the most salt urine can carry, blood plasma
+const SY = -500;      // the diagram of the kidney sits far below the sea, against a dark backdrop
+
+// =====================================================  sky, light, sea
+const sc = new THREE.Scene(); sc.fog = new THREE.Fog(0xcfe6f7, 60, 700); const BG = new THREE.Color(0x0a1230);
+const skyDay = skyDome(0x1f6fd6, 0x9fd0f5, 0x1b6fb0), skyRain = skyDome(0x4a5563, 0x8693a1, 0x2f4f66); sc.add(skyDay); sc.add(skyRain);
+const hemi = new THREE.HemisphereLight(0xf2f6ff, 0x5f86a8, 1.5); sc.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d8, 2.3); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
+Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 0.5, far: 90 }); sun.shadow.camera.updateProjectionMatrix(); sc.add(sun); sc.add(sun.target);
+const sunAt = (y) => { sun.position.set(-12, y + 26, 14); sun.target.position.set(0, y, 0); sun.target.updateMatrixWorld(); };
+const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(26, 20, 14), new THREE.MeshBasicMaterial({ color: 0xfff6d8, fog: false })); sunDisc.position.set(-240, 330, -520); sc.add(sunDisc);
+const wave = (x, z, t) => 0.2 * Math.sin(0.33 * x + 1.05 * t) + 0.14 * Math.sin(0.26 * z + 0.8 * t + 1.3) + 0.07 * Math.sin(0.62 * (x + z) + 1.6 * t + 0.5);
+const seaGeo = new THREE.PlaneGeometry(150, 150, 96, 96).rotateX(-Math.PI / 2);
+const seaMat = new THREE.MeshStandardMaterial({ color: 0x1b7fc6, flatShading: true, roughness: 0.32, metalness: 0.05 });
+const sea = new THREE.Mesh(seaGeo, seaMat); sea.receiveShadow = true; sc.add(sea);
+const seaFar = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b7fc6, roughness: 0.4 })); seaFar.position.y = -0.45; sc.add(seaFar);
+const CLOUDS = []; { const R = rng(19); for (let i = 0; i < 16; i++) { const c = cloud(R); c.scale.setScalar(1.6 + R() * 1.6); const a = -2.6 + R() * 2.1; const d = 300 + R() * 260; c.position.set(Math.cos(a) * d, 70 + R() * 90, Math.sin(a) * d); sc.add(c); CLOUDS.push(c); } }
+// rain clouds straight overhead (only in the rain shot) and the rain itself
+const DARK = new THREE.Group(); { const R = rng(88); for (let i = 0; i < 14; i++) { const g = new THREE.Group(), n = 5; for (let k = 0; k < n; k++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(7 + R() * 6, 1), mat(0x6b7684)); m.position.set((k - n / 2) * 8 + R() * 3, R() * 3, R() * 6); m.scale.y = 0.5; g.add(m); } g.position.set(-70 + (i % 5) * 34 + R() * 10, 30 + R() * 10, -70 + Math.floor(i / 5) * 30 + R() * 10); DARK.add(g); } sc.add(DARK); }
+const NR = 420, rainM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.014, 0.5, 0.014), new THREE.MeshBasicMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.7 }), NR); rainM.frustumCulled = false; sc.add(rainM);
+const RD = []; { const R = rng(4); for (let i = 0; i < NR; i++) RD.push([(R() - 0.5) * 22, (R() - 0.5) * 16, R(), 9 + R() * 4]); }
+const _o = new THREE.Object3D();
+// gulls and a drifting crate
+const GULL = []; { for (let i = 0; i < 4; i++) { const g = new THREE.Group(); g.add(box(0.16, 0.12, 0.5, 0xffffff)); const a = new THREE.Group(), b = new THREE.Group(); a.add(box(0.7, 0.04, 0.24, 0xeef2f6, 0.35, 0, 0)); b.add(box(0.7, 0.04, 0.24, 0xeef2f6, -0.35, 0, 0)); g.add(a); g.add(b); g.userData = { a, b }; sc.add(g); GULL.push(g); } }
+const drift = box(0.8, 0.5, 0.6, 0x9a7446); sc.add(drift);
+
+// =====================================================  the raft, you, the crate, the glasses and the bottles (all move with the swell)
+const raft = new THREE.Group(); sc.add(raft);
+{ const tube = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.4, 8, 16).rotateX(Math.PI / 2), mat(0xf2742b)); tube.scale.set(1.2, 1, 1); tube.position.y = 0.3; tube.castShadow = true; tube.receiveShadow = true; raft.add(tube);
+  const fl = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.55, 0.08, 16), mat(0x2a3140)); fl.scale.set(1.2, 1, 1); fl.position.y = 0.12; fl.receiveShadow = true; raft.add(fl);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; raft.add(box(0.5, 0.05, 0.12, 0xfff3c4, Math.cos(a) * 1.86, 0.69, Math.sin(a) * 1.55)).rotation.y = -a + 1.57; }
+  const pd = new THREE.Group(); pd.add(box(0.06, 0.06, 1.7, 0xd9b36a)); pd.add(box(0.26, 0.04, 0.42, 0xe2574c, 0, 0, 0.95)); pd.position.set(-1.0, 0.74, 1.0); pd.rotation.y = 1.1; raft.add(shadowAll(pd));
+  raft.add(box(0.9, 0.5, 0.6, 0xb08a56, 0.85, 0.41, 0.25)); raft.add(box(0.96, 0.05, 0.66, 0x8a6d3b, 0.85, 0.68, 0.25)); raft.add(box(0.3, 0.2, 0.04, 0xe2372c, 0.85, 0.42, 0.56)); raft.add(box(0.2, 0.05, 0.05, 0xffffff, 0.85, 0.42, 0.585)); raft.add(box(0.05, 0.14, 0.05, 0xffffff, 0.85, 0.42, 0.585)); }
+const hero = person(rng(6), 'sit', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12 }); hero.scale.setScalar(1.08); hero.position.set(-0.75, 0.12, -0.1); hero.rotation.y = 0.75; raft.add(hero);
+const TOP = 0.71;      // top of the crate (raft coordinates)
+function glass(x, z, liquid, nSalt, seed, r = 0.13, h = 0.34) {
+  const g = new THREE.Group(); g.position.set(x, TOP, z);
+  const lq = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.93, r * 0.93, h * 0.82, 20), new THREE.MeshStandardMaterial({ color: liquid, transparent: true, opacity: 0.6, roughness: 0.15, depthWrite: false, emissive: liquid, emissiveIntensity: 0.18 })); lq.position.y = h * 0.42; lq.renderOrder = 2; g.add(lq);
+  const R = rng(seed); for (let i = 0; i < nSalt; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * r * 0.78, c = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.022), new THREE.MeshBasicMaterial({ color: 0xffffff })); c.position.set(Math.cos(a) * d, 0.03 + R() * h * 0.74, Math.sin(a) * d); c.rotation.set(R() * 3, R() * 3, 0); c.renderOrder = 3; g.add(c); }
+  const gl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide })); gl.position.y = h / 2; gl.renderOrder = 4; g.add(gl);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.008, 6, 24).rotateX(Math.PI / 2), mat(0xdfe6ee)); rim.position.y = h; g.add(rim); return g; }
+const gSea = glass(0.62, 0.3, 0x2a8fe0, 36, 3), gBlood = glass(1.08, 0.3, 0xc2261f, 9, 5); raft.add(gSea); raft.add(gBlood);
+// bottles: one litre of seawater in, two litres of urine out
+function bottle(x, z, c) { const g = new THREE.Group(); g.position.set(x, TOP, z); const M = new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: 0.78, roughness: 0.2, emissive: c, emissiveIntensity: 0.2 });
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.34, 16), M); b.position.y = 0.17; g.add(b); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.1, 0.08, 16), M); s.position.y = 0.38; g.add(s); const n = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 12), mat(0xffffff)); n.position.y = 0.45; g.add(n); return g; }
+const bIn = bottle(0.55, 0.3, 0x2a8fe0), bOut1 = bottle(0.95, 0.3, 0xf2c230), bOut2 = bottle(1.2, 0.3, 0xf2c230); [bIn, bOut1, bOut2].forEach(b => raft.add(b));
+// the bucket that catches the rain
+const bucket = new THREE.Group(); { bucket.position.set(0.85, TOP, 0.25); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.19, 0.36, 18, 1, true), mat(0xe2574c, { side: THREE.DoubleSide })); sh.position.y = 0.18; bucket.add(sh); const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.02, 18), mat(0xc0392b)); bt.position.y = 0.01; bucket.add(bt); raft.add(bucket); }
+const bucketW = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 18), new THREE.MeshStandardMaterial({ color: 0x6fc0ff, roughness: 0.1, emissive: 0x1d6fc0, emissiveIntensity: 0.4 })); bucket.add(bucketW);
+
+// =====================================================  the diagram: salt and water go into the kidney, urine comes out
+const dia = new THREE.Group(); dia.position.set(0, SY, 0); sc.add(dia);
+const dLight = new THREE.DirectionalLight(0xffffff, 2.0); dLight.position.set(-3, SY + 5, 8); dLight.target.position.set(0, SY, 0); sc.add(dLight); sc.add(dLight.target);
+{ const geo = new THREE.IcosahedronGeometry(1, 4), p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); x *= 0.62; z *= 0.42; y *= 0.92; x += -0.42 * y * y + 0.2; if (x > 0.1) x -= 0.3 * Math.exp(-y * y * 5) * Math.min(1, (x - 0.1) * 4); p.setXYZ(i, x, y, z); }
+  geo.computeVertexNormals(); const k = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xb2423a, flatShading: true, roughness: 0.6 })); k.scale.setScalar(0.82); k.position.set(-0.05, 0.3, 0); dia.add(k);
+  const tube = (pts, r, c) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, r, 8), new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 })); dia.add(m); return m; };
+  tube([V(-1.75, 0.45, 0), V(-1.0, 0.5, 0), V(-0.1, 0.42, 0.1)], 0.07, 0xd9463c); tube([V(0.12, 0.2, 0.1), V(0.5, -0.1, 0.05), V(0.82, -0.32, 0)], 0.055, 0xe8c25a); }
+const IN_A = V(-1.75, 0.45, 0.12), IN_B = V(-0.2, 0.45, 0.18), OUT_A = V(0.15, 0.18, 0.18), OUT_B = V(0.82, -0.36, 0.05);
+// the two glasses of the diagram: a litre of seawater and the saltiest urine the kidney can make (half the salt, the rest other waste)
+function dGlass(x, liquid, nSalt, nWaste, seed) { const r = 0.26, h = 0.62, g = new THREE.Group(); g.position.set(x, -1.05, 0);
+  const lq = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.94, r * 0.94, h * 0.84, 24), new THREE.MeshStandardMaterial({ color: liquid, transparent: true, opacity: 0.55, roughness: 0.15, depthWrite: false, emissive: liquid, emissiveIntensity: 0.25 })); lq.position.y = h * 0.43; lq.renderOrder = 2; g.add(lq);
+  const R = rng(seed), salt = [], waste = []; const cube = (c, arr) => { const a = R() * 6.283, d = Math.sqrt(R()) * r * 0.8, m = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.04), new THREE.MeshBasicMaterial({ color: c })); m.position.set(Math.cos(a) * d, 0.05 + R() * h * 0.74, Math.sin(a) * d); m.rotation.set(R() * 3, R() * 3, 0); m.renderOrder = 3; g.add(m); arr.push(m); };
+  for (let i = 0; i < nSalt; i++) cube(0xffffff, salt); for (let i = 0; i < nWaste; i++) cube(0x8a5a2b, waste);
+  const gl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide })); gl.position.y = h / 2; gl.renderOrder = 4; g.add(gl);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.012, 6, 28).rotateX(Math.PI / 2), mat(0xdfe6ee)); rim.position.y = h; g.add(rim); dia.add(g); return { g, lq, salt, waste, h }; }
+const dSea = dGlass(-0.95, 0x2a8fe0, 48, 0, 11), dUr = dGlass(0.82, 0xf2c230, 24, 24, 13);
+const NP = 40, flowS = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0xffffff }), NP), flowW = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.035, 1), new THREE.MeshBasicMaterial({ color: 0x6fc0ff }), NP); flowS.frustumCulled = flowW.frustumCulled = false; dia.add(flowS); dia.add(flowW);
+const post = makePost(renderer, sc, cam, { bloom: 0.14, bloomThreshold: 0.94, sat: 1.12, con: 1.07 });
+
+function camPath(c, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); c.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); c.fov = lerp(a[3], b[3], u); c.up.set(0, 1, 0); c.lookAt(l); c.updateProjectionMatrix(); }
+const SHOT = (t) => t < T.salt ? 'open' : t < T.kid ? 'salt' : t < T.sum ? 'kid' : t < T.thirst ? 'sum' : t < T.rain ? 'thirst' : t < T.fin ? 'rain' : 'fin';
+const RW = (x, y, z) => raft.localToWorld(V(x, y, z));
+const pop = (t, a) => { const u = seg(t, a, a + 0.35); return u <= 0 ? 0.001 : 1 + 0.25 * Math.sin(Math.PI * u) * (1 - u) - (1 - easeOut(u)); };
+const drunk = (t) => t < L[14] ? 1 : Math.min(4, 1 + Math.floor((t - L[14]) / ((L[16] - L[14]) / 3.4)));      // litres drunk so far
+function frame(t) {
+  const sh = SHOT(t), rainy = sh === 'rain', dg = sh === 'kid';
+  skyDay.visible = !dg && !rainy; skyRain.visible = rainy; sc.background = dg ? BG : null; sc.fog.color.set(rainy ? 0x7c8997 : 0xcfe6f7); sc.fog.near = dg ? 5000 : 60; sc.fog.far = dg ? 9000 : rainy ? 380 : 700;
+  DARK.visible = rainy; sunDisc.visible = !rainy && !dg; CLOUDS.forEach(c => c.visible = !dg); sun.intensity = rainy ? 0.9 : 2.3; hemi.intensity = rainy ? 1.15 : 1.5; sunAt(0); seaMat.color.set(rainy ? 0x2c6c96 : 0x1b7fc6); seaFar.material.color.copy(seaMat.color);
+  // the swell
+  if (!dg) { const p = seaGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, wave(p.getX(i), p.getZ(i), t)); p.needsUpdate = true; }
+  const e = 0.4; raft.position.set(0, wave(0, 0, t) + 0.02, 0); raft.rotation.z = Math.atan((wave(e, 0, t) - wave(-e, 0, t)) / (2 * e)) * 0.7; raft.rotation.x = -Math.atan((wave(0, e, t) - wave(0, -e, t)) / (2 * e)) * 0.7; raft.updateMatrixWorld(true);
+  drift.position.set(-11 + t * 0.05, wave(-11, -16, t) + 0.05, -16); drift.rotation.set(0.12 * Math.sin(t * 0.9), 0.4, 0.1 * Math.sin(t * 1.1 + 1));
+  GULL.forEach((g, i) => { const a = t * (0.22 + i * 0.03) + i * 1.7, r = 9 + i * 3.5; g.position.set(Math.cos(a) * r - 2, 6.5 + i * 0.9 + Math.sin(t + i), Math.sin(a) * r - 6); g.rotation.y = -a; const f = 0.55 * Math.sin(t * 7 + i * 2); g.userData.a.rotation.z = f; g.userData.b.rotation.z = -f; g.visible = !rainy; });
+  // you
+  { const u = hero.userData; u.pose(t * 1.3, 'sit'); const drink = (a) => { const k = Math.sin(Math.PI * seg(t, a, a + 1.1)); u.aR.rotation.x = -0.5 - 1.7 * k; u.aR.rotation.z = 0.35 * k; };
+    if (sh === 'open') { u.aL.rotation.x = -2.6; u.aL.rotation.z = -0.3 - 0.25 * Math.sin(t * 5); }      // waving at nothing
+    else if (sh === 'sum') { if (t < L[11]) drink(L[10] + 0.4); if (t > L[12]) u.hips.rotation.x = -0.12 + 0.22 * smooth(seg(t, L[13], L[13] + 1)); }
+    else if (sh === 'thirst') { u.hips.rotation.x = 0.1 + 0.16 * smooth(seg(t, L[14], L[15] + 2)); const d = (L[16] - L[14]) / 3.4; for (let k = 0; k < 3; k++) if (t >= L[14] + k * d + 0.1 && t < L[14] + k * d + 1.25) drink(L[14] + k * d + 0.1); }
+    else if (rainy || sh === 'fin') { u.aL.rotation.x = u.aR.rotation.x = -2.7; u.aL.rotation.z = -0.5 - 0.1 * Math.sin(t * 4); u.aR.rotation.z = 0.5 + 0.1 * Math.sin(t * 4 + 1); u.hips.rotation.x = -0.25; } }
+  // props on the crate
+  gSea.visible = gBlood.visible = sh === 'open' || sh === 'salt'; gBlood.scale.setScalar(sh === 'salt' ? pop(t, L[4] + 0.1) : 0.001); gSea.scale.setScalar(sh === 'salt' ? pop(t, T.salt + 0.15) : 0.001);
+  const sm = sh === 'sum' || sh === 'thirst'; bIn.visible = bOut1.visible = bOut2.visible = sm; if (sm) { bIn.scale.setScalar(sh === 'sum' ? pop(t, L[10] + 0.5) : 1); bOut1.scale.setScalar(sh === 'sum' ? pop(t, L[11] + 1.5) : 1); bOut2.scale.setScalar(sh === 'sum' ? pop(t, L[11] + 1.9) : 1); }
+  bucket.visible = rainy || sh === 'fin'; { const f = rainy ? smooth(seg(t, T.rain + 0.4, T.fin)) : 1; bucketW.position.y = 0.03 + 0.27 * f; bucketW.scale.x = bucketW.scale.z = 0.96 + 0.2 * (0.03 + 0.27 * f) / 0.36; }
+  rainM.visible = rainy; if (rainy) { for (let i = 0; i < NR; i++) { const [x, z, off, v] = RD[i], y = 14 - ((t * v + off * 14) % 14); _o.position.set(x + 0.4, y, z); _o.rotation.set(0, 0, 0.06); _o.scale.setScalar(1); _o.updateMatrix(); rainM.setMatrixAt(i, _o.matrix); } rainM.instanceMatrix.needsUpdate = true; }
+  // the diagram
+  dia.visible = dg; dLight.visible = dg; sun.visible = !dg;
+  if (dg) { const inOn = seg(t, T.kid + 0.3, T.kid + 0.8), outOn = seg(t, L[6] - 0.2, L[6] + 0.4);
+    for (let i = 0; i < NP; i++) { const ph = (t * 0.55 + i / NP) % 1, salt = i % 2 === 0;      // into the kidney: as much salt as water
+      _o.position.lerpVectors(IN_A, IN_B, ph); _o.position.y += 0.05 * Math.sin(i * 2.1); _o.position.z += 0.03 * Math.cos(i * 1.3); _o.rotation.set(t + i, t * 0.7 + i, 0); _o.scale.setScalar(inOn * Math.sin(Math.PI * Math.min(1, ph * 1.02)) > 0.02 ? inOn : 0.001); _o.updateMatrix();
+      if (salt) flowS.setMatrixAt(i, _o.matrix); else flowW.setMatrixAt(i, _o.matrix);
+      const ph2 = (t * 0.5 + i / NP * 1.0 + 0.37) % 1, s2 = i % 3 === 0;      // out of it: every grain of salt leaves with two drops of water
+      _o.position.lerpVectors(OUT_A, OUT_B, ph2); _o.position.y += 0.04 * Math.sin(i * 1.7) - (ph2 > 0.92 ? (ph2 - 0.92) * 3 : 0); _o.scale.setScalar(outOn > 0.02 ? outOn : 0.001); _o.updateMatrix();
+      if (salt) flowW.setMatrixAt(i, _o.matrix); else flowS.setMatrixAt(i, _o.matrix);
+      if (!salt && !s2) { _o.scale.setScalar(0.001); _o.updateMatrix(); flowS.setMatrixAt(i, _o.matrix); } }
+    flowS.instanceMatrix.needsUpdate = true; flowW.instanceMatrix.needsUpdate = true;
+    dSea.g.scale.setScalar(pop(t, T.kid + 0.5)); const f = smooth(seg(t, L[6], L[8] + 1.5)); dUr.g.scale.setScalar(pop(t, L[6])); dUr.lq.scale.y = Math.max(0.02, f); dUr.lq.position.y = dUr.h * 0.43 * f + 0.01;
+    dUr.salt.forEach((m, i) => m.visible = m.position.y < dUr.h * 0.86 * f && t > L[7]); dUr.waste.forEach((m, i) => m.visible = t > L[9] + 0.5 + i * 0.03); }
+  if (sh === 'open') camPath(cam, [[0, V(4.3, 2.4, 10.8), V(0, -2.2, 0), 48], [T.salt, V(3.5, 2.2, 9.4), V(0, -2.0, 0), 48]], t);
+  else if (sh === 'salt') { const u = easeIO(seg(t, T.salt, T.kid)); cam.position.copy(RW(lerp(1.05, 0.95, u), 1.5, lerp(3.3, 3.0, u))); cam.fov = 40; cam.up.set(0, 1, 0); cam.lookAt(RW(0.82, 0.62, 0.25)); cam.updateProjectionMatrix(); }
+  else if (sh === 'kid') camPath(cam, [[T.kid, V(-0.1, SY + 0.0, 9.6), V(-0.1, SY - 0.2, 0), 38], [T.sum, V(-0.1, SY + 0.0, 9.0), V(-0.1, SY - 0.2, 0), 38]], t);
+  else if (sh === 'sum') { const u = easeIO(seg(t, T.sum, T.thirst)); cam.position.copy(RW(lerp(1.5, 1.35, u), 1.75, lerp(4.2, 3.8, u))); cam.fov = 42; cam.up.set(0, 1, 0); cam.lookAt(RW(0.8, 0.92, 0.2)); cam.updateProjectionMatrix(); }
+  else if (sh === 'thirst') camPath(cam, [[T.thirst, V(3.2, 2.3, 6.6), V(0.1, 0.1, 0), 46], [T.rain, V(2.6, 2.1, 6.0), V(0.1, 0.1, 0), 46]], t);
+  else if (sh === 'rain') camPath(cam, [[T.rain, V(-2.6, 2.3, 6.6), V(0.1, 0.5, 0), 46], [T.fin, V(-2.2, 2.2, 6.0), V(0.1, 0.5, 0), 46]], t);
+  else camPath(cam, [[T.fin, V(-4.2, 2.8, 9.6), V(0, -2.0, 0), 48], [DUR, V(-6.0, 3.6, 13.5), V(0, -2.6, 0), 48]], t);
+  post.render();
+}
+
+const row = (a, html, cls = '') => `<div class="r ${cls}" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const note = (a, html) => `<div class="n" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const sh = SHOT(t);
+  const ta = t < T.salt - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.salt - 0.5, T.salt - 0.1)) : 0;
+  O.set(O.title, 'On a <em>life raft</em>,<br>no fresh water.<br>What if you drank<br><em>the sea</em> instead?'); O.show(O.title, ta); O.title.style.top = '985px'; O.title.style.fontSize = '80px'; O.title.style.left = '40px'; O.title.style.width = '900px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1290px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  let chip = '', cha = 0;
+  if (sh === 'kid' && t >= L[9] + 2.0) { chip = 'Diagram · not to scale'; cha = win(L[9] + 2.0, T.sum); }
+  else if (sh === 'sum' && t >= L[12] && t < L[13]) { chip = 'Drink 1 litre · lose 2'; cha = win(L[12] + 0.2, L[13]); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = sh === 'kid' ? '1160px' : '300px'; const hot = sh === 'sum'; O.chip.firstChild.style.borderColor = hot ? '#ffd64a' : 'rgba(255,255,255,.55)'; O.chip.firstChild.style.color = hot ? '#ffd64a' : '#fff'; O.chip.firstChild.style.fontSize = sh === 'kid' ? '24px' : '31px';
+  // the sums, built line by line as they are spoken
+  let html = '', ca2 = 0;
+  if (sh === 'kid') { ca2 = win(T.kid + 0.2, T.sum); html = '<div class="h">Work it out · your kidneys</div>' + row(seg(t, L[5] + 1.2, L[5] + 1.5), 'Salt in seawater: <b>1,200</b>', 's') + row(seg(t, L[8] + 1.3, L[8] + 1.6), 'Most salt in urine: <b>600</b>', 's') + row(seg(t, L[9] + 0.9, L[9] + 1.2), 'Other waste: <b>600</b>', 's') + note(seg(t, L[5] + 1.6, L[5] + 1.9), 'Milliosmoles in each litre'); }
+  else if (sh === 'sum' && t < T.rev) { ca2 = win(T.sum + 0.2, T.rev); html = '<div class="h">Work it out · one litre</div>' + row(seg(t, L[10] + 0.9, L[10] + 1.2), 'Salt you drank: <b>1,200</b>', 's') + row(seg(t, L[11] + 0.5, L[11] + 0.8), 'Urine carries <b>600</b> a litre', 's') + row(seg(t, L[11] + 1.6, L[11] + 1.9), '1,200 ÷ 600 = <b>2 litres</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.top = '420px';
+  if (sh === 'salt') { O.hudSet('Seawater', '3.5% salt', t < L[4] + 0.4 ? 'About 35 grams in every litre' : 'About 35 grams in every litre\nAbout 4 × saltier than blood'); ha = win(L[3] + 0.9, T.kid); O.hud.style.top = '330px'; }
+  else if (sh === 'sum' && t >= T.rev) { O.hudSet('Your body water', '−1 litre', t < L[13] ? 'In: 1 litre of seawater\nOut: 2 litres of urine' : 'In: 1 litre of seawater\nOut: 2 litres of urine\n1 − 2 = −1'); ha = win(L[12] + 0.5, T.thirst); O.hud.style.top = '430px'; }
+  else if (sh === 'thirst') { const n = drunk(t); O.hudSet('Seawater drunk: ' + n + (n > 1 ? ' litres' : ' litre'), '−' + n + (n > 1 ? ' litres' : ' litre'), 'Urine needed: ' + 2 * n + ' litres\nYour body water: down ' + n); ha = win(T.thirst + 0.3, T.rain); O.hud.style.top = '330px'; }
+  else if (sh === 'rain') { O.hudSet('Rainwater', 'Fresh', 'Almost no salt to flush out\nSo your body keeps the water'); ha = win(T.rain + 0.4, T.fin); O.hud.style.top = '330px'; }
+  else if (sh === 'fin' && t < T.end) { O.hudSet('One litre of seawater', '1 in · 2 out', 'Seawater: about 3.5% salt\nUrine: half as salty, at most'); ha = win(T.fin + 0.3, T.end); O.hud.style.top = '960px'; }
+  O.show(O.hud, ha); O.hud.style.left = '56px';
+  let lab = ''; const Lb = (x, y, a, html, al) => `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)};${al || ''}">${html}</div>`;
+  if (sh === 'salt') { const p = proj(RW(0.62, TOP - 0.02, 0.45), cam); lab += Lb(p[0] - 150, p[1] + 34, win(L[3] + 0.5, T.kid), 'Seawater<b>3.5%</b>', 'text-align:center;width:190px');
+    const q = proj(RW(1.08, TOP - 0.02, 0.45), cam); lab += Lb(q[0] - 60, q[1] + 34, win(L[4] + 0.5, T.kid), 'Your blood<b>about ¼</b>', 'text-align:center;width:210px;color:#ffd64a'); }
+  if (sh === 'kid') { const k = proj(V(-1.75, SY + 0.45, 0), cam); lab += Lb(k[0] + 16, k[1] + 34, win(T.kid + 0.8, T.sum), 'Salt + water in', 'font-size:22px');
+    const k2 = proj(V(-0.05, SY + 0.3, 0.5), cam); lab += Lb(k2[0] - 85, k2[1] - 22, win(T.kid + 0.8, T.sum), 'Kidney', 'font-size:23px');
+    const p = proj(V(-0.95, SY - 1.05, 0.3), cam); lab += Lb(p[0] - 135, p[1] - 290, win(T.kid + 0.9, T.sum), 'Seawater<b>1,200</b>', 'text-align:center;width:240px');
+    const q = proj(V(0.82, SY - 1.05, 0.3), cam); lab += Lb(q[0] - 135, q[1] - 290, win(L[7] + 0.4, T.sum), 'Saltiest urine<b>' + (t < L[8] + 1.3 ? '?' : '600') + '</b>', 'text-align:center;width:240px;color:#ffd64a'); }
+  if (sh === 'sum' && t < T.rev + 0.2) { const p = proj(RW(0.55, TOP + 0.5, 0.3), cam); lab += Lb(p[0] - 80, p[1] - 92, win(L[10] + 0.9, T.rev + 0.2), 'In<b>1 L</b>', 'text-align:center;width:110px');
+    const q = proj(RW(1.075, TOP + 0.5, 0.3), cam); lab += Lb(q[0] - 80, q[1] - 92, win(L[11] + 2.0, T.rev + 0.2), 'Out<b>2 L</b>', 'text-align:center;width:110px;color:#ffd64a'); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, d, k] of [[T.salt, 0.3, 0.5], [T.kid, 0.3, 0.5], [T.sum, 0.3, 0.5], [T.rev, 0.4, 0.8], [T.thirst, 0.3, 0.5], [T.rain, 0.3, 0.5], [T.fin, 0.3, 0.6]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(235,240,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>
