@@ -416,5 +416,11 @@
    "buffer_post_id": "6b1423a3ad82c0e4502622ee"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "maths-discriminant",
+   "status": "making",
+   "claimed_at": "2026-12-06T03:20:00+11:00"
+  }
+ ]
 }
