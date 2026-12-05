@@ -402,13 +402,13 @@
    "kind": "sim",
    "due_at": "2026-12-06T00:00:00+11:00",
    "buffer_post_id": "6b12f0d904744c7a5f2592e3"
+  },
+  {
+   "file": "studycrest-47-fix-finance-compound",
+   "kind": "fix",
+   "due_at": "2026-12-06T06:00:00+11:00",
+   "buffer_post_id": "6b141cecd6128a66acaf0bc4"
   }
  ],
- "making": [
-  {
-   "key": "finance-compound",
-   "status": "making",
-   "claimed_at": "2026-12-06T01:15:00+11:00"
-  }
- ]
+ "making": []
 }
