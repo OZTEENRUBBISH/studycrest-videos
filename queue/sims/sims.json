@@ -542,6 +542,19 @@
     "https://www.brainkart.com/article/Obligatory-Urine-Volume_19419/",
     "https://www.brainkart.com/article/Kidneys-Conserve-Water-by-Excreting-a-Concentrated-Urine_19418/"
    ]
+  },
+  {
+   "file": "sim-41-lightspeed.mp4",
+   "title": "You fly at 99% of the speed of light for one year. How much time has passed on Earth?",
+   "made": "2026-12-06",
+   "caption": "What if you flew at 99% of the speed of light for one year, then came home? How much time has passed on Earth? Work it out: a moving clock ticks slower. Take your speed as a fraction of light, 0.99. Square it and take it from one: about 0.02. Its square root is about 0.14, and one divided by that is about seven. One year for you is about seven years on Earth, and in 1971 atomic clocks flown around the world proved moving clocks really do fall out of step. 🚀\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #relativity #timedilation #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Time dilation: OpenStax University Physics vol. 3, section 5.3, read on 6 Dec 2026: 'Δt=γΔτ', γ 'the relativistic factor (often called the Lorentz factor)' = 1/√(1 − v²/c²); 'All clocks moving relative to an observer, including biological clocks ... are observed to run more slowly compared with a clock that is stationary relative to the observer'; twin paradox: 'a space traveler moving at a high velocity relative to Earth would age less'; its check value 'γ=3.20 at 95.0% of the speed of light' matches the same sum (1/√(1 − 0.9025) = 3.20). Arithmetic run: 0.99² = 0.9801; 1 − 0.9801 = 0.0199 (spoken 'about zero point zero two'); √0.0199 = 0.14107 (shown 0.141, spoken 'about zero point one four'); 1/0.14107 = 7.089 and 1/0.141 = 7.092 (shown 7.09, spoken 'about seven'); Earth clock = 7.09 × ship clock. Hafele and Keating (HyperPhysics, Georgia State University, and Wikipedia, read 6 Dec 2026): 'In October 1971, Hafele and Keating flew cesium beam atomic clocks around the world twice', 'four cesium atomic beam clocks were flown on regularly scheduled commercial jet flights', 'once to the East and once to the West', 'compared with reference clocks at the U.S. Naval Observatory'; measured −59 ± 10 ns eastward and +273 ± 7 ns westward (predicted −40 ± 23 and +275 ± 21). On screen: 'Oct 1971, four atomic clocks flown round the world', '59 billionths of a second behind' (eastward), '273 ahead' (westward). Simplifications, labelled on screen ('Not to scale · turn-round ignored'): the time to speed up, turn round and slow down is ignored, as in the textbook twin example; the star streaks are a drawing of speed, not what the sky would look like; the ages on the landing field (sister 10 to 17, you 20 to 21) are an illustration of +7 and +1. Not stated because not needed or not verified in this run: how such a ship could be built, the distance covered, the year of Einstein's paper, and why the eastward and westward clocks differ (the 1971 result mixes the speed effect with a gravity effect, so the film says only that the clocks 'no longer agreed with clocks on the ground'). Checks passed: every line clear in the Whisper check, 'all lines fit' (47.9 s, 143 words, voice Kokoro), stills sheets looked at and fixed three times before the full render, ffprobe 1080x1920 30 fps with audio 47.9 s, frame sheet of the finished file looked at; badge with the offer in the top-left from the first frame.",
+   "sources": [
+    "https://openstax.org/books/university-physics-volume-3/pages/5-3-time-dilation",
+    "https://hyperphysics.gsu.edu/hbase/Relativ/airtim.html",
+    "https://en.wikipedia.org/wiki/Hafele%E2%80%93Keating_experiment",
+    "https://en.wikipedia.org/wiki/Time_dilation"
+   ]
   }
  ]
 }

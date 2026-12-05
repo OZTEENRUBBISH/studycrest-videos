@@ -316,8 +316,9 @@
    "setting": "A small starship leaving Earth, with two clocks side by side: one on board, one at home",
    "hook": "What if you flew at 99% of the speed of light for one year?",
    "the surprising true point": "Your clock really runs slower: one year on board is about seven years on Earth, so you come home younger than the people you left",
-   "status": "making",
-   "claimed_at": "2026-12-06T03:20:00+11:00"
+   "status": "made",
+   "claimed_at": "2026-12-06T03:20:00+11:00",
+   "file": "sim-41-lightspeed.mp4"
   },
   {
    "title": "What if you stood on the surface of Venus?",

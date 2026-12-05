@@ -1,0 +1,157 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// You fly at 99% of the speed of light for one year, then come home. How much time has passed on Earth?  Told as a problem being solved: the question,
+// the rule (a moving clock ticks slower), the sum built line by line (v/c = 0.99; squared 0.9801; 1 - 0.9801 = 0.0199; square root 0.141; 1 / 0.141 = 7.09),
+// the answer (one year on board is about seven years on Earth), home again (everyone seven years older, you one), on board (nothing feels strange),
+// the proof (October 1971: atomic clocks flown round the world on airliners came back out of step with the ground clocks), and the one-line summary.
+// Simplified and labelled so: the time to speed up, turn round and slow down is ignored; nothing is to scale; the star streaks are a drawing of speed.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, cloud, skyDome, stars, globe, overlay, capAt, proj, tower, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/47.9/*END*/;
+const L = /*L*/[0.35, 2.655, 4.354, 5.993, 7.493, 10.333, 12.153, 13.848, 15.693, 18.083, 20.788, 23.599, 26.446, 28.586, 30.282, 33.197, 35.093, 38.669, 41.863, 44.805]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[7.44, 9.92, "Einstein's rule: a moving<br>clock <em>ticks slower</em>."], [10.28, 12.09, "Take your speed as<br>a <em>fraction of light</em>."], [12.1, 13.74, "That's <em>0.99</em>."], [13.8, 15.63, "Square it, then take<br>that <em>away from one</em>."], [15.64, 17.97, "You're left with<br>about <em>0.02</em>."], [18.03, 20.68, "Its square root<br>is about <em>0.14</em>."], [20.74, 23.0, "Divide one by that.<br>You get <em>about seven</em>."], [23.55, 25.74, "One year for you is<br><em>seven years on Earth!</em>"], [26.4, 28.48, "Everyone at home is<br><em>seven years older</em>."], [28.54, 29.87, "You've only <em>aged one</em>."], [30.23, 32.49, "And on board, nothing<br>felt <em>strange</em> at all."], [33.15, 34.98, "This is real, and<br>it's been <em>measured</em>."], [35.04, 38.46, "In <em>1971</em>, atomic clocks<br>flew around the world."], [38.62, 41.05, "They <em>no longer agreed</em> with<br>clocks on the ground."], [41.81, 44.3, "Go fast enough, and<br><em>time itself slows down</em>."]]/*END*/;
+const GAMMA = 1 / Math.sqrt(1 - 0.99 * 0.99);      // 7.0888
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:640px;width:540px;padding:24px 28px 22px;border-radius:26px;background:rgba(8,12,30,.78);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:8px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:46px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #calc .n{font-weight:700;font-size:23px;letter-spacing:2.5px;text-transform:uppercase;color:#ffd64a;margin-top:12px}
+  #big{position:absolute;left:56px;top:640px;width:560px;padding:26px 28px;border-radius:26px;background:rgba(8,12,30,.78);border:1.5px solid rgba(255,214,74,.6);font-family:Lora,serif;font-weight:600;font-size:60px;line-height:1.16}
+  #big b{color:#ffd64a} #big small{display:block;font-family:Inter,Arial,sans-serif;font-weight:700;font-size:23px;letter-spacing:2.5px;text-transform:uppercase;color:#cfe0ff;margin-top:14px;line-height:1.4}
+  #clk{position:absolute;left:56px;top:400px;width:840px;display:flex;gap:20px}
+  #clk .c{flex:1;display:flex;align-items:center;gap:18px;padding:16px 20px;border-radius:24px;background:rgba(8,12,30,.74);border:1.5px solid rgba(255,255,255,.22)}
+  #clk .d{position:relative;width:104px;height:104px;border-radius:50%;border:5px solid #fff;flex:none;background:rgba(255,255,255,.06)}
+  #clk .d i{position:absolute;left:50%;top:50%;width:6px;height:44px;margin:-44px 0 0 -3px;background:#ffd64a;border-radius:3px;transform-origin:50% 100%}
+  #clk .d u{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff}
+  #clk .l{font-weight:800;font-size:22px;letter-spacing:4px;text-transform:uppercase;color:#9cc0ff}
+  #clk .v{font-family:Lora,serif;font-weight:500;font-size:60px;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #clk .v small{font-size:30px;color:#cfe0ff}
+  #clk .c.hot{border-color:rgba(255,214,74,.85)} #clk .c.hot .v{color:#ffd64a}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.7),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', ''), big = mk('big', ''), clk = mk('clk', '<div class="c"><div class="d"><i></i><u></u></div><div><div class="l">Ship clock</div><div class="v"></div></div></div><div class="c"><div class="d"><i></i><u></u></div><div><div class="l">Earth clock</div><div class="v"></div></div></div>');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// the ship: points along +y. flame = the exhaust (hidden when landed)
+function makeShip() {
+  const g = new THREE.Group(), cyl = (a, b, h, c, y, o) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(a, b, h, 12), mat(c, o)); m.position.y = y; g.add(m); return m; };
+  cyl(0.55, 0.7, 3.2, 0xeef1f6, 0.0); cyl(0.71, 0.71, 0.26, 0x2f56d6, -0.9); cyl(0.6, 0.6, 0.2, 0x2f56d6, 1.25); cyl(0.42, 0.58, 0.45, 0x3a3f47, -1.8);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.3, 12), mat(0xe2574c)); nose.position.y = 2.25; g.add(nose);
+  for (let i = 0; i < 3; i++) { const f = new THREE.Group(); const b = box(0.1, 1.3, 0.95, 0xe2574c, 0, -1.25, 0.95); b.rotation.x = 0.35; f.add(b); f.rotation.y = i / 3 * Math.PI * 2 + 0.5; g.add(f); }
+  const can = new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 10), new THREE.MeshStandardMaterial({ color: 0x9fd4ff, emissive: 0x2f6fd0, emissiveIntensity: 0.6, transparent: true, opacity: 0.55, roughness: 0.15 })); can.position.set(0, 0.55, 0.36); can.scale.set(1, 1.25, 0.8); g.add(can);
+  g.add(box(0.24, 0.26, 0.2, 0xe0ac7e, 0, 0.55, 0.38)); g.add(box(0.3, 0.12, 0.24, 0xf4f4f4, 0, 0.71, 0.38));      // the pilot, seen through the glass
+  const flame = new THREE.Group(), f1 = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.9, 12), new THREE.MeshBasicMaterial({ color: 0xff9a3c, transparent: true, opacity: 0.9 })), f2 = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.2, 12), new THREE.MeshBasicMaterial({ color: 0xfff2c0 }));
+  f1.rotation.x = Math.PI; f1.position.y = -0.95; f2.rotation.x = Math.PI; f2.position.y = -0.6; flame.add(f1); flame.add(f2); flame.position.y = -2.0; g.add(flame); g.userData.flame = flame; return g;
+}
+
+// =====================================================  space: the ship, the stars rushing past, the Earth, and the 1971 airliner
+const space = new THREE.Scene(); const camB = new THREE.PerspectiveCamera(40, W / H, 0.05, 6000);
+space.add(skyDome(0x040618, 0x121a52, 0x1a0c38)); space.add(stars(rng(3), 2600, 2500)); { const s2 = stars(rng(4), 500, 2400); s2.material = s2.material.clone(); s2.material.size = 4.5; s2.material.color.set(0xbfd4ff); space.add(s2); }
+space.add(new THREE.AmbientLight(0x8fa4d8, 0.9)); const sunB = new THREE.DirectionalLight(0xfff4e0, 3.0); sunB.position.set(-40, 30, 80); space.add(sunB);
+const ship = makeShip(); space.add(ship);
+const RE = 10, earthG = new THREE.Group(); space.add(earthG); const G = globe(RE, 24); G.rotation.set(1.15, -0.9, 0.1); earthG.add(G);
+const NS = 420, streaks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 1, 0.07), new THREE.MeshBasicMaterial({ color: 0xcfe0ff }), NS); streaks.frustumCulled = false; space.add(streaks);
+const SD = []; { const R = rng(99); for (let i = 0; i < NS; i++) { let x = (R() * 2 - 1) * 20, z = -34 + R() * 34; if (Math.abs(x) < 1.6 && z > -6) x += x < 0 ? -2 : 2; SD.push([x, R() * 90, z, 3 + R() * 9, 30 + R() * 50]); } }
+// the airliner of 1971 (drawn far too big)
+const plane = new THREE.Group(); { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 2.2, 10), mat(0xf4f4f4)); b.rotation.x = Math.PI / 2; plane.add(b); const n = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 10), mat(0xf4f4f4)); n.rotation.x = Math.PI / 2; n.position.z = 1.35; plane.add(n);
+  plane.add(box(3.0, 0.06, 0.55, 0xdfe4ec, 0, 0, 0.1)); plane.add(box(1.1, 0.06, 0.35, 0xdfe4ec, 0, 0, -0.95)); plane.add(box(0.06, 0.55, 0.4, 0x2f56d6, 0, 0.3, -0.95)); for (const x of [-0.75, 0.75]) plane.add(box(0.16, 0.16, 0.42, 0x8a93a3, x, -0.12, 0.2)); } space.add(plane);
+const NT = 160, trail = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd23c }), NT); trail.frustumCulled = false; space.add(trail);
+const RP = 11.5, TILT = 0.42, PP = (a) => V(RP * Math.sin(a), -RP * Math.cos(a) * Math.sin(TILT), RP * Math.cos(a) * Math.cos(TILT));      // the flight path: a ring round the Earth, tipped towards the camera
+const postB = makePost(renderer, space, camB, { bloom: 0.34, bloomRadius: 0.6, bloomThreshold: 0.88, sat: 1.14 });
+
+// =====================================================  home: the landing field, the day you leave and the day you come back
+const home = new THREE.Scene(); home.fog = new THREE.Fog(0xd6e7f3, 120, 700); const cam = new THREE.PerspectiveCamera(42, W / H, 0.05, 3000);
+home.add(skyDome(0x2a74d6, 0xcfe6f7, 0xc3d7e4)); home.add(new THREE.HemisphereLight(0xdcecff, 0x8fb878, 1.3));
+const sun = new THREE.DirectionalLight(0xffe7c4, 3.0); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.position.set(-14, 26, 16); Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 0.5, far: 130 }); home.add(sun); home.add(sun.target);
+const tree = (R, s) => { const g = new THREE.Group(); const t = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.4, 6), mat(0x8b6b45)); t.position.y = 0.7; g.add(t); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.3 - k * 0.3, 1.7, 7), mat(k % 2 ? 0x3fa35a : 0x2e8b4a)); c.position.y = 1.9 + k * 0.95; g.add(c); } g.scale.setScalar(s); return shadowAll(g); };
+let sister, parent, hero, sapling, landed;
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), mat(0x79b85e)); g.receiveShadow = true; home.add(g);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 0.12, 24), mat(0xb9bcc2)); pad.position.set(4.2, 0.06, -12); pad.receiveShadow = true; home.add(pad); const ring = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.14, 24), mat(0xf2c94c)); ring.position.set(4.2, 0.06, -12); home.add(ring); const in2 = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 3.8, 0.16, 24), mat(0xb9bcc2)); in2.position.set(4.2, 0.06, -12); in2.receiveShadow = true; home.add(in2);
+  const path = box(2.4, 0.05, 14, 0xe3d7b8, 0.2, 0.03, -1); path.castShadow = false; home.add(path);
+  const Rt = rng(41); for (let i = 0; i < 16; i++) { const tw = tower(Rt, 16 + Rt() * 12, 34 + Math.pow(Rt(), 1.6) * 100, 16 + Rt() * 12, {}); tw.position.set(-200 + i * 27 + Rt() * 8, 0, -110 - Rt() * 90); home.add(tw); }
+  for (let i = 0; i < 18; i++) { const t = tree(Rt, 1.3 + Rt() * 1.2); const x = -42 + i * 5 + Rt() * 2; t.position.set(Math.abs(x - 4.2) < 8 ? x + (x < 4.2 ? -9 : 9) : x, 0, -24 - Rt() * 16); home.add(t); }
+  for (let i = 0; i < 7; i++) { const c = cloud(Rt); c.position.set(-260 + i * 80 + Rt() * 30, 110 + Rt() * 60, -380 - Rt() * 160); c.scale.setScalar(1.6 + Rt() * 1.4); home.add(c); }
+  landed = makeShip(); landed.userData.flame.visible = false; landed.scale.setScalar(1.5); landed.position.set(4.2, 3.45, -12); landed.rotation.y = 0.4; shadowAll(landed); home.add(landed);
+  sapling = tree(rng(7), 1); sapling.position.set(-3.3, 0, -1.2); home.add(sapling);
+  hero = person(rng(5), 'stand', { shirt: 0xf4f4f4, pants: 0xf4f4f4, sleeve: 0xf4f4f4, shorts: false, skin: 0xe0ac7e, hair: 0x2b1b12, shoe: 0xd0d4dc }); hero.position.set(0.45, 0, 1); hero.rotation.y = -0.5; home.add(hero);
+  sister = person(rng(8), 'stand', { shirt: 0xff7eb6, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12 }); sister.position.set(-0.75, 0, 1.3); sister.rotation.y = 0.5; home.add(sister);
+  parent = person(rng(12), 'stand', { shirt: 0x2bb673, pants: 0x2c3e50, shorts: false, skin: 0xe0ac7e, hair: 0x2b1b12 }); parent.position.set(-1.95, 0, 1.0); parent.rotation.y = 0.6; home.add(parent); }
+const greyHair = mat(0xbfbfbf), darkHair = mat(0x2b1b12); const parentHair = []; parent.traverse(o => { if (o.isMesh && o.material === darkHair) parentHair.push(o); });
+const postA = makePost(renderer, home, cam, { bloom: 0.14, bloomThreshold: 0.95, warm: 0.03, sat: 1.18 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { go: L[0] + 0.9, rule: L[4] - 0.3, calc: L[5] - 0.3, rev: L[11] - 0.3, home: L[12] - 0.3, back: L[12] + 0.75, board: L[14] - 0.3, real: L[15] - 0.3, fly: L[16] - 0.3, west: L[17] - 0.1, sum: L[18] - 0.3, end: L[19] - 0.25 };
+const shipYears = (t) => clamp((t - T.go) / (L[11] - T.go));      // the ship's own clock: one year passes between leaving and the answer
+function camPath(c, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); c.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); c.fov = lerp(a[3], b[3], u); c.up.set(0, 1, 0); c.lookAt(l); c.updateProjectionMatrix(); }
+const atHome = (t) => t >= T.home && t < T.board, flight71 = (t) => t >= T.real && t < T.sum;
+const _d = new THREE.Object3D();
+const TRAV = [V(-2.27, -0.2, 26), V(-2.27, 0.6, 0)];
+function frameSpace(t) {
+  const f71 = flight71(t); ship.visible = !f71; plane.visible = trail.visible = f71;
+  // how hard the stars streak: nothing at launch, full in flight, easing off as you arrive home
+  const warp = f71 ? 0 : (t < T.rev ? smooth(seg(t, T.go, T.go + 1.4)) : (t < T.home ? 1 - smooth(seg(t, T.rev + 0.2, T.home - 0.6)) : 1));
+  let n = 0; if (warp > 0.01) for (const [x, y0, z, len, sp] of SD) { const y = ((y0 - t * sp * (0.25 + 0.75 * warp)) % 90 + 90) % 90 - 45; _d.position.set(x, y, z); _d.rotation.set(0, 0, 0); _d.scale.set(1, len * warp, 1); _d.updateMatrix(); streaks.setMatrixAt(n++, _d.matrix); }
+  streaks.count = n; streaks.instanceMatrix.needsUpdate = true;
+  ship.position.set(Math.sin(t * 1.3) * 0.06, Math.sin(t * 0.9) * 0.12, 0); ship.rotation.set(0, t * 0.25, Math.sin(t * 0.7) * 0.02); const fl = ship.userData.flame; fl.scale.set(1, (0.8 + 0.25 * Math.sin(t * 37) + 0.1 * Math.sin(t * 61)) * (t < T.go ? 0.5 + 0.5 * seg(t, 0, T.go) : 1), 1);
+  G.rotation.x = 1.15; G.rotation.y = -0.9 + t * 0.03; earthG.visible = true; earthG.scale.setScalar(1);
+  if (t < T.rule) { const u = easeIn(seg(t, T.go - 0.2, L[2] + 0.4)); earthG.position.set(-1.5, -12.6 - 70 * u, -4 - 30 * u); camPath(camB, [[0, V(0, 3.0, 24), V(0, 1.0, 0), 40], [L[1], V(-0.6, 2.4, 25), V(-0.3, 1.4, 0), 40], [L[3], V(-1.4, 0.6, 26), V(-1.4, 0.5, 0), 40], [T.rule, TRAV[0], TRAV[1], 40]], t); }
+  else if (t < T.rev) { earthG.visible = false; camB.position.copy(TRAV[0]).add(V(Math.sin(t * 0.4) * 0.15, Math.cos(t * 0.33) * 0.12, 0)); camB.fov = 40; camB.up.set(0, 1, 0); camB.lookAt(TRAV[1]); camB.updateProjectionMatrix(); }
+  else if (t < T.home) { const u = easeOut(seg(t, T.rev, T.home - 0.3)); earthG.position.set(-4.5, lerp(95, 17.5, u), lerp(-60, -8, u)); camB.position.copy(TRAV[0]); camB.fov = 40; camB.up.set(0, 1, 0); camB.lookAt(TRAV[1]); camB.updateProjectionMatrix(); }
+  else if (t < T.real) { earthG.visible = false; camPath(camB, [[T.board, V(-1.9, 0.5, 15), V(-1.5, 0.6, 0), 40], [T.real, V(-1.6, 0.5, 13), V(-1.4, 0.6, 0), 40]], t); }
+  else if (f71) { earthG.position.set(0, 0, 0); G.rotation.x = 0.3; G.rotation.y = -2.2 + (t - T.real) * 0.05; camPath(camB, [[T.real, V(0, 9, 76), V(0, 4.2, 0), 40], [T.sum, V(0, 8, 72), V(0, 4.2, 0), 40]], t);
+    const west = t >= T.west, a0 = west ? 0.5 : -0.6, a = west ? a0 - (t - T.west) / (T.sum - T.west) * Math.PI * 2 : a0 + (t - T.fly) / (T.west - T.fly) * Math.PI * 2 * 1.0, dir = west ? -1 : 1;
+    const p = PP(a), q = PP(a + dir * 0.02); plane.position.copy(p); plane.up.copy(p).normalize(); plane.lookAt(q); plane.scale.setScalar(3.4); plane.visible = t >= T.fly - 0.2; trail.material.color.set(west ? 0x7fd8ff : 0xffd23c);
+    let m = 0; const span = west ? (t - T.west) / (T.sum - T.west) : (t - T.fly) / (T.west - T.fly); for (let i = 0; i < NT; i++) { const s = i / NT; if (s > clamp(span) - 0.012) break; _d.position.copy(PP(a0 + dir * s * Math.PI * 2)); _d.scale.setScalar(1); _d.rotation.set(0, 0, 0); _d.updateMatrix(); trail.setMatrixAt(m++, _d.matrix); } trail.count = m; trail.instanceMatrix.needsUpdate = true; }
+  else { earthG.visible = false; camPath(camB, [[T.sum, V(-3.4, -1.6, 21), V(-1.6, 0.7, 0), 40], [DUR, V(-2.6, -0.8, 25), V(-2.0, 0.6, 0), 40]], t); }
+  postB.render();
+}
+function frameHome(t) {
+  const backNow = t >= T.back, k = backNow ? easeOut(seg(t, T.back, T.back + 0.5)) : 0;
+  sister.scale.setScalar(lerp(0.66, 1.04, k)); sapling.scale.setScalar(lerp(0.5, 1.75, k)); for (const o of parentHair) o.material = backNow ? greyHair : darkHair;
+  for (const p of [hero, sister, parent]) p.userData.pose(t * 1.4 + p.userData.seed, 'stand'); hero.userData.aR.rotation.x = -2.6 + Math.sin(t * 9) * 0.25; hero.userData.aR.rotation.z = 0.35; sister.userData.aL.rotation.x = -2.5 + Math.sin(t * 10 + 1) * 0.3; sister.userData.aL.rotation.z = -0.3;
+  camPath(cam, [[T.home, V(-0.7, 2.3, 12.2), V(-0.6, 1.0, 0), 42], [T.board, V(-0.5, 2.2, 11.4), V(-0.6, 1.0, 0), 42]], t); sun.target.position.set(0, 0, -3); postA.render();
+}
+function frame(t) { if (atHome(t)) frameHome(t); else frameSpace(t); }
+const PILL = 'background:rgba(8,12,30,.74);padding:8px 16px 10px;border-radius:16px;';
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const fmt = (y) => y.toFixed(2);
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.rule ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.rule - 0.5, T.rule - 0.1)) : 0;
+  O.set(O.title, 'You fly at <em>99%</em> of<br>light speed for a year.<br>How long on <em>Earth</em>?'); O.show(O.title, ta); O.title.style.top = '400px'; O.title.style.fontSize = '78px'; O.title.style.left = '40px'; O.title.style.width = '900px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1250px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0;
+  if (t >= T.rule + 0.3 && t < T.home) { chip = 'Not to scale · turn-round ignored'; cha = win(T.rule + 0.3, T.home); } else if (t >= T.home + 0.15 && t < T.back) { chip = 'The day you leave'; cha = win(T.home + 0.15, T.back + 0.25); } else if (t >= T.back && t < T.board) { chip = 'The day you come back'; cha = win(T.back, T.board); }
+  else if (t >= T.board + 0.2 && t < T.real) { chip = 'On board'; cha = win(T.board + 0.2, T.real); } else if (t >= T.real + 0.2 && t < T.sum) { chip = 'Not to scale'; cha = win(T.real + 0.2, T.sum); } else if (t >= T.sum + 0.2 && t < T.end) { chip = 'Not to scale'; cha = win(T.sum + 0.2, T.end); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '300px';
+  // the two clocks: yours counts one year; the Earth's hand races, and its number stays hidden until the sum is done
+  const sy = shipYears(t), known = t >= L[11] + 0.15, ka = atHome(t) ? 0 : (t >= T.rule && t < T.real) || (t >= T.sum && t < T.end) ? Math.min(seg(t, T.rule, T.rule + 0.4), t < T.real ? 1 - seg(t, T.real - 0.3, T.real) : Math.min(seg(t, T.sum, T.sum + 0.4), 1 - seg(t, T.end - 0.2, T.end))) : 0;
+  O.show(clk, ka); if (ka > 0) { const [a, b] = clk.children; a.querySelector('i').style.transform = `rotate(${(sy * 360).toFixed(1)}deg)`; b.querySelector('i').style.transform = `rotate(${(sy * GAMMA * 360).toFixed(1)}deg)`;
+    const va = fmt(sy) + ' <small>yr</small>', vb = known ? fmt(sy * GAMMA) + ' <small>yr</small>' : '? <small>yr</small>'; const A = a.querySelector('.v'), B = b.querySelector('.v'); if (A._h !== va) { A._h = va; A.innerHTML = va; } if (B._h !== vb) { B._h = vb; B.innerHTML = vb; } b.className = known ? 'c hot' : 'c'; }
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (t >= T.calc && t < T.rev) { ca2 = win(T.calc, T.rev); html = '<div class="h">The sum</div>' + row(seg(t, L[6] + 0.3, L[6] + 0.6), '<i>v ÷ c</i> = <b>0.99</b>') + row(seg(t, L[7] + 0.3, L[7] + 0.6), '0.99² = <b>0.9801</b>') + row(seg(t, L[8] + 0.9, L[8] + 1.2), '1 − 0.9801 = <b>0.0199</b>') + row(seg(t, L[9] + 1.2, L[9] + 1.5), '√0.0199 = <b>0.141</b>') + row(seg(t, L[10] + 1.5, L[10] + 1.8), '1 ÷ 0.141 = <b>7.09</b>') + `<div class="n" style="opacity:${seg(t, L[10] + 2.0, L[10] + 2.3).toFixed(3)}">Your clock runs 7.09× slower</div>`; }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  const ba = t >= T.rev && t < T.home ? win(T.rev + 0.25, T.home) : 0; if (ba > 0) O.set(big, '1 year on board<br>= <b>7.09 years</b><br>on Earth<small>At 99% of the speed of light</small>'); O.show(big, ba);
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '410px';
+  if (t >= T.board + 0.3 && t < T.real) { ha = 0; }
+  else if (t >= T.real + 0.3 && t < T.sum) { const west = t >= T.west; if (t < T.fly) O.hudSet('It has been measured', 'Oct 1971', 'Four atomic clocks\nflown round the world'); else O.hudSet(west ? 'Flown westward' : 'Flown eastward', west ? '273 ahead' : '59 behind', (west ? 'Billionths of a second ahead\n' : 'Billionths of a second behind\n') + 'of the clocks on the ground'); ha = win(T.real + 0.3, T.sum); }
+  O.show(O.hud, ha);
+  let lab = ''; const Lb = (x, y, a, html, al) => `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)};${al || ''}">${html}</div>`;
+  if (atHome(t)) { const hp = (p, h) => proj(V(p.position.x, h, p.position.z), cam);
+    if (t < T.back) { const a = win(T.home + 0.2, T.back + 0.2), s = hp(sister, 1.5), y = hp(hero, 2.35); lab += Lb(s[0] - 105, s[1] - 120, a, 'Your sister<b>age 10</b>', PILL); lab += Lb(y[0] - 80, y[1] - 120, a, 'You<b>age 20</b>', PILL); }
+    else { const a = seg(t, T.back + 0.3, T.back + 0.6) * (1 - seg(t, T.board - 0.3, T.board)), s = hp(sister, 2.3), y = hp(hero, 2.35), p = hp(parent, 2.3); lab += Lb(s[0] - 105, s[1] - 120, a, 'Your sister<b>now 17</b>', PILL + 'color:#ffd64a'); lab += Lb(p[0] - 150, p[1] - 120, a, '7 years<b>older</b>', PILL + 'color:#ffd64a'); lab += Lb(y[0] - 80, y[1] - 120, a * seg(t, L[13], L[13] + 0.3), 'You<b>now 21</b>', PILL); } }
+  if (t >= T.board + 0.4 && t < T.real) { const a = win(T.board + 0.4, T.real); lab += Lb(64, 760, a, 'Your own clock<b>ticks normally</b>'); lab += Lb(64, 900, a, 'Your heartbeat<b>feels normal</b>'); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, d, k] of [[T.rule, 0.3, 0.4], [T.rev, 0.3, 0.5], [L[11] + 0.15, 0.25, 0.35], [T.home, 0.3, 0.6], [T.back, 0.35, 0.8], [T.board, 0.3, 0.6], [T.real, 0.3, 0.6], [T.west, 0.25, 0.3], [T.sum, 0.3, 0.6]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>
