@@ -218,6 +218,9 @@ POSTS = {
     salary("ink", "⌨️", "Court Reporter", "$72,420", "Makes word-for-word transcripts of trials and other legal proceedings. A shorter course, not a degree.", 4, n),
     salary("ink", "📁", "Paralegal or Legal Assistant", "$62,890", "Supports lawyers with files, legal research and drafting documents. Usually needs an associate's degree.", 5, n),
     cta_slide("ink", 6, n, kicker="First, you have to pass the degree.")],
+ "S-ready-for-your-next-test": lambda n=2: [
+    question("paper", "⏰", "Are you ready for your next test?", "Try StudyCrest free for 30 days and find out."),
+    cta_slide("paper", 1, n, kicker="Sit a practice test like your real one.")],
 }
 
 if __name__ == "__main__":
