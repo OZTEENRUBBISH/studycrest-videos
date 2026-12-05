@@ -414,13 +414,13 @@
    "kind": "sim",
    "due_at": "2026-12-06T18:00:00+11:00",
    "buffer_post_id": "6b1423a3ad82c0e4502622ee"
+  },
+  {
+   "file": "studycrest-48-fix-maths-discriminant",
+   "kind": "fix",
+   "due_at": "2026-12-06T12:00:00+11:00",
+   "buffer_post_id": "6b1438baa0f36ef161f36c8d"
   }
  ],
- "making": [
-  {
-   "key": "maths-discriminant",
-   "status": "making",
-   "claimed_at": "2026-12-06T03:20:00+11:00"
-  }
- ]
+ "making": []
 }
