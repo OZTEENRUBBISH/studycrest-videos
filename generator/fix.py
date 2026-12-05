@@ -287,6 +287,28 @@ FIX = {
             ("The real amount? Two thousand two hundred and five dollars!", "reveal", "final", "The real amount? $2,205!"),
             ("Now you know exactly where it went wrong.", "explain", "result")] + OFFER,
     hook_caption="The answer key says no, and you can't see why? 🤔", hashtags="#finance #compoundinterest #businessstudies"),
+ # problem: silly slips losing marks. subject: maths. Discriminant of 2x² − 3x − 5 = 0: a = 2, b = −3, c = −5, so b² − 4ac = 9 − 4(2)(−5) = 9 + 40 = 49.
+ # wrong: the minus sign on c dropped, 9 − 40 = −31 (which would mean no real solutions; 49 means two: x = 2.5 and x = −1).
+ "maths-discriminant": dict(tag="MATHS · QUADRATICS", problem="silly slips losing marks", subject="maths",
+    q="Find the discriminant of 2x² − 3x − 5 = 0. How many real solutions does it have?",
+    lines=["b² − 4ac, with c = −5", "= 9 − 40", "= −31, no solutions"], wrong=1,
+    hint="Hint: minus times a minus?", fix="= 9 + 40", final="= 49, two solutions",
+    hook=Q3("One tiny", "minus sign.", "Marks gone?"), cover=("One tiny", "minus sign.", "Marks gone?"),
+    heads=dict(problem=("You knew the formula.", "One sign changed everything."), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right answer:", "49, two solutions.")),
+    script=[("Lost marks to one tiny minus sign?", "hook", "hook"),
+            ("Find the discriminant of this quadratic.", "explain", "q"),
+            ("You know the formula, so you write it down.", "explain", "w0"),
+            ("Your answer comes out as negative thirty-one.", "explain", "w2", "Your answer comes out as −31."),
+            ("No solutions at all? Something's off.", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("Here's the hint: minus times a minus?", "explain", "hint"),
+            ("Two minuses make a plus. Add the forty.", "explain", "fix", "Two minuses make a plus. Add the 40."),
+            ("The real answer? Forty-nine!", "reveal", "final", "The real answer? 49!"),
+            ("Two real solutions, caught before you hand it in.", "explain", "result")] + OFFER,
+    hook_caption="Lost marks to one tiny minus sign? 😩", hashtags="#maths #quadratics #mathsstudent"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).
