@@ -265,6 +265,28 @@ FIX = {
             ("The real award? Sixty thousand dollars!", "reveal", "final", "The real award? $60,000!"),
             ("You caught it tonight, before the exam.", "explain", "result")] + OFFER,
     hook_caption="Cramming the night before, with nobody to check your working? 😬", hashtags="#law #lawstudent #torts"),
+ # problem: not knowing why an answer is wrong. subject: finance. Compound interest: 2000 x 1.05² = 2000 x 1.1025 = $2,205.
+ # wrong: the two years multiplied instead of used as the power, 2000 x 1.05 x 2 = $4,200.
+ "finance-compound": dict(tag="FINANCE · COMPOUND INTEREST", problem="not knowing why an answer is wrong", subject="finance",
+    q="$2,000 is invested at 5% p.a., compounded annually, for 2 years. Find the final amount.",
+    lines=["A = P × (1 + r)²", "= 2000 × 1.05 × 2", "= $4,200"], wrong=1,
+    hint="Hint: squared, or times 2?", fix="= 2000 × 1.05²", final="= $2,205",
+    hook=Q3("Answer key", "says no.", "But why?"), cover=("Answer key", "says no.", "But why?"),
+    heads=dict(problem=("Your answer doesn't match.", "But which line is wrong?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Now you know why:", "$2,205, not $4,200.")),
+    script=[("The answer key says no, and you can't see why?", "hook", "hook"),
+            ("Two thousand dollars at five percent, for two years.", "explain", "q", "$2,000 at 5%, for 2 years."),
+            ("It's compound interest, so you write the formula.", "explain", "w0"),
+            ("And you get four thousand two hundred dollars.", "explain", "w2", "And you get $4,200."),
+            ("The answer key says a lot less. But why?", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, squared, or times two?", "explain", "hint"),
+            ("Two years is a power, not a times.", "explain", "fix"),
+            ("The real amount? Two thousand two hundred and five dollars!", "reveal", "final", "The real amount? $2,205!"),
+            ("Now you know exactly where it went wrong.", "explain", "result")] + OFFER,
+    hook_caption="The answer key says no, and you can't see why? 🤔", hashtags="#finance #compoundinterest #businessstudies"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).

@@ -237,7 +237,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `physics-night-before` (leaving study to the night before: Test Predictor's real screens again, told as one night left, sit one practice test tonight and get it marked; 3 Dec 2026),
 `accounting-depreciation` (not knowing why an answer is wrong: the residual value left out of straight-line depreciation, the hint asks about it; 4 Dec 2026),
 `economics-inflation` (silly slips: the rise in the price index divided by the new index instead of the old one, 4.8% where the answer is 5%; 5 Dec 2026),
-`law-night-before` (leaving study to the night before: revising late with nobody to check the working, the line-by-line check flags 25% of the damages taken instead of 25% off; 5 Dec 2026).
+`law-night-before` (leaving study to the night before: revising late with nobody to check the working, the line-by-line check flags 25% of the damages taken instead of 25% off; 5 Dec 2026),
+`finance-compound` (not knowing why an answer is wrong: compound interest with the two years multiplied instead of used as the power, $4,200 where the answer is $2,205; 6 Dec 2026).
 
 ## StudyCrest Business reels (owner's instruction, 15 Nov 2026: 2 reels + 1 swipe post a day)
 
