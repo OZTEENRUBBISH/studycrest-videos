@@ -408,6 +408,12 @@
    "kind": "fix",
    "due_at": "2026-12-06T06:00:00+11:00",
    "buffer_post_id": "6b141cecd6128a66acaf0bc4"
+  },
+  {
+   "file": "sim-40-seawater",
+   "kind": "sim",
+   "due_at": "2026-12-06T18:00:00+11:00",
+   "buffer_post_id": "6b1423a3ad82c0e4502622ee"
   }
  ],
  "making": []
