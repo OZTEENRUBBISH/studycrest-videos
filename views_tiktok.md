@@ -352,3 +352,38 @@ What stands out: for a sixth day every post since the restart on 28 Nov sits in 
 | studycrest-44-fix-accounting-depreciation | ad (fix) | 4 Dec 12:02pm | 17 h | 92 | 1 | 0 | 0 | not judged yet |
 
 What stands out: for an eighth day every post since the restart on 28 Nov sits in the same narrow band (117 to 220 views), ads and simulations alike; nothing since 26 Nov has reached 300, and with studycrest-29 (503) now outside the 7-day window there is no "seen" post left in the week. Ads: 10 judged, all "slow", 117 to 192 views (middle value 167.5), average watch time 1.3 to 3.4 s; the seven judged "Problem → Fix" ads (117 to 192) sit in the same band as the older spots. Simulations: 14 judged, all "slow", 145 to 220 views (middle value 181), average watch time 3.4 to 21.7 s. sim-36-rings has the most likes of the week (9) and by far the longest average watch time (21.7 s), but the same views as the rest (177). Posts barely move after their first day or two. Two simulation slots were missed in the last 24 hours, so the account posted two videos instead of four. Metrics were refreshed at 9:37pm on 4 Dec, so each reading is about 7.5 hours younger than the "live for" column. Best of the week: sim-25-sthelens (220). Worst judged: studycrest-37-fix-physics-test-predictor (117).
+
+## 2026-12-06 (checked 5:14am Sydney)
+
+**Overall: watch.** Of the six judged posts from the last 3 days, one is "seen" (studycrest-42, 332) and five are "slow" (148 to 178 views); views are not rising day on day. No posts with status error. Posting is back on schedule: four posts went out in the last 24 hours (studycrest-45 at 6:02am, studycrest-46 at 12:02pm, sim-38-everest at 6:01pm on 5 Dec, sim-39-carrington at 12:03am on 6 Dec). Across the 22 judged posts this week: 2 "seen", 20 "slow", none "not travelling".
+
+| Post | Kind | Sent (Sydney) | Live for | Views | Likes | Comments | Shares | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| sim-27-moonclose | simulation | 29 Nov 6:01am | 167 h | 184 | 6 | 0 | 0 | slow |
+| studycrest-31-nursing-dose | ad (spot) | 29 Nov 12:02pm | 161 h | 122 | 0 | 0 | 0 | slow |
+| sim-28-jupiter | simulation | 29 Nov 6:01pm | 155 h | 213 | 4 | 2 | 0 | slow |
+| sim-29-tacoma | simulation | 30 Nov 12:02am | 149 h | 199 | 2 | 0 | 0 | slow |
+| studycrest-36-fix-finance-interest | ad (fix) | 30 Nov 6:01am | 143 h | 158 | 1 | 0 | 0 | slow |
+| studycrest-33-maths-averages | ad (spot) | 30 Nov 12:02pm | 137 h | 187 | 1 | 0 | 0 | slow |
+| sim-30-hammer | simulation | 30 Nov 6:02pm | 131 h | 145 | 2 | 0 | 0 | slow |
+| sim-31-balloons | simulation | 1 Dec 12:04am | 125 h | 366 | 3 | 0 | 1 | seen |
+| studycrest-37-fix-physics-test-predictor | ad (fix) | 1 Dec 6:04am | 119 h | 117 | 1 | 0 | 0 | slow |
+| studycrest-38-fix-chemistry-molar-mass | ad (fix) | 1 Dec 12:03pm | 113 h | 183 | 1 | 0 | 0 | slow |
+| sim-32-orbit | simulation | 1 Dec 6:01pm | 107 h | 162 | 5 | 0 | 0 | slow |
+| sim-33-thunder | simulation | 2 Dec 12:05am | 101 h | 189 | 6 | 1 | 0 | slow |
+| studycrest-39-fix-maths-pythagoras | ad (fix) | 2 Dec 6:04am | 95 h | 181 | 5 | 0 | 0 | slow |
+| studycrest-40-fix-physics-practice-questions | ad (fix) | 2 Dec 12:01pm | 89 h | 192 | 1 | 0 | 0 | slow |
+| sim-34-jump | simulation | 2 Dec 6:01pm | 83 h | 207 | 4 | 0 | 0 | slow |
+| sim-35-rain | simulation | 3 Dec 12:06am | 77 h | 156 | 5 | 0 | 0 | slow |
+| studycrest-41-fix-nursing-tablets | ad (fix) | 3 Dec 6:05am | 71 h | 149 | 1 | 0 | 0 | slow |
+| studycrest-42-fix-engineering-stress | ad (fix) | 3 Dec 12:02pm | 65 h | 332 | 8 | 0 | 0 | seen |
+| sim-36-rings | simulation | 3 Dec 6:02pm | 59 h | 177 | 10 | 0 | 0 | slow |
+| sim-37-mercury | simulation | 4 Dec 12:04am | 53 h | 178 | 3 | 0 | 0 | slow |
+| studycrest-43-fix-physics-night-before | ad (fix) | 4 Dec 6:04am | 47 h | 148 | 1 | 0 | 0 | slow |
+| studycrest-44-fix-accounting-depreciation | ad (fix) | 4 Dec 12:02pm | 41 h | 158 | 1 | 0 | 0 | slow |
+| studycrest-45-fix-economics-inflation | ad (fix) | 5 Dec 6:02am | 23 h | 185 | 5 | 0 | 0 | not judged yet |
+| studycrest-46-fix-law-night-before | ad (fix) | 5 Dec 12:02pm | 17 h | 99 | 0 | 0 | 0 | not judged yet |
+| sim-38-everest | simulation | 5 Dec 6:01pm | 11 h | 148 | 7 | 0 | 1 | not judged yet |
+| sim-39-carrington | simulation | 6 Dec 12:03am | 5 h | 24 | 0 | 0 | 0 | not judged yet |
+
+What stands out: two posts crossed 300 for the first time since 26 Nov, and both did it late: sim-31-balloons went from 200 to 366 on its fifth day and studycrest-42 from 177 to 332 on its third. Every other judged post is still in the 117 to 213 band and did not move since yesterday. Ads: 11 judged, 1 "seen" and 10 "slow", 117 to 332 views (middle value 158), average watch time 1.3 to 3.3 s. Simulations: 11 judged, 1 "seen" and 10 "slow", 145 to 366 views (middle value 184), average watch time 3.4 to 21.6 s. sim-36-rings again has the most likes (10) and the longest average watch time (21.6 s) but ordinary views (177). Early reading: sim-38-everest has 148 views, 7 likes and a share after about 9 hours of counted time. Metrics were refreshed at 3:30am on 6 Dec (sim-37 at 8:38pm on 5 Dec), so each reading is about 2 hours younger than the "live for" column. Best of the week: sim-31-balloons (366). Worst judged: studycrest-37-fix-physics-test-predictor (117).
