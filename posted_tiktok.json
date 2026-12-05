@@ -420,6 +420,12 @@
    "kind": "fix",
    "due_at": "2026-12-06T12:00:00+11:00",
    "buffer_post_id": "6b1438baa0f36ef161f36c8d"
+  },
+  {
+   "file": "sim-41-lightspeed",
+   "kind": "sim",
+   "due_at": "2026-12-07T00:00:00+11:00",
+   "buffer_post_id": "6b143e7bb72dcf877c4d3639"
   }
  ],
  "making": []
