@@ -438,13 +438,13 @@
    "kind": "sim",
    "due_at": "2026-12-07T18:00:00+11:00",
    "buffer_post_id": "6b157764c6ec56036c77a7d4"
+  },
+  {
+   "file": "studycrest-50-fix-physics-kinetic-energy",
+   "kind": "fix",
+   "due_at": "2026-12-07T12:00:00+11:00",
+   "buffer_post_id": "6b158b9cb623788d98b7c96b"
   }
  ],
- "making": [
-  {
-   "key": "physics-kinetic-energy",
-   "status": "making",
-   "claimed_at": "2026-12-07T03:20:00+11:00"
-  }
- ]
+ "making": []
 }
