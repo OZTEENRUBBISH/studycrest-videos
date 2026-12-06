@@ -331,6 +331,28 @@ FIX = {
             ("The real answer? Zero point one moles!", "reveal", "final", "The real answer? 0.1 moles!"),
             ("You caught it tonight, with time to spare.", "explain", "result")] + OFFER,
     hook_caption="Exam tomorrow, and you only started tonight? 😬", hashtags="#chemistry #moles #lastminutestudy"),
+ # problem: not knowing why an answer is wrong. subject: physics. KE = 0.5 x m x v²: 72 km/h = 72 / 3.6 = 20 m/s, so 0.5 x 1200 x 20² = 240,000 J.
+ # wrong: the speed left in km/h, 0.5 x 1200 x 72² = 3,110,400 J (about thirteen times too big).
+ "physics-kinetic-energy": dict(tag="PHYSICS · KINETIC ENERGY", problem="not knowing why an answer is wrong", subject="physics",
+    q="A 1,200 kg car travels at 72 km/h. Find its kinetic energy.",
+    lines=["KE = 0.5 × m × v²", "= 0.5 × 1200 × 72²", "= 3,110,400 J"], wrong=1,
+    hint="Hint: is the speed in m/s?", fix="= 0.5 × 1200 × 20²", final="= 240,000 J",
+    hook=Q3("Answer's", "miles off.", "But why?"), cover=("Answer's", "miles off.", "But why?"),
+    heads=dict(problem=("Your answer is far too big.", "But which line is wrong?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Now you know why:", "240,000 J, not 3 million.")),
+    script=[("Your answer is miles off, and you can't see why?", "hook", "hook"),
+            ("A car at seventy-two kilometres an hour.", "explain", "q", "A car at 72 km/h."),
+            ("You know the energy formula, so you write it.", "explain", "w0"),
+            ("You get over three million joules.", "explain", "w2", "You get over 3 million joules."),
+            ("The answer key says far less. But why?", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is the speed in metres per second?", "explain", "hint"),
+            ("Seventy-two kilometres an hour is twenty metres per second.", "explain", "fix", "72 km/h is 20 m/s."),
+            ("The real energy? Two hundred and forty thousand joules!", "reveal", "final", "The real energy? 240,000 joules!"),
+            ("Now you know exactly where it went wrong.", "explain", "result")] + OFFER,
+    hook_caption="Your answer is miles off, and you can't see why? 🤔", hashtags="#physics #kineticenergy #physicsstudent"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).

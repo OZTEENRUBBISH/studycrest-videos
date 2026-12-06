@@ -240,7 +240,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `law-night-before` (leaving study to the night before: revising late with nobody to check the working, the line-by-line check flags 25% of the damages taken instead of 25% off; 5 Dec 2026),
 `finance-compound` (not knowing why an answer is wrong: compound interest with the two years multiplied instead of used as the power, $4,200 where the answer is $2,205; 6 Dec 2026),
 `maths-discriminant` (silly slips: the minus sign on c dropped in the discriminant, so 9 − 40 = −31 and "no solutions" where the answer is 9 + 40 = 49, two solutions; 6 Dec 2026),
-`chemistry-night-before` (leaving study to the night before: only started tonight and racing through, the volume left in millilitres in n = c × V, 100 mol where the answer is 0.10 mol; 7 Dec 2026).
+`chemistry-night-before` (leaving study to the night before: only started tonight and racing through, the volume left in millilitres in n = c × V, 100 mol where the answer is 0.10 mol; 7 Dec 2026),
+`physics-kinetic-energy` (not knowing why an answer is wrong: the speed left in km/h in the kinetic energy formula, 3,110,400 J where the answer is 240,000 J, the hint asks whether the speed is in m/s; 7 Dec 2026).
 
 ## StudyCrest Business reels (owner's instruction, 15 Nov 2026: 2 reels + 1 swipe post a day)
 
