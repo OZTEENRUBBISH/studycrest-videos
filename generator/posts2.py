@@ -221,6 +221,12 @@ POSTS = {
  "S-ready-for-your-next-test": lambda n=2: [
     question("paper", "⏰", "Are you ready for your next test?", "Try StudyCrest free for 30 days and find out."),
     cta_slide("paper", 1, n, kicker="Sit a practice test like your real one.")],
+ "T-dont-walk-into-your-test-cold": lambda n=5: [
+    cover("blue", "🧊", "Don't walk into", "StudyCrest's Test Predictor writes a practice test from your test notice and a past paper.", 0, n, accent="your test cold"),
+    steps_slide("blue", "Here's how it works", [("Add the notice and a past paper", "Scan them, choose photos or add a PDF"), ("Get your predicted test", "Same number of questions and marks"), ("Sit it on the clock", "A timer shows the time you'd have"), ("See your marks", "The mistakes to fix and what to study next")], 1, n),
+    shot_slide("blue", "Your predicted test, ready to sit", "tp_landing.png", (8, 420, 788, 690), "Built from your test notice and a past paper.", 2, n),
+    shot_slide("blue", "Built like your real test", "tp_sample.png", (0, 570, 1316, 910), "Same number of questions and marks as your test notice.", 3, n),
+    cta_slide("blue", 4, n)],
 }
 
 if __name__ == "__main__":
