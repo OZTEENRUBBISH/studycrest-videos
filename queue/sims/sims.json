@@ -568,6 +568,17 @@
     "https://www.usgs.gov/water-science-school/science/water-density",
     "https://howthingsfly.si.edu/ask-an-explainer/why-doesnt-air-pressure-squash-you"
    ]
+  },
+  {
+   "file": "sim-43-heart.mp4",
+   "title": "How many times will your heart beat in your life?",
+   "made": "2026-12-07",
+   "caption": "How many times will your heart beat in your whole life? Work it out: a normal resting heart beats 60 to 100 times a minute, so take 70. A day has 60 × 24 = 1,440 minutes, so that's 70 × 1,440 = 100,800 beats a day. Times 365 days is 36,792,000 a year, and times 80 years is 2,943,360,000: almost three billion. Count that high at one number a second and you'd be counting for over 93 years. ❤️\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #biology #heart #heartbeat #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Resting heart rate: Mayo Clinic, 'A normal resting heart rate ranges from 60 to 100 beats per minute for adults' (read 7 Dec 2026); the film says 'a normal heart beats sixty to a hundred times' in 'one minute, at rest' and takes 70 as its example ('Let's use seventy beats a minute', shown 'Say 70 beats a minute'). Arithmetic run (and asserted in the page and in audio_heart.py): 60 × 24 = 1,440 minutes in a day; 70 × 1,440 = 100,800 beats a day (said 'about a hundred thousand', shown 100,800); 100,800 × 365 = 36,792,000 a year (said 'nearly thirty-seven million'); 36,792,000 × 80 = 2,943,360,000 (said 'almost three billion'); counting one number a second: 2,943,360,000 s ÷ (365.25 × 86,400 s) = 93.3 years (said 'over ninety years', shown 'over 93 years'). Cross-check: Cleveland Clinic, 'Your heart beats about 100,000 times per day' and 'During the average person's lifetime, their heart beats more than 2.6 billion times', the same size as the film's answer for its stated example of 70 a minute and 80 years. Simplifications, labelled on screen: the heart is a drawn symbol shown large ('Heart not to scale'); 70 a minute for a whole life and a life of 80 years are examples ('Say', 'Now imagine you live to eighty'), real rates rise with exercise and are faster in childhood, which would make the real total somewhat higher; leap days are left out of the 365. The idea's line that the heart is 'about the size of your fist' was dropped: Cleveland Clinic gives an adult heart as 'about the size of two hands clasped together' and a child's as a single fist. 'Never takes a day off' is used instead of 'never rests' because the heart muscle relaxes between beats. Narration: Kokoro blend through voice.py (huggingface.co not reachable, so no Chatterbox), every line transcribed and matched ('all lines clear', 'all lines fit', 47.0 s, 139 words).",
+   "sources": [
+    "https://www.mayoclinic.org/healthy-lifestyle/fitness/expert-answers/heart-rate/faq-20057979",
+    "https://health.clevelandclinic.org/facts-about-the-heart"
+   ]
   }
  ]
 }

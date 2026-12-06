@@ -1,0 +1,163 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How many times will your heart beat in your life?  Told as a problem being solved: the question, one minute at rest (normal is 60 to 100 beats,
+// the film takes 70), one day (60 x 24 = 1,440 minutes, x 70 = 100,800 beats, the sun going round once), one year (x 365 = 36,792,000, every day laid
+// out on the field), a lifetime (x 80 = 2,943,360,000, eighty lights round the track), then what that means: counting one a second takes over 93 years.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, cloud, skyDome, stars, overlay, capAt, proj, tower, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/47.0/*END*/;
+const L = /*L*/[0.35, 2.526, 4.718, 6.188, 8.682, 10.719, 12.351, 14.794, 18.347, 21.914, 24.788, 27.548, 29.741, 32.656, 34.96, 36.905, 39.0, 40.786, 43.919]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.67, 6.13, "Start with <em>one minute</em>,<br>at rest."], [6.14, 8.62, "A normal heart beats<br><em>60 to 100</em> times."], [8.63, 10.31, "Let's use <em>70 beats</em><br>a minute."], [10.67, 12.29, "Now, how many <em>minutes</em><br>are in a day?"], [12.3, 14.73, "<em>60 minutes</em> an hour,<br><em>24 hours</em> a day."], [14.74, 18.29, "<em>60 × 24</em> is<br><em>1,440</em>."], [18.3, 21.5, "70 times that? About<br><em>100,000 beats a day</em>!"], [21.86, 24.73, "Now multiply by<br><em>365 days</em>."], [24.74, 27.14, "That's nearly<br><em>37 million</em> beats a year."], [27.5, 29.19, "Now imagine you live<br>to <em>eighty</em>."], [29.69, 31.75, "That's almost<br><em>three billion</em> heartbeats!"], [32.61, 34.9, "Try counting that high,<br><em>one number a second</em>."], [34.91, 36.84, "You'd be counting for<br>over <em>ninety years</em>!"], [36.86, 38.49, "With <em>no sleep</em><br>and no breaks."], [38.95, 40.73, "And your heart never<br>takes <em>a day off</em>."], [40.74, 43.41, "One muscle. <em>Three billion</em><br>beats. One lifetime."]]/*END*/;
+const BPM = 70, MIN_DAY = 60 * 24, DAY = BPM * MIN_DAY, YEAR = DAY * 365, LIFE = YEAR * 80, COUNT_Y = LIFE / (365.25 * 86400);
+if (MIN_DAY !== 1440 || DAY !== 100800 || YEAR !== 36792000 || LIFE !== 2943360000 || !(COUNT_Y > 93 && COUNT_Y < 94)) throw new Error('sum is wrong');
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:600px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.76);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:48px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  .lab{background:rgba(8,12,30,.62);border-radius:16px;padding:8px 16px 10px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.7),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// =====================================================  the school sports field: a running track, a grandstand, trees and the city beyond
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xd6e7f3, 160, 900);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 3000);
+const sky = skyDome(0x2a74d6, 0xcfe6f7, 0xc3d7e4); world.add(sky); const hemi = new THREE.HemisphereLight(0xe6f0ff, 0x9fb38a, 1.5); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe9cc, 2.7); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+{ const r = 34; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 220 }); sun.shadow.camera.updateProjectionMatrix(); }
+const starP = stars(rng(9), 1800, 700); starP.material.opacity = 0; world.add(starP);
+const sunBall = new THREE.Mesh(new THREE.SphereGeometry(16, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff2c0, fog: false })); world.add(sunBall);
+const moonBall = new THREE.Mesh(new THREE.SphereGeometry(11, 16, 12), new THREE.MeshBasicMaterial({ color: 0xe9eefc, fog: false })); world.add(moonBall);
+const SKY_D = [new THREE.Color(0x2a74d6), new THREE.Color(0xcfe6f7), new THREE.Color(0xc3d7e4)], SKY_N = [new THREE.Color(0x050a24), new THREE.Color(0x1b2a5c), new THREE.Color(0x0c1226)];
+const ZS = 1.6, RI = 9, RO = 13, RP = 14.7;                           // the oval: x = r cos a, z = r * ZS sin a
+const oval = (r, a, y = 0) => V(r * Math.cos(a), y, r * ZS * Math.sin(a));
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), mat(0x69ad55)); g.position.y = -0.06; g.receiveShadow = true; world.add(g);
+  const ring = (r0, r1, col, y) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 96).rotateX(-Math.PI / 2), mat(col)); m.scale.z = ZS; m.position.y = y; m.receiveShadow = true; world.add(m); return m; };
+  ring(RI, RO, 0xc9563f, 0.0); for (let k = 0; k <= 4; k++) ring(RI + k - 0.04, RI + k + 0.04, 0xffffff, 0.012);
+  const inf = new THREE.Mesh(new THREE.CircleGeometry(RI - 0.04, 96).rotateX(-Math.PI / 2), mat(0x7cc264)); inf.scale.z = ZS; inf.position.y = 0.0; inf.receiveShadow = true; world.add(inf);
+  for (let k = -5; k <= 5; k++) { if (k % 2) continue; const s = box(2 * Math.sqrt(Math.max(0, RI * RI - Math.pow(k * 2.4 / ZS, 2))) - 0.4, 0.004, 2.4, 0x73b95d, 0, 0.004, k * 2.4); s.castShadow = false; world.add(s); }   // mown stripes
+  { const f = box(2.2, 0.02, 0.12, 0xffffff, RI + 2, 0.03, 0.4); f.castShadow = false; world.add(f); }                                  // finish line
+  const Rt = rng(31);
+  // grandstand on the left of the track and a school building on the right
+  { const gs = new THREE.Group(); for (let r = 0; r < 6; r++) { gs.add(box(1.3, 0.5 + r * 0.55, 30, r % 2 ? 0x9aa3ad : 0xb9c2cc, -r * 1.3, (0.5 + r * 0.55) / 2, 0)); gs.add(box(1.0, 0.12, 29.4, [0x2f56d6, 0xf2c94c][r % 2], -r * 1.3 + 0.05, 0.56 + r * 0.55, 0)); }
+    gs.add(box(0.4, 6.5, 30, 0x7d8794, -8.2, 3.25, 0)); const rf = box(9.5, 0.25, 31, 0xe9e6df, -4.0, 6.6, 0); rf.rotation.z = -0.1; gs.add(rf); for (const z of [-14.5, 0, 14.5]) gs.add(box(0.25, 6.4, 0.25, 0x7d8794, 0.3, 3.2, z));
+    for (let i = 0; i < 26; i++) { const p = person(Rt, 'sit'); const r = Math.floor(Rt() * 6); p.position.set(-r * 1.3 + 0.1, 0.62 + r * 0.55 - 0.1, -13 + Rt() * 26); p.rotation.y = Math.PI / 2; p.userData.pose(0, 'sit'); gs.add(p); }
+    gs.position.set(-RO - 4.5, 0, -2); world.add(shadowAll(gs)); }
+  { const sc = new THREE.Group(); sc.add(box(12, 9, 44, 0xd9cdb6, 0, 4.5, 0)); sc.add(box(12.6, 0.5, 44.6, 0xa5644c, 0, 9.25, 0)); for (let f = 0; f < 2; f++) for (let i = 0; i < 11; i++) { const w = box(0.1, 2.0, 2.4, 0x9fc3e8, -6.02, 2.6 + f * 4, -20 + i * 4); w.castShadow = false; sc.add(w); } sc.add(box(0.2, 3.2, 3.0, 0x2f56d6, -6.05, 1.6, 0));
+    sc.position.set(RO + 16, 0, -14); world.add(shadowAll(sc)); }
+  for (let i = 0; i < 90; i++) { const a = Rt() * 6.283, r = 34 + Rt() * 110; let x = r * Math.cos(a), z = r * Math.sin(a) * 1.2 - 20; if (Math.abs(x) < 30 && z > -34 && z < 40) continue; if (x > 20 && x < 38 && z > -40 && z < 12) continue;
+    const t = new THREE.Group(), h = 2.5 + Rt() * 3; t.add(box(0.5, h, 0.5, 0x7a5a3c, 0, h / 2, 0)); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.9 + Rt() * 1.5, 0), mat([0x3fa35a, 0x2e8b4a, 0x58b868][k])); c.position.set((Rt() - 0.5) * 1.8, h + 1 + k * 0.9, (Rt() - 0.5) * 1.8); t.add(c); } t.position.set(x, 0, z); world.add(shadowAll(t)); }
+  for (let i = 0; i < 30; i++) { const tw = tower(Rt, 16 + Rt() * 12, 40 + Math.pow(Rt(), 1.6) * 130, 16 + Rt() * 12, {}); tw.position.set(-380 + i * 26 + Rt() * 8, 0, -230 - Rt() * 110); world.add(tw); }
+  for (let i = 0; i < 14; i++) { const c = cloud(Rt); c.position.set(-420 + i * 64 + Rt() * 30, 110 + Rt() * 90, -340 - Rt() * 200); c.scale.setScalar(1.6 + Rt() * 1.6); world.add(c); }
+  // hurdles and cones beside the track
+  for (let i = 0; i < 4; i++) { const h = new THREE.Group(); h.add(box(1.1, 0.07, 0.05, 0xffffff, 0, 0.9, 0)); h.add(box(1.1, 0.07, 0.05, 0x222222, 0, 0.82, 0)); for (const x of [-0.5, 0.5]) h.add(box(0.05, 0.9, 0.05, 0x9aa3ad, x, 0.45, 0)); h.position.set(RO + 1.6, 0, 6 + i * 1.6); world.add(shadowAll(h)); }
+  for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 6), mat(0xf2994a)); c.position.set(-6.5 + i * 0.7, 0.21, 12.6); world.add(shadowAll(c)); } }
+
+// joggers warming up on the far side of the track (they never cross in front of the camera)
+const runners = []; { const Rr = rng(4); for (let i = 0; i < 5; i++) { const p = person(Rr, 'walk', { shorts: true }); p.userData.a0 = 0.8 - i * 0.25; p.userData.r = RI + 0.5 + (i * 3 % 4); p.userData.w = 0.07; world.add(p); runners.push(p); } }
+
+// you, on the grass inside the track
+const HERO = V(0, 0, 9.2);
+const hero = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12, shoe: 0xffffff }); hero.scale.setScalar(1.0); hero.position.copy(HERO); world.add(hero);
+// ----- the heart (drawn large): a low-poly heart floating beside you, beating at 70 a minute, and a small one on your chest
+function heartGeo(s, depth) { const sh = new THREE.Shape(); sh.moveTo(25, 25); sh.bezierCurveTo(25, 25, 20, 0, 0, 0); sh.bezierCurveTo(-30, 0, -30, 35, -30, 35); sh.bezierCurveTo(-30, 55, -10, 77, 25, 95); sh.bezierCurveTo(60, 77, 80, 55, 80, 35); sh.bezierCurveTo(80, 35, 80, 0, 50, 0); sh.bezierCurveTo(35, 0, 25, 25, 25, 25);
+  const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 9, bevelThickness: 9, curveSegments: 5 }); g.translate(-25, -47.5, -depth / 2); g.rotateZ(Math.PI); g.scale(s / 110, s / 110, s / 110); return g; }
+const heartM = new THREE.MeshStandardMaterial({ color: 0xe8384f, flatShading: true, roughness: 0.45, emissive: 0xb0102a, emissiveIntensity: 0.55 });
+const heart = new THREE.Mesh(heartGeo(1.1, 26), heartM); heart.castShadow = true; world.add(heart);
+const HEART = V(0.8, 2.55, 9.2);
+const chest = new THREE.Mesh(heartGeo(0.13, 20), new THREE.MeshBasicMaterial({ color: 0xff4a62 })); hero.userData.hips.add(chest); chest.position.set(0.07, 0.42, 0.14);
+const glowM = new THREE.MeshBasicMaterial({ color: 0xff5a70, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }); const glow = new THREE.Mesh(new THREE.SphereGeometry(0.95, 20, 14), glowM); world.add(glow);
+// the beat: a quick double thump every 60/70 of a second
+const beat = (t) => { const p = (t * BPM / 60) % 1; return Math.exp(-Math.pow((p - 0.06) / 0.05, 2)) + 0.55 * Math.exp(-Math.pow((p - 0.36) / 0.06, 2)); };
+
+// ----- one year: 365 days laid out on the grass, month by month (3 months across, 4 rows)
+const MD = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; if (MD.reduce((a, b) => a + b, 0) !== 365) throw new Error('days');
+const dayM = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), days = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.12, 0.4), dayM, 365); days.castShadow = true; days.receiveShadow = true; days.frustumCulled = false; world.add(days);
+const DP = []; { const cols = [0x5b86ff, 0xffd64a, 0xff7eb6, 0x2bb673, 0xf2994a, 0x9b59b6]; const c = new THREE.Color(); let n = 0; for (let m = 0; m < 12; m++) { const bx = (m % 3 - 1) * 4.1, bz = -8.6 + Math.floor(m / 3) * 3.25; for (let d = 0; d < MD[m]; d++) { DP.push([bx + (d % 7 - 3) * 0.5, bz + Math.floor(d / 7) * 0.5]); days.setColorAt(n++, c.set(cols[m % 6])); } } days.instanceColor.needsUpdate = true; }
+const _d = new THREE.Object3D();
+function setDays(n, t, t0, t1) { days.visible = n > 0; if (!n) return; for (let i = 0; i < 365; i++) { const ti = t0 + (t1 - t0) * i / 365, s = i < n ? 0.4 + 0.6 * easeOut(seg(t, ti, ti + 0.25)) : 0.0001; _d.position.set(DP[i][0], 0.06 * s, DP[i][1]); _d.scale.setScalar(s); _d.updateMatrix(); days.setMatrixAt(i, _d.matrix); } days.instanceMatrix.needsUpdate = true; }
+// ----- a lifetime: eighty lights round the track, one for each year
+const pilOn = new THREE.MeshBasicMaterial({ color: 0xffd64a }), pilOff = mat(0x8892a0), pillars = [];
+for (let i = 0; i < 80; i++) { const a = Math.PI / 2 - (i + 0.5) / 80 * Math.PI * 2, p = new THREE.Group(); p.add(box(0.16, 1.5, 0.16, 0x59626e, 0, 0.75, 0)); const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), pilOff); l.position.y = 1.8; p.add(l); p.userData.l = l; p.position.copy(oval(RP, a)); world.add(p); pillars.push(p); }
+const post = makePost(renderer, world, cam, { bloom: 0.2, bloomThreshold: 0.9, warm: 0.03, sat: 1.16 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { min: L[2] - 0.3, day: L[5] - 0.3, year: L[9] - 0.3, life: L[11] - 0.3, rev: L[12] - 0.3, count: L[13] - 0.35, fin: L[16] - 0.3, end: L[18] - 0.25 };
+const D0 = L[6] + 0.2, D1 = L[8] + 2.6;                                   // the day that goes round once while the day's sum is done
+const Y0 = L[9] + 0.3, Y1 = L[10] + 1.4, P0 = L[11] + 0.25, P1 = L[12] + 0.15;
+const nDays = (t) => t < Y0 ? 0 : Math.min(365, Math.floor(seg(t, Y0, Y1) * 365 + 1e-6) + (t >= Y0 ? 1 : 0));
+const nYears = (t) => t < P0 ? 0 : Math.min(80, Math.floor(seg(t, P0, P1) * 80 + 1e-6) + 1);
+function camPath(keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); }
+const _c = new THREE.Color();
+function frame(t) {
+  // one day goes round: the sun sets, the stars come out, the sun rises again
+  const du = t >= T.day && t < T.year ? seg(t, D0, D1) : 0, night = t >= T.day && t < T.year ? smooth(seg(du, 0.2, 0.42)) * (1 - smooth(seg(du, 0.6, 0.82))) : 0, dayl = 1 - night;
+  const U = sky.material.uniforms; U.top.value.copy(SKY_D[0]).lerp(SKY_N[0], night); U.mid.value.copy(SKY_D[1]).lerp(SKY_N[1], night); U.bot.value.copy(SKY_D[2]).lerp(SKY_N[2], night);
+  world.fog.color.set(0xd6e7f3).lerp(_c.set(0x16224a), night); hemi.intensity = 1.5 - 1.0 * night; sun.intensity = 2.7 * (1 - 0.82 * night); sun.color.set(0xffe9cc).lerp(_c.set(0x9db4ff), night); starP.material.opacity = 0.9 * night; starP.visible = night > 0.02;
+  const sa = 0.95 - du * Math.PI * 2;                                        // the sun's angle in the sky during the day that goes round
+  sunBall.position.set(-Math.sin(sa - 0.95) * 420 + 120, Math.cos(sa - 0.95) * 330 + 20 - (du > 0 && du < 1 ? 0 : 0), -520); sunBall.visible = false;
+  moonBall.position.set(60, 150 * night + 60, -520); moonBall.visible = night > 0.05; moonBall.material.opacity = night;
+  sun.target.position.set(0, 0, 0); sun.position.set(22 - 10 * night, 52, 34);
+  // runners
+  for (const p of runners) { const a = p.userData.a0 - t * p.userData.w, q = oval(p.userData.r, a), q2 = oval(p.userData.r, a - 0.02); p.position.copy(q); p.rotation.y = Math.atan2(q2.x - q.x, q2.z - q.z); p.userData.pose(t * 5.5 + p.userData.a0 * 9, 'walk'); }
+  // you and your heart
+  const u = hero.userData; u.pose(t * 1.1, 'stand'); hero.rotation.y = 0.25;
+  if (t < T.min) { const s = smooth(seg(t, L[1], L[1] + 0.5)); u.aL.rotation.z = -0.7 * s; u.aR.rotation.z = 0.7 * s; u.aL.rotation.x = u.aR.rotation.x = -0.45 * s; }                     // a shrug at "take a guess"
+  if (t >= T.min && t < T.day) { u.aR.rotation.x = -1.15; u.aR.rotation.z = -0.95; }                                                                // a hand on the chest, feeling the beat
+  if (t >= T.count && t < T.fin) { u.aR.rotation.x = -2.2 + 0.25 * Math.sin(t * 6.28); u.aR.rotation.z = 0.2; }                                    // counting on a raised hand
+  if (t >= T.rev && t < T.count) { u.aL.rotation.x = u.aR.rotation.x = -2.7; u.aL.rotation.z = -0.4; u.aR.rotation.z = 0.4; }
+  const b = beat(t), big = t >= T.rev && t < T.count ? 1.35 : (t >= T.fin ? 1.2 : 1); heart.position.copy(HEART); heart.position.y += 0.06 * Math.sin(t * 1.3) + (big - 1) * 0.5; heart.scale.setScalar(big * (1 + 0.13 * b)); heart.rotation.y = 0.25 + 0.18 * Math.sin(t * 0.7);
+  heartM.emissiveIntensity = 0.5 + 0.7 * b + 0.5 * night; chest.scale.setScalar(1 + 0.25 * b);
+  glow.position.copy(heart.position); glow.scale.setScalar(big * (1 + 0.5 * b)); glowM.opacity = 0.05 + 0.13 * b + (t >= T.rev && t < T.count ? 0.08 : 0);
+  // the year's days and the lifetime's lights
+  setDays(t >= T.year && t < T.life ? nDays(t) : 0, t, Y0, Y1);
+  const ny = t >= T.life ? nYears(t) : 0; for (let i = 0; i < 80; i++) { const p = pillars[i], on = i < ny; p.visible = t >= T.life; p.userData.l.material = on ? pilOn : pilOff; const ti = P0 + (P1 - P0) * i / 80; p.userData.l.scale.setScalar(on ? 1 + 0.6 * (1 - easeOut(seg(t, ti, ti + 0.3))) + (t >= T.rev ? 0.12 * b : 0) : 0.7); }
+  // camera (close shots keep you between the sum and the caption: feet near y 1340)
+  if (t < T.min) camPath([[0, V(4.2, 3.2, 19.6), V(0.2, 2.0, 9.2), 50], [L[1], V(3.5, 3.0, 18.6), V(0.2, 2.0, 9.2), 50], [T.min, V(3.2, 2.9, 18.3), V(0.2, 2.0, 9.2), 50]], t);
+  else if (t < T.day) camPath([[T.min, V(1.9, 2.0, 18.3), V(-0.3, 1.45, 9.2), 44], [L[4], V(1.6, 2.0, 17.9), V(-0.3, 1.45, 9.2), 44], [T.day, V(1.5, 2.0, 17.7), V(-0.3, 1.45, 9.2), 44]], t);
+  else if (t < T.year) camPath([[T.day, V(4.6, 2.2, 21.6), V(-0.8, 2.4, 9.2), 52], [L[8], V(3.2, 2.2, 21.4), V(-0.8, 2.4, 9.2), 52], [T.year, V(2.6, 2.2, 21.3), V(-0.8, 2.4, 9.2), 52]], t);
+  else if (t < T.life) camPath([[T.year, V(0.0, 24.0, 24.5), V(0, 0, -5.6), 50], [L[10], V(0.0, 25.5, 23.5), V(0, 0, -5.6), 50], [T.life, V(0.0, 26.0, 23.2), V(0, 0, -5.6), 50]], t);
+  else if (t < T.rev) camPath([[T.life, V(0, 29, 72), V(0, 0, -7.5), 50], [T.rev, V(0, 31, 77), V(0, 0, -7.5), 50]], t);
+  else if (t < T.count) camPath([[T.rev, V(2.4, 1.3, 16.6), V(-0.3, 1.4, 9.2), 50], [T.count, V(1.8, 1.3, 16.0), V(-0.3, 1.4, 9.2), 50]], t);
+  else if (t < T.fin) camPath([[T.count, V(-2.2, 2.0, 17.9), V(-0.15, 1.45, 9.2), 44], [T.fin, V(-1.6, 2.0, 17.6), V(-0.15, 1.45, 9.2), 44]], t);
+  else camPath([[T.fin, V(3.2, 2.6, 19.0), V(-0.2, 2.0, 9.2), 50], [L[18], V(4.4, 3.2, 21.0), V(-0.2, 2.1, 9.2), 50], [DUR, V(4.8, 3.4, 21.8), V(-0.2, 2.1, 9.2), 50]], t);
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const ta = t < T.min - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.min - 0.5, T.min - 0.1)) : 0;
+  O.set(O.title, 'How many times<br>will your <em>heart</em> beat<br>in your <em>life</em>?'); O.show(O.title, ta); O.title.style.top = '400px'; O.title.style.fontSize = '84px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  if (t >= T.min + 0.3 && t < T.day) { chip = 'Heart not to scale'; cha = win(T.min + 0.3, T.day); } else if (t >= T.year + 0.3 && t < T.life) { chip = 'One tile = one day'; cha = win(T.year + 0.3, T.life); } else if (t >= T.life + 0.3 && t < T.rev) { chip = 'One light = one year'; cha = win(T.life + 0.3, T.rev); } else if (t >= T.count + 0.3 && t < T.fin) { chip = 'Heart not to scale'; cha = win(T.count + 0.3, T.fin); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '322px';
+  // the sum, built line by line as it is spoken: one card for each step of the problem
+  let html = '', ca2 = 0;
+  if (t >= T.min && t < T.day) { ca2 = win(T.min, T.day); html = '<div class="h">Step 1 · one minute</div>' + row(seg(t, L[3] + 0.9, L[3] + 1.2), 'At rest: <i>60 to 100</i>') + row(seg(t, L[4] + 0.5, L[4] + 0.8), 'Say <b>70 beats</b> a minute'); }
+  else if (t >= T.day && t < T.year) { ca2 = win(T.day, T.year); html = '<div class="h">Step 2 · one day</div>' + row(seg(t, L[6] + 0.3, L[6] + 0.6), '60 min × 24 h') + row(seg(t, L[7] + 1.6, L[7] + 1.9), '= <b>1,440</b> minutes') + row(seg(t, L[8] + 0.2, L[8] + 0.5), '70 × 1,440') + row(seg(t, L[8] + 1.3, L[8] + 1.6), '= <b>100,800</b> beats'); }
+  else if (t >= T.year && t < T.life) { ca2 = win(T.year, T.life); html = '<div class="h">Step 3 · one year</div>' + row(seg(t, L[9] + 0.5, L[9] + 0.8), '100,800 × 365 days') + row(seg(t, L[10] + 0.5, L[10] + 0.8), '= <b>36,792,000</b> beats'); }
+  else if (t >= T.life && t < T.count) { ca2 = win(T.life, T.count); html = '<div class="h">Step 4 · a lifetime</div>' + row(seg(t, L[11] + 0.5, L[11] + 0.8), '36,792,000 × 80 years') + row(seg(t, L[12] + 0.25, L[12] + 0.5), '= <b>2,943,360,000</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '830px';
+  if (t >= L[3] + 0.3 && t < T.day) { const k = Math.round(BPM * seg(t, L[3] + 0.4, L[4] + 1.6)); O.hudSet('Beats in one minute', String(k), 'Resting heart rate\nnormal is 60 to 100'); ha = win(L[3] + 0.3, T.day); O.hud.style.top = '700px'; }
+  else if (t >= L[6] && t < T.year) { const du = seg(t, D0, D1), hr = Math.min(24, Math.floor(du * 24)), k = Math.round(DAY * du); O.hudSet('Beats today', fmt(k), 'Hour ' + hr + ' of 24\n70 beats every minute'); ha = win(L[6], T.year); O.hud.style.top = '835px'; }
+  else if (t >= Y0 - 0.1 && t < T.life) { const n = nDays(t); O.hudSet('Beats this year', fmt(DAY * n), 'Day ' + n + ' of 365\n100,800 beats a day'); ha = win(Y0 - 0.1, T.life); O.hud.style.top = '630px'; }
+  else if (t >= P0 - 0.1 && t < T.rev) { const n = nYears(t); O.hudSet('Beats so far', fmt(YEAR * n), 'Year ' + n + ' of 80\n36,792,000 beats a year'); ha = win(P0 - 0.1, T.rev); O.hud.style.top = '630px'; }
+  else if (t >= T.rev + 0.2 && t < T.count) { O.hudSet('Heartbeats in 80 years', fmt(LIFE), 'Almost three billion'); ha = win(T.rev + 0.2, T.count); O.hud.style.top = '700px'; }
+  else if (t >= T.count + 0.3 && t < T.fin) { const k = Math.floor(93 * easeOut(seg(t, L[14] + 0.2, L[14] + 1.6))); O.hudSet('Counting one a second', t < L[14] + 0.2 ? '1, 2, 3…' : k + ' years', '2,943,360,000 seconds\nis over 93 years'); ha = win(T.count + 0.3, T.fin); O.hud.style.top = '420px'; }
+  else if (t >= T.fin + 0.3 && t < T.end) { O.hudSet('One lifetime', '≈ 3 billion beats', '70 a minute · 100,800 a day\n36,792,000 a year · 80 years'); ha = win(T.fin + 0.3, T.end); O.hud.style.top = '420px'; }
+  O.show(O.hud, ha);
+  let fl = 0; for (const [a, d, k] of [[T.min, 0.3, 0.5], [T.day, 0.3, 0.5], [T.year, 0.3, 0.5], [T.life, 0.3, 0.5], [T.rev, 0.25, 0.35], [T.count, 0.3, 0.5], [T.fin, 0.3, 0.5]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>
