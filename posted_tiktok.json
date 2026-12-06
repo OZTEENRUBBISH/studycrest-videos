@@ -426,13 +426,13 @@
    "kind": "sim",
    "due_at": "2026-12-07T00:00:00+11:00",
    "buffer_post_id": "6b143e7bb72dcf877c4d3639"
+  },
+  {
+   "file": "studycrest-49-fix-chemistry-night-before",
+   "kind": "fix",
+   "due_at": "2026-12-07T06:00:00+11:00",
+   "buffer_post_id": "6b156dfa6f7991d6c553a343"
   }
  ],
- "making": [
-  {
-   "key": "chemistry-night-before",
-   "status": "making",
-   "claimed_at": "2026-12-07T01:20:00+11:00"
-  }
- ]
+ "making": []
 }
