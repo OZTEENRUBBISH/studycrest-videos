@@ -1,0 +1,193 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How much does the air in your bedroom weigh?  Told as a problem being solved: the question, one cubic metre of air (about 1.2 kg, heavier than a
+// litre of water), the room measured (4 m x 3 m x 2.5 m = 30 cubic metres, every cubic metre drawn to scale), 30 x 1.2 = 36 kg, shown as 36 one-litre
+// bottles of water, then why you do not feel it (spread through the room, carried by the floor, pushing on you evenly from every side).
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, cloud, skyDome, arrow, overlay, capAt, proj, tower, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/46.9/*END*/;
+const L = /*L*/[0.35, 2.236, 4.266, 7.381, 9.026, 11.04, 13.3, 14.767, 16.016, 18.275, 19.844, 21.952, 24.009, 26.794, 30.288, 33.348, 34.611, 36.498, 37.938, 41.062, 43.845]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.22, 7.17, "Air is made of molecules,<br>and molecules <em>have mass</em>."], [7.33, 8.97, "Take <em>one cubic metre</em><br>of air."], [8.98, 10.98, "It weighs about<br><em>1.2 kilograms</em>."], [10.99, 12.84, "That's heavier than<br>a <em>litre of water</em>!"], [13.25, 14.71, "So how much air<br>is in <em>your room</em>?"], [14.72, 15.96, "Now <em>measure</em><br>your bedroom."], [15.97, 18.21, "Say <em>4 metres</em> long<br>and <em>3 metres</em> wide."], [18.22, 19.78, "And <em>2.5 metres</em> high."], [19.79, 21.89, "<em>4 × 3 × 2.5</em>"], [21.9, 23.7, "That's <em>30 cubic metres</em><br>of air."], [23.96, 26.24, "Now multiply<br><em>30 by 1.2</em>."], [26.74, 29.28, "Your bedroom air weighs<br><em>36 kilograms</em>!"], [30.24, 32.64, "That's <em>36 one-litre bottles</em><br>of water."], [33.3, 34.55, "So why don't you<br><em>feel it</em>?"], [34.56, 36.44, "The weight is spread<br>across the <em>whole room</em>."], [36.45, 37.88, "The <em>floor</em> carries it,<br>not you."], [37.89, 40.35, "And it pushes on you evenly,<br>from <em>every side</em>."], [41.01, 43.34, "Air looks like nothing,<br>but it has <em>real weight</em>."]]/*END*/;
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:560px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.74);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:48px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #calc .n{font-weight:700;font-size:24px;letter-spacing:2.5px;text-transform:uppercase;color:#ffd64a;margin-top:12px}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  .lab{background:rgba(8,12,30,.62);border-radius:16px;padding:8px 16px 10px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.66),rgba(8,12,30,.36) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const RX = 4, RY = 2.5, RZ = 3, DENS = 1.2, VOL = RX * RZ * RY, MASS = VOL * DENS;      // 4 m x 3 m x 2.5 m = 30 m3; 30 x 1.2 = 36 kg
+if (Math.abs(VOL - 30) > 1e-9 || Math.abs(MASS - 36) > 1e-9) throw new Error('sum is wrong');
+
+// =====================================================  the garden outside and the cut-away bedroom
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xd6e7f3, 140, 900);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 3000);
+world.add(skyDome(0x2a74d6, 0xcfe6f7, 0xc3d7e4)); world.add(new THREE.HemisphereLight(0xe6f0ff, 0xb9a98a, 1.5));
+const sun = new THREE.DirectionalLight(0xffe9cc, 2.7); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+{ const c = V(0, 1, 0), r = 7.5; sun.target.position.copy(c); sun.position.set(c.x + 9, c.y + 24, c.z + 15); Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 80 }); sun.shadow.camera.updateProjectionMatrix(); }
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), mat(0x6fb35a)); g.position.y = -0.22; g.receiveShadow = true; world.add(g);
+  const Rt = rng(21);
+  for (let i = 0; i < 70; i++) { const x = (Rt() - 0.5) * 220, z = -14 - Rt() * 150; const t = new THREE.Group(), h = 2 + Rt() * 2.5; t.add(box(0.4, h, 0.4, 0x7a5a3c, 0, h / 2, 0)); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5 + Rt() * 1.3, 0), mat([0x3fa35a, 0x2e8b4a, 0x58b868][k])); c.position.set((Rt() - 0.5) * 1.6, h + 0.8 + k * 0.8, (Rt() - 0.5) * 1.6); t.add(c); } t.position.set(x, -0.22, z); world.add(shadowAll(t)); }
+  for (let i = 0; i < 26; i++) { const tw = tower(Rt, 16 + Rt() * 12, 40 + Math.pow(Rt(), 1.6) * 120, 16 + Rt() * 12, {}); tw.position.set(-330 + i * 25 + Rt() * 8, -0.22, -230 - Rt() * 90); world.add(tw); }
+  for (let i = 0; i < 12; i++) { const c = cloud(Rt); c.position.set(-380 + i * 70 + Rt() * 30, 90 + Rt() * 90, -320 - Rt() * 200); c.scale.setScalar(1.6 + Rt() * 1.6); world.add(c); }
+  for (let i = 0; i < 70; i++) { const f = box(0.07, 0.07, 0.07, [0xffffff, 0xf2c94c, 0xff7eb6][i % 3], (Rt() - 0.5) * 26, -0.16, 2.2 + Rt() * 7); f.castShadow = false; world.add(f); }
+  // a garden path and a low hedge behind the house slice
+  const p = box(1.4, 0.04, 60, 0xe2d6b8, 4.2, -0.2, 20); p.castShadow = false; world.add(p);
+  for (let i = 0; i < 16; i++) { const h = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9 + Rt() * 0.3, 0), mat(i % 2 ? 0x2e8b4a : 0x3fa35a)); h.position.set(-13 + i * 1.7, 0.3, -5.5 - Rt() * 0.4); h.scale.y = 0.8; world.add(shadowAll(h)); } }
+
+const room = new THREE.Group(); world.add(room);
+{ const WALL = 0xf3ead8, WOOD = 0xc99b63;
+  room.add(box(RX + 0.3, 0.22, RZ + 0.3, 0x8f7350, -0.075, -0.11, -0.075));                           // slab
+  for (let i = 0; i < 10; i++) { const b = box(RX, 0.012, 0.29, i % 2 ? WOOD : 0xd2a770, 0, 0.006, -1.35 + i * 0.3); b.castShadow = false; room.add(b); }      // floorboards
+  room.add(box(RX + 0.3, RY, 0.15, WALL, -0.075, RY / 2, -RZ / 2 - 0.075)); room.add(box(0.15, RY, RZ, WALL, -RX / 2 - 0.075, RY / 2, 0));       // back wall, left wall
+  room.add(box(RX + 0.3, 0.06, 0.17, 0xffffff, -0.075, RY + 0.03, -RZ / 2 - 0.075)); room.add(box(0.17, 0.06, RZ, 0xffffff, -RX / 2 - 0.075, RY + 0.03, 0));
+  room.add(box(RX, 0.1, 0.03, 0xffffff, 0, 0.05, -RZ / 2 + 0.015)); room.add(box(0.03, 0.1, RZ, 0xffffff, -RX / 2 + 0.015, 0.05, 0));                   // skirting
+  // window on the back wall: sky-coloured glass in a white frame, with curtains
+  { const g = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.0, 0.02), new THREE.MeshBasicMaterial({ color: 0xbfe2ff })); g.position.set(0.55, 1.55, -RZ / 2 + 0.012); room.add(g);
+    for (const [w, h, x, y] of [[1.42, 0.06, 0.55, 2.08], [1.42, 0.06, 0.55, 1.02], [0.06, 1.1, -0.13, 1.55], [0.06, 1.1, 1.23, 1.55], [0.04, 1.0, 0.55, 1.55], [1.3, 0.04, 0.55, 1.55]]) room.add(box(w, h, 0.05, 0xffffff, x, y, -RZ / 2 + 0.03));
+    room.add(box(1.5, 0.08, 0.14, 0xffffff, 0.55, 0.99, -RZ / 2 + 0.07)); for (const x of [-0.3, 1.4]) room.add(box(0.28, 1.25, 0.05, 0x5b86ff, x, 1.55, -RZ / 2 + 0.06)); room.add(box(2.0, 0.04, 0.04, 0x8a6d3b, 0.55, 2.2, -RZ / 2 + 0.06)); }
+  // bed along the back wall, in the left corner
+  { const b = new THREE.Group(); b.add(box(2.05, 0.28, 1.0, 0x8a6d3b, 0, 0.16, 0)); b.add(box(0.08, 0.85, 1.0, 0x8a6d3b, -1.0, 0.43, 0)); b.add(box(1.95, 0.16, 0.94, 0xffffff, 0.02, 0.38, 0)); b.add(box(1.3, 0.2, 0.98, 0x2f56d6, 0.36, 0.42, 0)); b.add(box(1.3, 0.21, 0.2, 0x5b86ff, 0.36, 0.42, 0.3)); b.add(box(0.42, 0.12, 0.62, 0xfdf6e3, -0.7, 0.52, 0));
+    b.position.set(-0.93, 0, -0.97); room.add(shadowAll(b)); }
+  // posters and a shelf on the left wall
+  for (const [y, z, w, h, c] of [[1.75, -0.55, 0.6, 0.8, 0xe2574c], [1.85, 0.25, 0.45, 0.6, 0xf2c94c], [1.3, 0.3, 0.45, 0.32, 0x2bb673]]) { const p = box(0.02, h, w, c, -RX / 2 + 0.012, y, z); p.castShadow = false; room.add(p); const q = box(0.022, h * 0.5, w * 0.6, 0xffffff, -RX / 2 + 0.014, y + h * 0.1, z); q.castShadow = false; room.add(q); }
+  // desk, laptop, chair against the left wall near the front
+  { const d = new THREE.Group(); d.add(box(0.6, 0.05, 1.2, 0xe9dcc3, 0, 0.74, 0)); for (const [x, z] of [[-0.26, -0.56], [0.26, -0.56], [-0.26, 0.56], [0.26, 0.56]]) d.add(box(0.05, 0.72, 0.05, 0x3a3f47, x, 0.36, z));
+    d.add(box(0.26, 0.02, 0.36, 0x9aa3ad, 0.02, 0.78, 0)); const s = box(0.02, 0.24, 0.36, 0x2a2d33, -0.12, 0.9, 0); s.rotation.z = 0.2; d.add(s); d.add(box(0.012, 0.2, 0.32, 0x9fd0ff, -0.105, 0.9, 0)); d.children[d.children.length - 1].rotation.z = 0.2;
+    d.add(box(0.1, 0.14, 0.1, 0xe2574c, -0.15, 0.84, -0.42)); d.add(box(0.2, 0.05, 0.28, 0x2bb673, 0.1, 0.79, 0.4)); d.add(box(0.2, 0.04, 0.28, 0xf2994a, 0.11, 0.835, 0.4));
+    d.position.set(-1.68, 0, 0.72); room.add(shadowAll(d));
+    const c = new THREE.Group(); c.add(box(0.42, 0.05, 0.42, 0x34495e, 0, 0.46, 0)); c.add(box(0.05, 0.5, 0.42, 0x34495e, 0.2, 0.74, 0)); for (const [x, z] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) c.add(box(0.04, 0.45, 0.04, 0x222222, x, 0.22, z)); c.position.set(-1.05, 0, 0.75); c.rotation.y = 0.25; room.add(shadowAll(c)); }
+  // bookshelf on the back wall, right
+  { const s = new THREE.Group(); s.add(box(0.8, 1.7, 0.28, 0xb98d5a, 0, 0.85, 0)); const Rb = rng(5); for (let r = 0; r < 4; r++) { s.add(box(0.72, 0.34, 0.02, 0x6b4a2e, 0, 0.3 + r * 0.4, 0.132)); let x = -0.33; while (x < 0.3) { const w = 0.04 + Rb() * 0.05, h = 0.2 + Rb() * 0.1; s.add(box(w, h, 0.04, [0xe2574c, 0x2f56d6, 0xf2c94c, 0x2bb673, 0xf2994a, 0x9b59b6, 0xffffff][Math.floor(Rb() * 7)], x + w / 2, 0.14 + r * 0.4 + h / 2, 0.15)); x += w + 0.008; } }
+    s.add(box(0.16, 0.2, 0.16, 0xc0563c, -0.2, 1.8, 0)); const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 0), mat(0x3fa35a)); pl.position.set(-0.2, 2.02, 0); s.add(pl); s.position.set(1.52, 0, -RZ / 2 + 0.15); room.add(shadowAll(s)); }
+  const rug = box(1.9, 0.02, 1.25, 0x7c9cf0, 0.1, 0.022, 0.45); rug.castShadow = false; room.add(rug); const rug2 = box(1.6, 0.022, 0.95, 0xdfe8ff, 0.1, 0.024, 0.45); rug2.castShadow = false; room.add(rug2);
+  // a ball, a backpack and a floor lamp
+  const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 1), mat(0xf2994a)); ball.position.set(0.45, 0.13, -1.1); room.add(shadowAll(ball)); room.add(shadowAll(box(0.3, 0.4, 0.2, 0xe2574c, -1.75, 0.2, -0.2)));
+  { const l = new THREE.Group(); l.add(box(0.22, 0.03, 0.22, 0x3a3f47, 0, 0.015, 0)); l.add(box(0.03, 1.5, 0.03, 0x3a3f47, 0, 0.75, 0)); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 0.28, 8), new THREE.MeshBasicMaterial({ color: 0xfff0c0 })); sh.position.y = 1.6; l.add(sh); l.position.set(1.78, 0, -0.55); room.add(l); }
+  // neighbouring walls of the house, cut away, so the room reads as a slice of a home
+  room.add(box(0.15, RY, 1.2, 0xe4d9c4, RX / 2 + 0.075 - 0.15 + 0.15, RY / 2, -RZ / 2 - 0.75)); room.add(box(1.6, RY, 0.15, 0xe4d9c4, -RX / 2 - 0.95, RY / 2, -RZ / 2 - 0.075)); }
+
+// you
+const HERO = V(-0.2, 0, 0.5);
+const hero = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: false, skin: 0xe0ac7e, hair: 0x2b1b12, shoe: 0xffffff }); hero.scale.setScalar(1.0); hero.position.copy(HERO); hero.rotation.y = 0.75; world.add(hero);
+
+// ----- air molecules (not to scale): small beads drifting through the whole room
+const NM = 900, molMat = new THREE.MeshBasicMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0, depthWrite: false });
+const mols = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.02, 0), molMat, NM); mols.frustumCulled = false; mols.castShadow = false; mols.receiveShadow = false; world.add(mols);
+const MB = []; { const Rm = rng(77); for (let i = 0; i < NM; i++) MB.push([(Rm() - 0.5) * (RX - 0.1), 0.05 + Rm() * (RY - 0.1), (Rm() - 0.5) * (RZ - 0.1), Rm() * 6.28, 0.8 + Rm() * 1.6, Rm() * 6.28]); }
+const _d = new THREE.Object3D();
+function setMols(t, a) { molMat.opacity = a; mols.visible = a > 0.01; if (!mols.visible) return; for (let i = 0; i < NM; i++) { const m = MB[i]; _d.position.set(m[0] + 0.07 * Math.sin(t * m[4] + m[3]), m[1] + 0.07 * Math.sin(t * m[4] * 1.3 + m[5]), m[2] + 0.07 * Math.cos(t * m[4] * 0.9 + m[3] * 2)); _d.updateMatrix(); mols.setMatrixAt(i, _d.matrix); } mols.instanceMatrix.needsUpdate = true; }
+
+// ----- wire boxes: one cubic metre to weigh, then every cubic metre of the room
+const edgeY = new THREE.MeshBasicMaterial({ color: 0xffd64a, transparent: true }), faceY = new THREE.MeshBasicMaterial({ color: 0xffd64a, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide });
+const edgeB = new THREE.MeshBasicMaterial({ color: 0xdbe8ff, transparent: true }), faceB = new THREE.MeshBasicMaterial({ color: 0x8fb4ff, transparent: true, opacity: 0.05, depthWrite: false });
+function wire(w, h, d, em, fm, th = 0.022) { const g = new THREE.Group(), add = (a, b, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), em); m.position.set(x, y, z); g.add(m); };
+  for (const sy of [-1, 1]) for (const sz of [-1, 1]) add(w, th, th, 0, sy * h / 2, sz * d / 2); for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(th, h, th, sx * w / 2, 0, sz * d / 2); for (const sx of [-1, 1]) for (const sy of [-1, 1]) add(th, th, d, sx * w / 2, sy * h / 2, 0);
+  const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fm); f.renderOrder = 2; g.add(f); return g; }
+const CUBE = V(1.4, 0.5, 0.9), demo = wire(1, 1, 1, edgeY, faceY, 0.028); demo.position.copy(CUBE); world.add(demo);
+const cells = []; { const hs = [1, 1, 0.5]; let y = 0; for (let k = 0; k < 3; k++) { for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { const c = wire(0.98, hs[k] - 0.02, 0.98, edgeB, faceB, 0.016); c.position.set(-1.5 + i, y + hs[k] / 2, -1 + j); c.userData.v = hs[k]; world.add(c); cells.push(c); } y += hs[k]; } }
+if (Math.abs(cells.reduce((s, c) => s + c.userData.v, 0) - VOL) > 1e-9) throw new Error('cells do not add up to 30');
+const blockM = new THREE.MeshBasicMaterial({ color: 0xffd64a, transparent: true, opacity: 0, depthWrite: false }), block = new THREE.Mesh(new THREE.BoxGeometry(RX - 0.02, RY - 0.02, RZ - 0.02), blockM); block.position.set(0, RY / 2, 0); block.renderOrder = 3; world.add(block);
+const blockE = new THREE.MeshBasicMaterial({ color: 0xffd64a, transparent: true, opacity: 0 }), blockW = wire(RX, RY, RZ, blockE, new THREE.MeshBasicMaterial({ visible: false }), 0.035); blockW.position.set(0, RY / 2, 0); world.add(blockW);
+const floorM = new THREE.MeshBasicMaterial({ color: 0xffd64a, transparent: true, opacity: 0, depthWrite: false }), floorG = new THREE.Mesh(new THREE.BoxGeometry(RX, 0.02, RZ), floorM); floorG.position.set(0, 0.04, 0); floorG.renderOrder = 3; world.add(floorG);
+// ----- the tape measure: 4 m, 3 m, 2.5 m
+const dimM = new THREE.MeshBasicMaterial({ color: 0xffd64a }); const dimX = new THREE.Mesh(new THREE.BoxGeometry(RX, 0.05, 0.05), dimM), dimZ = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, RZ), dimM), dimY = new THREE.Mesh(new THREE.BoxGeometry(0.05, RY, 0.05), dimM);
+dimX.position.set(0, 0.05, RZ / 2 + 0.12); dimZ.position.set(RX / 2 + 0.12, 0.05, 0); dimY.position.set(RX / 2 + 0.12, RY / 2, -RZ / 2 - 0.02); for (const d of [dimX, dimZ, dimY]) world.add(d);
+// ----- water: one one-litre bottle, then thirty-six of them
+function bottle() { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.043, 0.19, 10), mat(0x3f9cf0, { emissive: 0x1a5fb0, emissiveIntensity: 0.6 })); b.position.y = 0.095; g.add(b); const n = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.04, 0.05, 10), mat(0x8fd0ff, { emissive: 0x2a6fb0, emissiveIntensity: 0.5 })); n.position.y = 0.215; g.add(n); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.022, 8), mat(0x2f56d6)); c.position.y = 0.25; g.add(c); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.0445, 0.0445, 0.06, 10), mat(0xffffff)); l.position.y = 0.1; g.add(l); return shadowAll(g); }
+const one = bottle(); one.position.set(0.62, 0, 1.3); world.add(one);
+const BOT = V(1.35, 0, 0.9), bottles = []; for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) { const b = bottle(); b.position.set(BOT.x + (i - 2.5) * 0.115, 0, BOT.z + (j - 2.5) * 0.115); world.add(b); bottles.push(b); }
+// ----- the push of the air on you: arrows from every side
+const HC = V(HERO.x, 1.0, HERO.z), arrows = []; { const dirs = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0.7, 0.7, 0], [-0.7, 0.7, 0], [0, 0.7, 0.7], [0, 0.75, -0.66], [0.6, 0.1, 0.8], [-0.6, 0.1, 0.8], [0.7, -0.15, -0.7], [-0.7, -0.1, -0.7], [0, 1, 0]];
+  for (const d of dirs) { const a = arrow(0.55, 0x9cc0ff, 0.03), v = V(...d).normalize(); a.quaternion.setFromUnitVectors(V(0, 1, 0), v.clone().negate()); a.userData.dir = v; world.add(a); arrows.push(a); } }
+const post = makePost(renderer, world, cam, { bloom: 0.16, bloomThreshold: 0.93, warm: 0.03, sat: 1.16 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { calc: L[2] - 0.3, cube: L[3] - 0.3, water: L[5] - 0.25, room: L[6] - 0.3, g0: L[10] + 0.1, g1: L[11] + 0.2, mul: L[12] - 0.3, rev: L[13] - 0.3, bot: L[14] - 0.35, why: L[15] - 0.35, spread: L[16] - 0.3, push: L[18] - 0.3, fin: L[19] - 0.3, end: L[20] - 0.25 };
+const nCells = (t) => t < T.g0 ? 0 : Math.min(cells.length, Math.floor(seg(t, T.g0, T.g1) * cells.length + 1e-6));
+const volAt = (t) => { let v = 0; const n = nCells(t); for (let i = 0; i < n; i++) v += cells[i].userData.v; return v; };
+const nBot = (t) => Math.min(36, Math.floor(seg(t, L[14] + 0.2, L[14] + 2.0) * 36 + 1e-6));
+function camPath(keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); }
+const WIDE = [V(6.3, 4.3, 8.6), V(0.1, 2.45, 0.1), 50];
+function frame(t) {
+  // molecules: seen from "Air is made of molecules", faint while the room is measured, bright again for "from every side"
+  let ma = 0; if (t >= T.calc && t < T.room) ma = 0.85 * seg(t, T.calc + 0.2, T.calc + 1.0); else if (t >= T.room && t < T.spread) ma = 0.22; else if (t >= T.spread && t < T.fin) ma = 0.8; else if (t >= T.fin) ma = 0.45; setMols(t, ma);
+  // the one cubic metre and the one litre of water
+  const da = t >= T.cube && t < T.room ? easeOut(seg(t, T.cube + 0.25, T.cube + 0.7)) : 0; demo.visible = da > 0.001; demo.scale.setScalar(Math.max(0.001, da)); demo.position.y = 0.5 * da + 0.012;
+  const oa = t >= T.water && t < T.room ? easeOut(seg(t, T.water + 0.3, T.water + 0.65)) : 0; one.visible = oa > 0.001; one.scale.setScalar(Math.max(0.001, oa));
+  // the tape measure
+  const inRoom = t >= T.room && t < T.rev; const sx = inRoom ? easeOut(seg(t, L[8] + 0.25, L[8] + 0.8)) : 0, sz = inRoom ? easeOut(seg(t, L[8] + 1.45, L[8] + 2.0)) : 0, sy = inRoom ? easeOut(seg(t, L[9] + 0.3, L[9] + 0.85)) : 0;
+  dimX.visible = sx > 0.001; dimX.scale.x = Math.max(0.001, sx); dimZ.visible = sz > 0.001; dimZ.scale.z = Math.max(0.001, sz); dimY.visible = sy > 0.001; dimY.scale.y = Math.max(0.001, sy); dimY.position.y = RY / 2 * sy;
+  // every cubic metre, one by one; then they melt into one block of air at the answer
+  const n = nCells(t), cellsOn = t >= T.g0 && t < T.bot, melt = seg(t, T.rev + 0.2, T.rev + 0.9); edgeB.opacity = 0.95 * (1 - 0.75 * melt); faceB.opacity = 0.05;
+  for (let i = 0; i < cells.length; i++) { const c = cells[i], ti = T.g0 + (T.g1 - T.g0) * i / cells.length; c.visible = cellsOn && i < n; if (c.visible) c.scale.setScalar(0.6 + 0.4 * easeOut(seg(t, ti, ti + 0.25))); }
+  let ba = 0; if (t >= T.rev && t < T.bot) ba = melt * (0.8 + 0.2 * Math.sin((t - T.rev) * 3)); else if (t >= T.spread && t < T.push) ba = 0.5 * Math.min(seg(t, T.spread, T.spread + 0.4), 1); else if (t >= T.fin) ba = 0.75 * seg(t, T.fin, T.fin + 0.5);
+  blockM.opacity = 0.17 * ba; blockE.opacity = ba; block.visible = blockW.visible = ba > 0.005;
+  const fa = t >= L[17] - 0.1 && t < T.push ? Math.min(seg(t, L[17] - 0.1, L[17] + 0.3), 1) * (0.6 + 0.4 * Math.sin((t - L[17]) * 6)) : 0; floorM.opacity = 0.5 * fa; floorG.visible = fa > 0.005;
+  // 36 one-litre bottles
+  const nb = t >= T.bot && t < T.spread ? nBot(t) : 0; for (let i = 0; i < 36; i++) { const b = bottles[i], ti = L[14] + 0.2 + 1.8 * i / 36; b.visible = i < nb; if (b.visible) b.scale.setScalar(0.5 + 0.5 * easeOut(seg(t, ti, ti + 0.2))); }
+  // you
+  const u = hero.userData; u.pose(t * 1.1, 'stand'); hero.rotation.y = 0.75;
+  if (t < T.calc) { u.aR.rotation.x = -0.5 - 0.5 * smooth(seg(t, L[1], L[1] + 0.5)); u.aR.rotation.z = 0.25; }                                 // a shrug at "take a guess"
+  if (t >= T.why && t < T.spread) { const s = smooth(seg(t, T.why + 0.3, T.why + 0.8)); u.aL.rotation.z = -0.9 * s; u.aR.rotation.z = 0.9 * s; u.aL.rotation.x = u.aR.rotation.x = -0.5 * s; }
+  if (t >= T.bot && t < T.why) { hero.rotation.y = 1.25; u.aR.rotation.x = -0.9; }
+  // the push from every side
+  const pa = t >= T.push && t < T.fin ? Math.min(seg(t, L[18] + 0.5, L[18] + 0.9), 1 - seg(t, T.fin - 0.3, T.fin)) : 0;
+  for (const a of arrows) { a.visible = pa > 0.01; if (!a.visible) continue; const r = 1.25 - 0.13 * (0.5 + 0.5 * Math.sin(t * 5)); a.position.copy(HC).addScaledVector(a.userData.dir, r); a.userData.mat.opacity = pa; }
+  // camera
+  if (t < T.calc) camPath([[0, V(5.6, 3.5, 7.9), V(0.0, 2.7, 0.1), 50], [L[1], V(4.9, 3.0, 7.0), V(-0.1, 2.5, 0.2), 48], [T.calc, V(4.6, 2.8, 6.6), V(-0.1, 2.45, 0.2), 48]], t);
+  else if (t < T.cube) camPath([[T.calc, V(2.6, 1.7, 5.2), V(-0.1, 1.15, 0.3), 46], [T.cube, V(2.2, 1.6, 4.7), V(-0.1, 1.15, 0.3), 46]], t);
+  else if (t < T.room) camPath([[T.cube, V(5.0, 2.3, 6.0), V(0.75, 1.5, 0.7), 46], [T.water, V(4.7, 2.1, 5.7), V(0.8, 1.45, 0.8), 46], [T.water + 0.6, V(4.3, 1.9, 5.4), V(0.85, 1.3, 0.9), 44], [T.room, V(4.1, 1.85, 5.2), V(0.85, 1.3, 0.9), 44]], t);
+  else if (t < T.rev) camPath([[T.room, V(5.9, 4.0, 8.1), WIDE[1], 50], [T.mul, WIDE[0], WIDE[1], 50], [T.rev, V(6.5, 4.4, 8.8), WIDE[1], 50]], t);
+  else if (t < T.bot) camPath([[T.rev, V(5.4, 3.0, 9.2), V(0.1, 2.3, 0.1), 50], [T.bot, V(4.4, 2.7, 9.6), V(0.1, 2.3, 0.1), 50]], t);
+  else if (t < T.why) camPath([[T.bot, V(4.6, 2.9, 5.6), V(0.6, 1.0, 0.7), 46], [T.why, V(4.2, 2.7, 5.2), V(0.65, 0.95, 0.75), 46]], t);
+  else if (t < T.spread) camPath([[T.why, V(2.5, 1.6, 4.9), V(-0.15, 1.1, 0.4), 44], [T.spread, V(2.2, 1.55, 4.5), V(-0.15, 1.1, 0.4), 44]], t);
+  else if (t < T.push) camPath([[T.spread, V(5.2, 3.3, 9.1), V(0.1, 2.4, 0.1), 50], [T.push, V(6.1, 3.9, 8.6), V(0.1, 2.4, 0.1), 50]], t);
+  else if (t < T.fin) camPath([[T.push, V(2.9, 1.7, 5.4), V(-0.2, 1.45, 0.45), 46], [T.fin, V(2.4, 1.6, 5.0), V(-0.2, 1.45, 0.45), 46]], t);
+  else camPath([[T.fin, V(6.0, 4.0, 8.2), WIDE[1], 50], [L[20], V(6.9, 4.7, 9.4), WIDE[1], 50], [DUR, V(7.3, 5.0, 9.9), WIDE[1], 50]], t);
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const fv = (v) => (Math.round(v * 2) / 2).toString();
+function overlayFrame(t) {
+  const ta = t < T.calc - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.calc - 0.5, T.calc - 0.1)) : 0;
+  O.set(O.title, 'How much does<br>the <em>air</em> in your<br>bedroom <em>weigh</em>?'); O.show(O.title, ta); O.title.style.top = '400px'; O.title.style.fontSize = '84px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  if (t >= T.calc + 0.3 && t < T.cube) { chip = 'Molecules not to scale'; cha = win(T.calc + 0.3, T.cube); } else if (t >= T.g0 && t < T.mul) { chip = 'Drawn to scale'; cha = win(T.g0, T.mul); } else if (t >= T.push + 0.2 && t < T.fin) { chip = 'Molecules not to scale'; cha = win(T.push + 0.2, T.fin); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '322px';
+  // the sum, built line by line as it is spoken: three cards, one per step of the problem
+  let html = '', ca2 = 0;
+  if (t >= T.cube && t < T.room) { ca2 = win(T.cube, T.room); html = '<div class="h">Step 1 · one cubic metre</div>' + row(seg(t, L[3] + 0.4, L[3] + 0.7), '1 m³ of air') + row(seg(t, L[4] + 0.45, L[4] + 0.75), '≈ <b>1.2 kg</b>') + row(seg(t, L[5] + 0.7, L[5] + 1.0), '<i>1 L of water ≈ 1 kg</i>'); }
+  else if (t >= T.room && t < T.mul) { ca2 = win(T.room, T.mul); html = '<div class="h">Step 2 · your room</div>' + row(seg(t, L[8] + 0.3, L[8] + 0.6), 'Length <b>4 m</b>') + row(seg(t, L[8] + 1.5, L[8] + 1.8), 'Width <b>3 m</b>') + row(seg(t, L[9] + 0.35, L[9] + 0.65), 'Height <b>2.5 m</b>') + row(seg(t, L[10] + 0.2, L[10] + 0.5), '4 × 3 × 2.5') + row(seg(t, L[11] + 0.35, L[11] + 0.65), '= <b>30 m³</b> of air'); }
+  else if (t >= T.mul && t < T.bot) { ca2 = win(T.mul, T.bot); html = '<div class="h">Step 3 · weigh it</div>' + row(seg(t, L[12] + 0.4, L[12] + 0.7), '30 m³ × 1.2 kg') + row(seg(t, L[13] + 0.25, L[13] + 0.5), '= <b>36 kg</b> of air'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.left = '56px';
+  if (t >= T.g0 && t < T.mul) { O.hudSet('Cubic metres', fv(volAt(t)), '4 m × 3 m × 2.5 m'); ha = win(T.g0, T.mul + 0.05); O.hud.style.top = '830px'; }
+  else if (t >= T.rev + 0.2 && t < T.bot) { const k = Math.round(36 * easeOut(seg(t, L[13] + 0.25, L[13] + 1.3))); O.hudSet('Air in your room', k + ' kg', '30 m³ × 1.2 kg per m³'); ha = win(T.rev + 0.2, T.bot); O.hud.style.top = '660px'; }
+  else if (t >= T.bot + 0.1 && t < T.why) { const k = nBot(t); O.hudSet('Same weight as', k + ' L of water', '36 one-litre bottles\n1 kg each'); ha = win(T.bot + 0.1, T.why); O.hud.style.top = '410px'; }
+  else if (t >= T.spread + 0.2 && t < T.push) { O.hudSet('Air in this room', '36 kg', t < L[17] ? 'Spread through 30 m³' : 'Resting on the floor\nnot on you'); ha = win(T.spread + 0.2, T.push); O.hud.style.top = '410px'; }
+  else if (t >= T.push + 0.3 && t < T.fin) { O.hudSet('Air pressure', 'Every side', 'Pushes on you evenly\nso it balances out'); ha = win(T.push + 0.3, T.fin); O.hud.style.top = '410px'; }
+  else if (t >= T.fin + 0.3 && t < T.end) { O.hudSet('Air in your bedroom', '36 kg', '4 × 3 × 2.5 m = 30 m³\n1.2 kg per cubic metre'); ha = win(T.fin + 0.3, T.end); O.hud.style.top = '410px'; }
+  O.show(O.hud, ha);
+  let lab = ''; const Lb = (x, y, a, html) => `<div class="lab" style="left:${Math.round(clamp(x, 40, 700))}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+  if (t >= T.cube + 0.5 && t < T.room) { const p = proj(V(CUBE.x, 1.05, CUBE.z), cam); lab += Lb(Math.min(p[0] - 150, 520), Math.max(p[1] - 150, 700), win(T.cube + 0.5, T.room), t < L[4] + 0.4 ? '1 m × 1 m × 1 m<b>1 m³ of air</b>' : '1 m³ of air<b>≈ 1.2 kg</b>'); }
+  if (t >= T.water + 0.6 && t < T.room) { const p = proj(V(0.62, 0.3, 1.3), cam); lab += Lb(p[0] - 330, p[1] - 40, win(T.water + 0.6, T.room), '1 L of water<b>≈ 1 kg</b>'); }
+  if (t >= T.room && t < T.g0 + 0.3) { const a1 = seg(t, L[8] + 0.5, L[8] + 0.8) * (1 - seg(t, T.g0, T.g0 + 0.3)), a2 = seg(t, L[8] + 1.7, L[8] + 2.0) * (1 - seg(t, T.g0, T.g0 + 0.3)), a3 = seg(t, L[9] + 0.55, L[9] + 0.85) * (1 - seg(t, T.g0, T.g0 + 0.3));
+    const p1 = proj(V(-0.4, 0.05, RZ / 2 + 0.12), cam), p2 = proj(V(RX / 2 + 0.12, 0.05, 0.2), cam), p3 = proj(V(RX / 2 + 0.12, 1.5, -RZ / 2), cam);
+    lab += Lb(p1[0] - 60, p1[1] + 14, a1, '<b>4 m</b>') + Lb(p2[0] + 16, p2[1] - 6, a2, '<b>3 m</b>') + Lb(p3[0] + 18, p3[1] - 40, a3, '<b>2.5 m</b>'); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, d, k] of [[T.calc, 0.3, 0.5], [T.cube, 0.3, 0.5], [T.room, 0.3, 0.5], [T.rev, 0.25, 0.35], [T.bot, 0.3, 0.5], [T.why, 0.3, 0.5], [T.spread, 0.3, 0.5], [T.push, 0.3, 0.5], [T.fin, 0.3, 0.5]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

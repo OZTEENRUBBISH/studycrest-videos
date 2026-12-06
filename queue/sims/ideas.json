@@ -487,6 +487,30 @@
    "setting": "A clothes shop fitting room with a full-length mirror, light rays drawn from the shoes and the hair to the eyes, then the same person stepping back",
    "the surprising true point": "Only half your height: the ray from your feet reflects halfway between your feet and your eyes, so a 170 cm person needs an 85 cm mirror, and stepping further back does not change it",
    "status": "planned"
+  },
+  {
+   "title": "How fast are you moving right now, sitting still?",
+   "kind": "what-if",
+   "hook": "You're sitting perfectly still. So how fast are you really moving? Work it out: the distance round the Earth, divided by twenty-four hours",
+   "setting": "A teenager on a sofa in a living room on the equator, then the camera pulls out to the turning Earth and its path round the Sun",
+   "the surprising true point": "Sitting still on the equator you are carried round at about 1,670 km/h by the Earth's spin, and round the Sun at about 107,000 km/h, and you feel none of it because the speed is steady",
+   "status": "planned"
+  },
+  {
+   "title": "How many times will your heart beat in a lifetime?",
+   "kind": "what-if",
+   "hook": "How many times will your heart beat in your whole life? Work it out: beats a minute, times minutes in a day, times days in a year, times years",
+   "setting": "A school running track with a student and a see-through chest showing the heart, a counter running up as the sum is multiplied out",
+   "the surprising true point": "At about 70 beats a minute it is roughly 100,000 beats a day and close to three billion in 80 years, from a muscle about the size of your fist that never takes a rest",
+   "status": "planned"
+  },
+  {
+   "title": "How much would you weigh on the Moon, Mars and Jupiter?",
+   "kind": "what-if",
+   "hook": "You weigh sixty kilograms on Earth. What would the scale say on the Moon, on Mars and on Jupiter? Work it out with each world's gravity",
+   "setting": "The same bathroom scale carried from a bedroom to the Moon's dust, the red plain of Mars and a platform at Jupiter's cloud tops",
+   "the surprising true point": "Your mass never changes, only the pull on it: the scale would read about 10 kg on the Moon, about 23 kg on Mars and about 150 kg at Jupiter's cloud tops",
+   "status": "planned"
   }
  ]
 }

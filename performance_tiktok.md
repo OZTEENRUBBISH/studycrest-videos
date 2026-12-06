@@ -109,3 +109,49 @@ Outside this window: sim-01-gravity (15 Nov) stood at 127,853 views at the 22 No
 - Ads: from 30 Nov every ad is a Problem → Fix reel (owner's instruction, 29 Nov). It opens on the student's problem in the first second instead of a "spot the mistake" game, which is aimed squarely at the 2-second watch time. Compare next week: average watch of fix ads against 1.6 to 2.4 s for spot ads.
 - Simulations: from 30 Nov each one is told as a problem being solved, with the question in the first second and the numbers worked on screen. Tonight's is the hammer and the feather on the Moon, taken ahead of plan order because its answer can be worked out exactly on screen.
 - New ideas now lean to what-ifs that put a number on a question about you (how many balloons to lift you, how hard to throw a ball so it never lands, how far away the lightning was): three added tonight. Real events drop to about one in four and only ones with a single physical turn.
+
+## Week to Monday 7 December 2026 (reviewed 7 Dec, about 1:30am Sydney)
+
+26 posts went out through Buffer between 30 Nov 6:01am and 7 Dec 12:03am: 12 simulations and 14 ads (13 Problem → Fix ads and one last spot-the-mistake ad, studycrest-33, on 30 Nov). Two simulation slots were missed (6:00pm on 4 Dec and 12:00am on 5 Dec). Buffer last refreshed the numbers at 7:39pm on 6 December (3:40am on 6 Dec for some), so the posts of 5 and 6 Dec have early readings and sim-41-lightspeed has none. No post has status error.
+
+| Rank | Post | Kind | Sent (Sydney) | Views | Likes | Comments | Shares | Avg watch |
+|---|---|---|---|---|---|---|---|---|
+| 1 | sim-31-balloons (How many party balloons would it take to lift you?) | simulation | 1 Dec 12:04am | 366 | 3 | 0 | 1 | 6.3 s of 48 s |
+| 2 | studycrest-42-fix-engineering-stress | ad, fix | 3 Dec 12:02pm | 333 | 8 | 0 | 0 | 3.0 s of 33 s |
+| 3 | sim-34-jump (Everyone on Earth jumps at the same time. How far does the planet move?) | simulation | 2 Dec 6:01pm | 207 | 4 | 0 | 0 | 9.4 s of 48 s |
+| 4 | studycrest-40-fix-physics-practice-questions | ad, fix | 2 Dec 12:01pm | 192 | 1 | 0 | 0 | 3.0 s of 26 s |
+| 5 | studycrest-45-fix-economics-inflation | ad, fix | 5 Dec 6:02am | 190 | 5 | 0 | 0 | 2.3 s of 30 s |
+| 5 | sim-33-thunder (You see a flash, then count five seconds to the thunder. How far away was the lightning?) | simulation | 2 Dec 12:05am | 190 | 6 | 1 | 0 | 8.4 s of 49 s |
+| 7 | studycrest-33-maths-averages | ad, spot the mistake | 30 Nov 12:02pm | 187 | 1 | 0 | 0 | 2.6 s of 20 s |
+| 8 | studycrest-38-fix-chemistry-molar-mass | ad, fix | 1 Dec 12:03pm | 183 | 1 | 0 | 0 | 1.9 s of 31 s |
+| 9 | studycrest-39-fix-maths-pythagoras | ad, fix | 2 Dec 6:04am | 181 | 5 | 0 | 0 | 3.0 s of 34 s |
+| 10 | sim-37-mercury (What if you stepped into a pool of mercury? How deep would you sink?) | simulation | 4 Dec 12:04am | 179 | 3 | 0 | 0 | 10.1 s of 48 s |
+| 11 | sim-36-rings (What if the Earth had rings like Saturn? What would you see from your city?) | simulation | 3 Dec 6:02pm | 177 | 10 | 0 | 0 | 21.6 s of 51 s |
+| 12 | sim-32-orbit (How hard would you have to throw a ball so it never came down?) | simulation | 1 Dec 6:01pm | 162 | 5 | 0 | 0 | 10.8 s of 51 s |
+| 13 | sim-38-everest (What if you made tea on top of Everest?) | simulation | 5 Dec 6:01pm | 158 | 7 | 0 | 1 | 11.0 s of 48 s (early) |
+| 13 | studycrest-44-fix-accounting-depreciation | ad, fix | 4 Dec 12:02pm | 158 | 1 | 0 | 0 | 3.3 s of 35 s |
+| 13 | sim-35-rain (What if rain fell with no air? How fast would it hit you?) | simulation | 3 Dec 12:06am | 158 | 5 | 0 | 0 | 11.3 s of 46 s |
+| 13 | studycrest-36-fix-finance-interest | ad, fix | 30 Nov 6:01am | 158 | 1 | 0 | 0 | 2.0 s of 34 s |
+| 17 | studycrest-41-fix-nursing-tablets | ad, fix | 3 Dec 6:05am | 149 | 1 | 0 | 0 | 2.5 s of 33 s |
+| 18 | studycrest-43-fix-physics-night-before | ad, fix | 4 Dec 6:04am | 148 | 1 | 0 | 0 | 2.1 s of 29 s |
+| 19 | sim-30-hammer (You drop a hammer and a feather on the Moon. Which lands first?) | simulation | 30 Nov 6:02pm | 145 | 2 | 0 | 0 | 10.8 s of 46 s |
+| 20 | studycrest-46-fix-law-night-before | ad, fix | 5 Dec 12:02pm | 125 | 0 | 0 | 0 | 1.7 s of 34 s (early) |
+| 21 | studycrest-37-fix-physics-test-predictor | ad, fix | 1 Dec 6:04am | 117 | 1 | 0 | 0 | 1.3 s of 30 s |
+| 22 | studycrest-47-fix-finance-compound | ad, fix | 6 Dec 6:02am | 111 | 2 | 0 | 0 | 2.6 s of 34 s (early) |
+| 23 | studycrest-48-fix-maths-discriminant | ad, fix | 6 Dec 12:02pm | 94 | 1 | 0 | 0 | 4.9 s of 33 s (early) |
+| 24 | sim-39-carrington (The Carrington Event, hour by hour) | simulation, real event | 6 Dec 12:03am | 29 | 0 | 0 | 0 | 1.5 s of 54 s (early) |
+| 25 | sim-40-seawater (What if you drank the sea instead?) | simulation | 6 Dec 6:01pm | 27 | 1 | 0 | 0 | 5.8 s of 47 s (early) |
+| – | sim-41-lightspeed | simulation | 7 Dec 12:03am | no reading yet | | | | |
+
+### What it says
+- Fix ads against simulations, posts sent before 5 Dec (settled readings): 9 fix ads had 117 to 333 views (middle value 158) and 8 simulations had 145 to 366 (middle value 178). The two kinds now reach about the same small audience; nothing passed 400 views this week, against 503 to 1,031 for last week's spot ads.
+- Watch time is where they differ. Fix ads: 1.3 to 3.3 s (middle 2.5 s), a little better than the 1.6 to 2.4 s of the spot ads they replaced, but still gone before the app appears at about 7 s. Simulations: 6.3 to 21.6 s (middle 10.5 s).
+- Likes: 38 on the 8 settled simulations (2.4% of views), 20 on the 9 settled fix ads (1.2%), and 8 of those 20 are on one ad.
+- Best ad by a distance: engineering-stress (333 views, 8 likes), a line-by-line check ad about a unit slip. The two real-screen ads built on Test Predictor are at the bottom of the settled ads (117 and 148 views, 1.3 and 2.1 s).
+- Best simulations: balloons (most views; a number about you and an everyday object) and Saturn's rings over your city (most likes, 21.6 s average watch; one striking picture of a familiar place). The only real event of the week, the Carrington Event, has the weakest early reading (29 views, 1.5 s).
+
+### Changes to the plan
+- Ads: keep to the line-by-line check kind with a concrete worked question and a slip that makes the answer absurd (units, powers of ten), which is what the best ad had; real-screen Test Predictor ads only when the problem rotation calls for them. Tonight's ad (chemistry, the night before: millilitres left unconverted, 100 mol in a beaker) follows that.
+- Simulations: more "a number about you or your room, worked out with everyday things", fewer slow historical build-ups. Tonight's is the weight of the air in your bedroom, taken ahead of plan order for that reason. Three ideas added in that vein: how fast you are moving while sitting still, how many times your heart beats in a lifetime, what you would weigh on the Moon, Mars and Jupiter.
+- Real events stay in the plan at about one in three, but the what-ifs with a personal number go first while views are this low.
+- Worth the owner's attention: every post since 26 Nov has stopped under about 400 views whatever its kind, so the limit looks like the account's reach rather than any one format. Two simulation slots were missed this week and four slots a day only hold if a run finishes both videos each night.
