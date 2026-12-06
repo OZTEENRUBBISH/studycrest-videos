@@ -432,6 +432,12 @@
    "kind": "fix",
    "due_at": "2026-12-07T06:00:00+11:00",
    "buffer_post_id": "6b156dfa6f7991d6c553a343"
+  },
+  {
+   "file": "sim-42-air",
+   "kind": "sim",
+   "due_at": "2026-12-07T18:00:00+11:00",
+   "buffer_post_id": "6b157764c6ec56036c77a7d4"
   }
  ],
  "making": []
