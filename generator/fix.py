@@ -309,6 +309,28 @@ FIX = {
             ("The real answer? Forty-nine!", "reveal", "final", "The real answer? 49!"),
             ("Two real solutions, caught before you hand it in.", "explain", "result")] + OFFER,
     hook_caption="Lost marks to one tiny minus sign? 😩", hashtags="#maths #quadratics #mathsstudent"),
+ # problem: leaving study to the night before. subject: chemistry. n = c x V: 250 mL = 0.250 L, so 0.40 x 0.250 = 0.10 mol.
+ # wrong: the volume left in millilitres, 0.40 x 250 = 100 mol. Told as: only started tonight, racing through, so the check catches the slip now.
+ "chemistry-night-before": dict(tag="CHEMISTRY · CONCENTRATION", problem="leaving study to the night before", subject="chemistry",
+    q="A beaker holds 250 mL of 0.40 mol/L sodium chloride solution. How many moles of NaCl does it contain?",
+    lines=["n = c × V", "= 0.40 × 250", "= 100 mol"], wrong=1,
+    hint="Hint: is the volume in litres?", fix="= 0.40 × 0.250", final="= 0.10 mol",
+    hook=Q3("Exam tomorrow.", "Only started", "tonight?"), cover=("Exam tomorrow.", "Only started", "tonight?"),
+    heads=dict(problem=("One night to revise.", "No time for slips."), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Fixed tonight:", "0.1 mol, not 100.")),
+    script=[("Exam tomorrow, and you only started tonight?", "hook", "hook"),
+            ("Find the moles in two hundred and fifty millilitres.", "explain", "q", "Find the moles in 250 mL."),
+            ("No time to waste, so you race through it.", "explain", "w0"),
+            ("And you get one hundred moles.", "explain", "w2", "And you get 100 moles."),
+            ("In one small beaker? That can't be right.", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is the volume in litres?", "explain", "hint"),
+            ("That's zero point two five litres.", "explain", "fix", "That's 0.25 litres."),
+            ("The real answer? Zero point one moles!", "reveal", "final", "The real answer? 0.1 moles!"),
+            ("You caught it tonight, with time to spare.", "explain", "result")] + OFFER,
+    hook_caption="Exam tomorrow, and you only started tonight? 😬", hashtags="#chemistry #moles #lastminutestudy"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).

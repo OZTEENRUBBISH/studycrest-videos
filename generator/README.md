@@ -176,7 +176,7 @@ Owner's instruction, 29 Nov 2026: the voice must be engaging, not dull. One narr
   Known trap: "StudyCrest" in the middle of a sentence before a verb is slurred; put the name at the end of the line
   or at the start of one ("Now every line gets checked by StudyCrest.").
   The check reads Whisper's short units as words ("8 km", "5 m", "28,000 km/h" match "eight kilometres", "five metres",
-  "twenty-eight thousand kilometres an hour"), also "km/s", "m/s" and "cm", and accepts a one-word line that Whisper writes several times over ("Four."), and "sea water" for "seawater"; a failed line is cached in `voice/cache`, so delete its entry after fixing the check.
+  "twenty-eight thousand kilometres an hour"), also "km/s", "m/s" and "cm", reads "milliliters" as "millilitres", and accepts a one-word line that Whisper writes several times over ("Four."), and "sea water" for "seawater"; a failed line is cached in `voice/cache`, so delete its entry after fixing the check.
 - `soundlib.py` holds the original sound: `music_bed` (a quiet bed), `whoosh` (each cut), `hit` (the mistake is
   flagged), `chime` (the fix), `pencil`, `tickfx`. Everything is synthesised here; never use copyrighted music.
   Bed and effects are ducked under the voice. Captions run word by word in time with the voice.
@@ -239,7 +239,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `economics-inflation` (silly slips: the rise in the price index divided by the new index instead of the old one, 4.8% where the answer is 5%; 5 Dec 2026),
 `law-night-before` (leaving study to the night before: revising late with nobody to check the working, the line-by-line check flags 25% of the damages taken instead of 25% off; 5 Dec 2026),
 `finance-compound` (not knowing why an answer is wrong: compound interest with the two years multiplied instead of used as the power, $4,200 where the answer is $2,205; 6 Dec 2026),
-`maths-discriminant` (silly slips: the minus sign on c dropped in the discriminant, so 9 − 40 = −31 and "no solutions" where the answer is 9 + 40 = 49, two solutions; 6 Dec 2026).
+`maths-discriminant` (silly slips: the minus sign on c dropped in the discriminant, so 9 − 40 = −31 and "no solutions" where the answer is 9 + 40 = 49, two solutions; 6 Dec 2026),
+`chemistry-night-before` (leaving study to the night before: only started tonight and racing through, the volume left in millilitres in n = c × V, 100 mol where the answer is 0.10 mol; 7 Dec 2026).
 
 ## StudyCrest Business reels (owner's instruction, 15 Nov 2026: 2 reels + 1 swipe post a day)
 
