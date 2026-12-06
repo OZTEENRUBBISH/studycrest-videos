@@ -477,8 +477,8 @@
    "hook": "How much does the air in your bedroom weigh? Work it out: length times width times height, times the density of air",
    "setting": "A teenager's bedroom with a bathroom scale, the air drawn as a block that is lifted out and weighed beside a person",
    "the surprising true point": "Air is not weightless: at about 1.2 kg per cubic metre, an ordinary 4 by 3 by 2.5 metre bedroom holds about 36 kg of it, as much as a child, and you never feel it because it presses on you evenly from every side",
-   "status": "making",
-   "claimed_at": "2026-12-07T01:20:00+11:00"
+   "status": "made",
+   "file": "sim-42-air"
   },
   {
    "title": "How tall a mirror do you need to see your whole body?",

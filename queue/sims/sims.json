@@ -555,6 +555,19 @@
     "https://en.wikipedia.org/wiki/Hafele%E2%80%93Keating_experiment",
     "https://en.wikipedia.org/wiki/Time_dilation"
    ]
+  },
+  {
+   "file": "sim-42-air.mp4",
+   "title": "How much does the air in your bedroom weigh?",
+   "made": "2026-12-07",
+   "caption": "How much does the air in your bedroom weigh? Work it out: one cubic metre of air weighs about 1.2 kg, more than a litre of water. A room 4 m long, 3 m wide and 2.5 m high holds 4 × 3 × 2.5 = 30 cubic metres, and 30 × 1.2 = 36 kg: the weight of 36 one-litre bottles of water. You don't feel it because it's spread through the whole room and pushes on you evenly from every side. 🎈\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #air #density #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Density of air: Wikipedia 'Density of air' (read through Wikiwand, 7 Dec 2026): 'At 101.325 kPa (abs) and 20 °C (68 °F), air has a density of approximately 1.204 kg/m3' and 'At 101.325 kPa (abs) and 15 °C (59 °F), air has a density of approximately 1.225 kg/m3'; NASA Glenn 'Properties of Air' gives 1.229 kg per cubic metre for a standard day at sea level, 15 °C. Sources differ in the third figure, so the film says 'about one point two kilograms' and shows '≈ 1.2 kg'. Water: USGS Water Science School, 'The density of water is roughly 1 gram per milliliter', table 0.99802 g/cm3 at 21 °C, so a litre is about 1 kg (shown '1 L of water ≈ 1 kg'); 1.2 > 1, so 'heavier than a litre of water'. Arithmetic run (and asserted in the page): 4 × 3 × 2.5 = 30 m3; 30 × 1.2 = 36 kg; 36 kg = 36 one-litre bottles at 1 kg each. The 36 wire boxes on screen are 24 whole cubic metres and 12 half ones (the top 0.5 m), counted 12, 24, 30. Why you do not feel it: Smithsonian 'How Things Fly' (Why doesn't air pressure squash you?): air is 'pushing on us from every direction' and the body 'pushes back against this force. This keeps everything balanced'; the film says the weight is spread across the whole room, the floor carries it, and the air pushes on you evenly from every side. Simplifications, labelled on screen: the molecules are drawn far too big and too few ('Molecules not to scale'); the room, the cubic metres and the bottles are drawn to scale; the room size is an example ('Say four metres long'); furniture and the person are not subtracted from the 30 m3; 'weighs' is used in the everyday sense of mass in kilograms. Not stated because not needed: what air is made of, humidity, altitude, the total air pressure on the floor. Narration: Kokoro blend through voice.py, every line transcribed and matched ('all lines clear', 'all lines fit', 46.9 s, 143 words).",
+   "sources": [
+    "https://www.wikiwand.com/en/Air_density",
+    "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/properties-of-air-text-version",
+    "https://www.usgs.gov/water-science-school/science/water-density",
+    "https://howthingsfly.si.edu/ask-an-explainer/why-doesnt-air-pressure-squash-you"
+   ]
   }
  ]
 }
