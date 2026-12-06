@@ -428,5 +428,11 @@
    "buffer_post_id": "6b143e7bb72dcf877c4d3639"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "chemistry-night-before",
+   "status": "making",
+   "claimed_at": "2026-12-07T01:20:00+11:00"
+  }
+ ]
 }
