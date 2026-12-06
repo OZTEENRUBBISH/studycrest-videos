@@ -440,5 +440,11 @@
    "buffer_post_id": "6b157764c6ec56036c77a7d4"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "physics-kinetic-energy",
+   "status": "making",
+   "claimed_at": "2026-12-07T03:20:00+11:00"
+  }
+ ]
 }
