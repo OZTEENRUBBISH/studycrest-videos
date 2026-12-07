@@ -452,5 +452,11 @@
    "buffer_post_id": "6b158fcfd2f760b7338409bc"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "nursing-drip-rate",
+   "status": "making",
+   "claimed_at": "2026-12-08T01:14:00+11:00"
+  }
+ ]
 }
