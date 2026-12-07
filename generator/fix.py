@@ -353,6 +353,28 @@ FIX = {
             ("The real energy? Two hundred and forty thousand joules!", "reveal", "final", "The real energy? 240,000 joules!"),
             ("Now you know exactly where it went wrong.", "explain", "result")] + OFFER,
     hook_caption="Your answer is miles off, and you can't see why? 🤔", hashtags="#physics #kineticenergy #physicsstudent"),
+ # problem: silly slips losing marks. subject: nursing dosage. Drip rate = volume x drop factor / time in minutes:
+ # 1000 x 15 = 15,000 drops; 10 h = 600 min; 15,000 / 600 = 25 drops/min. wrong: the time left in hours, 15,000 / 10 = 1,500 (= 25 drops a second).
+ "nursing-drip-rate": dict(tag="NURSING · DRIP RATES", problem="silly slips losing marks", subject="nursing dosage",
+    q="1,000 mL of saline is to run over 10 hours. The giving set delivers 15 drops per mL. Find the drip rate in drops per minute.",
+    lines=["rate = volume × drops per mL ÷ time", "= 1000 × 15 ÷ 10", "= 1500 drops/min"], wrong=1,
+    hint="Hint: is the time in minutes?", fix="= 1000 × 15 ÷ 600", final="= 25 drops/min",
+    hook=Q3("Knew the formula.", "Still lost", "the marks?"), cover=("Knew the formula.", "Still lost", "the marks?"),
+    heads=dict(problem=("You knew the formula.", "So why is it so fast?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right rate:", "25 drops a minute.")),
+    script=[("You knew the formula, and still lost the marks?", "hook", "hook"),
+            ("A one litre drip, over ten hours.", "explain", "q", "A 1 litre drip, over 10 hours."),
+            ("Volume times drop factor, divided by time.", "explain", "w0"),
+            ("You get fifteen hundred drops a minute.", "explain", "w2", "You get 1,500 drops a minute."),
+            ("Twenty-five drops a second? That can't be right.", "explain", "doubt", "25 drops a second? That can't be right."),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is the time in minutes?", "explain", "hint"),
+            ("Ten hours is six hundred minutes.", "explain", "fix", "10 hours is 600 minutes."),
+            ("The real rate? Twenty-five drops a minute!", "reveal", "final", "The real rate? 25 drops a minute!"),
+            ("One slip, caught before it cost you marks.", "explain", "result")] + OFFER,
+    hook_caption="You knew the formula, and still lost the marks? 😩", hashtags="#nursing #nursingstudent #driprate"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).
