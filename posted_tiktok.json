@@ -468,6 +468,12 @@
    "kind": "fix",
    "due_at": "2026-12-08T12:00:00+11:00",
    "buffer_post_id": "6b16db37cde26374dda5fd72"
+  },
+  {
+   "file": "sim-45-horizon",
+   "kind": "sim",
+   "due_at": "2026-12-09T00:00:00+11:00",
+   "buffer_post_id": "6b16e3b6ab7aa782acb08799"
   }
  ],
  "making": []
