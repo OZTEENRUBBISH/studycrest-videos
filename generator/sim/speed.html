@@ -1,0 +1,165 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How fast are you moving right now, sitting still?  Told as a problem being solved: the question (a teenager on a sofa), the spin
+// (equator 40,075 km / 24 h = 1,670 km/h, faster than sound at 1,235 km/h), the orbit (940,000,000 km / 8,766 h = 107,000 km/h, about 30 km
+// every second), then why you feel none of it: the speed is steady, and you only feel changes.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, palm, cloud, skyDome, stars, globe, arrow, overlay, capAt, proj, tower, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/49.3/*END*/;
+const L = /*L*/[0.35, 2.403, 4.802, 6.908, 9.857, 12.321, 14.092, 17.371, 19.544, 21.809, 24.902, 28.214, 30.331, 33.846, 36.762, 38.301, 40.685, 43.596, 46.229]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.75, 6.85, "Start with <em>the spin</em>.<br>Say you're on the equator."], [6.86, 9.8, "Round the equator is about<br><em>40,000 kilometres</em>."], [9.81, 12.26, "And the Earth turns once<br>every <em>24 hours</em>."], [12.27, 14.03, "So divide <em>the distance</em><br>by <em>the time</em>."], [14.04, 17.31, "About <em>1,670 kilometres</em><br>an hour!"], [17.32, 19.13, "That's faster than<br><em>the speed of sound</em>!"], [19.49, 21.75, "But the Earth is also<br>racing <em>around the Sun</em>."], [21.76, 24.84, "One lap is<br><em>940 million kilometres</em>."], [24.85, 28.15, "One year is<br><em>8,766 hours</em>."], [28.16, 29.78, "Divide <em>the lap</em><br>by <em>the hours</em>."], [30.28, 33.34, "About <em>107,000 kilometres</em><br>an hour!"], [33.8, 36.15, "That's about <em>30 kilometres</em><br>every second."], [36.71, 38.24, "So why can't you<br><em>feel</em> any of it?"], [38.25, 40.62, "Because the speed is <em>steady</em>.<br>Nothing's changing."], [40.64, 43.09, "Like a smooth flight,<br>you only feel <em>changes</em>."], [43.55, 45.72, "Sitting still? You never have,<br><em>not once</em>."]]/*END*/;
+const EQ = 40075, DAYH = 24, SPIN = EQ / DAYH, SOUND = 343 * 3.6, LAP = 940e6, YEARH = 365.25 * 24, ORB = LAP / YEARH, KMS = ORB / 3600;
+if (Math.round(SPIN) !== 1670 || YEARH !== 8766 || !(ORB > 107000 && ORB < 107500) || !(KMS > 29.5 && KMS < 30) || !(SOUND < SPIN)) throw new Error('sum is wrong');
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:650px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.76);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:48px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  .lab{background:rgba(8,12,30,.62);border-radius:16px;padding:8px 16px 10px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.7),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+
+// =====================================================  SCENE 1: a living room on the equator, cut away, with the garden and palms outside
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xd6e7f3, 140, 900);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 3000);
+world.add(skyDome(0x2a74d6, 0xcfe6f7, 0xc3d7e4)); world.add(new THREE.HemisphereLight(0xe6f0ff, 0xb9a98a, 1.5));
+const sun = new THREE.DirectionalLight(0xffe9cc, 2.7); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+{ const c = V(0, 1, 0), r = 9; sun.target.position.copy(c); sun.position.set(c.x + 9, c.y + 24, c.z + 15); Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 80 }); sun.shadow.camera.updateProjectionMatrix(); }
+const RX = 5, RY = 2.6, RZ = 3.4;
+const palms = [];
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), mat(0x6fb35a)); g.position.y = -0.22; g.receiveShadow = true; world.add(g);
+  const Rt = rng(77);
+  for (let i = 0; i < 26; i++) { const p = palm(Rt); let x = (Rt() - 0.5) * 120, z = -8 - Rt() * 90; if (i < 6) { x = [-7.5, 6.8, -5.2, 9.5, -11, 4.6][i]; z = [-4.5, -5, -9, -8, -2, -11][i]; } p.position.set(x, -0.22, z); p.rotation.y = Rt() * 6; world.add(p); palms.push(p); }
+  for (let i = 0; i < 26; i++) { const tw = tower(Rt, 16 + Rt() * 12, 26 + Math.pow(Rt(), 1.6) * 60, 16 + Rt() * 12, {}); tw.position.set(-420 + i * 32 + Rt() * 8, -0.22, -470 - Rt() * 90); world.add(tw); }
+  for (let i = 0; i < 12; i++) { const c = cloud(Rt); c.position.set(-380 + i * 70 + Rt() * 30, 90 + Rt() * 90, -320 - Rt() * 200); c.scale.setScalar(1.6 + Rt() * 1.6); world.add(c); }
+  for (let i = 0; i < 80; i++) { const f = box(0.07, 0.07, 0.07, [0xffffff, 0xf2c94c, 0xff7eb6][i % 3], (Rt() - 0.5) * 26, -0.16, 2.4 + Rt() * 7); f.castShadow = false; world.add(f); }
+  const p = box(1.4, 0.04, 60, 0xe2d6b8, 4.6, -0.2, 20); p.castShadow = false; world.add(p);
+  for (let i = 0; i < 18; i++) { const hh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9 + Rt() * 0.3, 0), mat(i % 2 ? 0x2e8b4a : 0x3fa35a)); hh.position.set(-15 + i * 1.7, 0.3, -6 - Rt() * 0.4); hh.scale.y = 0.8; world.add(shadowAll(hh)); } }
+const room = new THREE.Group(); world.add(room);
+const hero = person(rng(12), 'sit', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: false, skin: 0xe0ac7e, hair: 0x2b1b12, shoe: 0xffffff }); hero.scale.setScalar(1.0);
+let water;
+{ const WALL = 0xf1e6d2, WOOD = 0xc99b63;
+  room.add(box(RX + 0.3, 0.22, RZ + 0.3, 0x8f7350, -0.075, -0.11, -0.075));
+  for (let i = 0; i < 11; i++) { const b = box(RX, 0.012, 0.3, i % 2 ? WOOD : 0xd2a770, 0, 0.006, -RZ / 2 + 0.16 + i * 0.31); b.castShadow = false; room.add(b); }
+  room.add(box(RX + 0.3, RY, 0.15, WALL, -0.075, RY / 2, -RZ / 2 - 0.075)); room.add(box(0.15, RY, RZ, WALL, -RX / 2 - 0.075, RY / 2, 0));
+  room.add(box(RX + 0.3, 0.06, 0.17, 0xffffff, -0.075, RY + 0.03, -RZ / 2 - 0.075)); room.add(box(0.17, 0.06, RZ, 0xffffff, -RX / 2 - 0.075, RY + 0.03, 0));
+  room.add(box(RX, 0.1, 0.03, 0xffffff, 0, 0.05, -RZ / 2 + 0.015)); room.add(box(0.03, 0.1, RZ, 0xffffff, -RX / 2 + 0.015, 0.05, 0));
+  // window on the back wall, right of the sofa
+  { const wx = 1.55, g = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.1, 0.02), new THREE.MeshBasicMaterial({ color: 0xbfe2ff })); g.position.set(wx, 1.6, -RZ / 2 + 0.012); room.add(g);
+    for (const [w, hh, x, y] of [[1.42, 0.06, wx, 2.18], [1.42, 0.06, wx, 1.02], [0.06, 1.2, wx - 0.68, 1.6], [0.06, 1.2, wx + 0.68, 1.6], [0.04, 1.1, wx, 1.6], [1.3, 0.04, wx, 1.6]]) room.add(box(w, hh, 0.05, 0xffffff, x, y, -RZ / 2 + 0.03));
+    for (const x of [wx - 0.85, wx + 0.85]) room.add(box(0.28, 1.4, 0.05, 0xe2574c, x, 1.6, -RZ / 2 + 0.06)); room.add(box(2.1, 0.04, 0.04, 0x8a6d3b, wx, 2.32, -RZ / 2 + 0.06)); }
+  // sofa against the back wall
+  { const s = new THREE.Group(); s.add(box(2.3, 0.3, 0.95, 0x3d6fd9, 0, 0.3, 0)); s.add(box(2.3, 0.55, 0.22, 0x345fc0, 0, 0.72, -0.37)); for (const x of [-1.24, 1.24]) s.add(box(0.22, 0.62, 0.95, 0x345fc0, x, 0.36, 0));
+    for (const x of [-0.56, 0.56]) s.add(box(1.08, 0.12, 0.72, 0x4a7cec, x, 0.5, 0.08)); s.add(box(0.4, 0.4, 0.14, 0xf2c94c, -0.85, 0.75, -0.2)); s.add(box(0.4, 0.4, 0.14, 0xff7eb6, 0.9, 0.75, -0.2)); for (const [x, z] of [[-1.2, -0.4], [1.2, -0.4], [-1.2, 0.4], [1.2, 0.4]]) s.add(box(0.08, 0.15, 0.08, 0x3a3f47, x, 0.075, z));
+    s.position.set(-0.7, 0, -RZ / 2 + 0.56); room.add(shadowAll(s)); }
+  hero.position.set(-0.55, 0.47, -RZ / 2 + 0.72); room.add(hero);
+  // pictures above the sofa
+  for (const [x, y, w, hh, c] of [[-1.75, 1.8, 0.6, 0.45, 0x2bb673], [-1.1, 1.95, 0.4, 0.5, 0xf2994a], [0.15, 1.85, 0.5, 0.4, 0x9b59b6]]) { const p = box(w, hh, 0.03, 0xffffff, x, y, -RZ / 2 + 0.02); p.castShadow = false; room.add(p); const q = box(w - 0.1, hh - 0.1, 0.035, c, x, y, -RZ / 2 + 0.022); q.castShadow = false; room.add(q); }
+  // rug, coffee table with a glass of water and a book
+  const rug = box(2.6, 0.02, 1.4, 0xe2574c, -0.6, 0.022, 0.25); rug.castShadow = false; room.add(rug); const rug2 = box(2.3, 0.022, 1.1, 0xfde8d0, -0.6, 0.024, 0.25); rug2.castShadow = false; room.add(rug2);
+  { const tb = new THREE.Group(); tb.add(box(1.1, 0.05, 0.55, 0xe9dcc3, 0, 0.4, 0)); for (const [x, z] of [[-0.5, -0.22], [0.5, -0.22], [-0.5, 0.22], [0.5, 0.22]]) tb.add(box(0.05, 0.4, 0.05, 0x3a3f47, x, 0.2, z));
+    tb.add(box(0.26, 0.04, 0.18, 0x2bb673, -0.3, 0.445, 0.05)); const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0xe8f6ff, transparent: true, opacity: 0.45, roughness: 0.1 })); gl.position.set(0.25, 0.505, 0); tb.add(gl);
+    water = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.04, 0.1, 10), new THREE.MeshBasicMaterial({ color: 0x5bb8ff })); water.position.set(0.25, 0.478, 0); tb.add(water);
+    tb.position.set(-0.6, 0, 0.35); room.add(shadowAll(tb)); }
+  // TV on a low unit by the left wall, a floor lamp and a plant
+  { const u = new THREE.Group(); u.add(box(0.4, 0.45, 1.3, 0xb98d5a, 0, 0.225, 0)); u.add(box(0.05, 0.62, 1.05, 0x1b1e24, 0.05, 0.85, 0)); const sc = box(0.02, 0.54, 0.97, 0x6fb7ff, 0.08, 0.85, 0); sc.castShadow = false; u.add(sc); u.position.set(-RX / 2 + 0.25, 0, 0.55); room.add(shadowAll(u)); }
+  { const l = new THREE.Group(); l.add(box(0.24, 0.03, 0.24, 0x3a3f47, 0, 0.015, 0)); l.add(box(0.03, 1.55, 0.03, 0x3a3f47, 0, 0.78, 0)); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.22, 0.3, 8), new THREE.MeshBasicMaterial({ color: 0xfff0c0 })); sh.position.y = 1.66; l.add(sh); l.position.set(0.85, 0, -RZ / 2 + 0.3); room.add(l); }
+  { const pl = new THREE.Group(); pl.add(box(0.34, 0.36, 0.34, 0xc0563c, 0, 0.18, 0)); for (let k = 0; k < 4; k++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.26 + k * 0.03, 0), mat(k % 2 ? 0x2e8b4a : 0x3fa35a)); c.position.set((k % 2 - 0.5) * 0.25, 0.6 + k * 0.2, (k > 1 ? 0.1 : -0.1)); pl.add(c); } pl.position.set(2.1, 0, 0.9); room.add(shadowAll(pl)); }
+  room.add(box(0.15, RY, 1.2, 0xe4d9c4, RX / 2 + 0.075, RY / 2, -RZ / 2 - 0.75)); room.add(box(1.6, RY, 0.15, 0xe4d9c4, -RX / 2 - 0.95, RY / 2, -RZ / 2 - 0.075)); }
+const post = makePost(renderer, world, cam, { bloom: 0.2, bloomThreshold: 0.9, warm: 0.03, sat: 1.16 });
+
+// =====================================================  SCENE 2: space. The spinning Earth (close), then the orbit round the Sun (diagram, not to scale)
+const space = new THREE.Scene(); space.background = new THREE.Color(0x03050f);
+const cam2 = new THREE.PerspectiveCamera(40, W / H, 0.1, 4000);
+space.add(stars(rng(5), 2600, 1500)); space.add(new THREE.AmbientLight(0x8fa6d8, 0.55));
+const sl = new THREE.DirectionalLight(0xfff4e0, 3.0); space.add(sl); space.add(sl.target);
+const spinV = new THREE.Group(); space.add(spinV);
+const tilt = new THREE.Group(); tilt.rotation.z = -0.16; tilt.rotation.x = 0.22; spinV.add(tilt); const spinG = new THREE.Group(); tilt.add(spinG); const GR = 10; spinG.add(globe(GR, 26));
+const eqRing = new THREE.Mesh(new THREE.TorusGeometry(GR + 0.12, 0.07, 6, 160).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd64a, transparent: true, opacity: 0.9 })); tilt.add(eqRing);
+const you = new THREE.Group(); { const pin = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.3, 8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff4a62 })); pin.position.z = GR + 0.65; you.add(pin); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), new THREE.MeshBasicMaterial({ color: 0xff4a62 })); hd.position.z = GR + 1.5; you.add(hd); } spinG.add(you);
+const spArrow = arrow(5.5, 0xffd64a, 0.22); tilt.add(spArrow);
+const axis = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, GR * 2.5, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 })); tilt.add(axis);
+// the orbit diagram
+const orbV = new THREE.Group(); space.add(orbV); const RO = 20;
+const sunBall = new THREE.Mesh(new THREE.SphereGeometry(3.0, 28, 18), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.7, 0.8), toneMapped: false })); orbV.add(sunBall);
+const sunGlow = new THREE.Mesh(new THREE.SphereGeometry(5.2, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending })); orbV.add(sunGlow);
+orbV.add(new THREE.Mesh(new THREE.TorusGeometry(RO, 0.07, 6, 220).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 })));
+const earthS = new THREE.Group(); const ES = globe(2.3, 8); earthS.add(ES); orbV.add(earthS);
+const NT = 150, trailM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffd64a }), NT); trailM.frustumCulled = false; orbV.add(trailM);
+const post2 = makePost(renderer, space, cam2, { bloom: 0.3, bloomThreshold: 0.9, bloomRadius: 0.45, sat: 1.14 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { spin: L[2] - 0.3, orbit: L[8] - 0.3, rev: L[12] - 0.3, feel: L[14] - 0.35, fin: L[17] - 0.3, end: L[18] - 0.25 };
+const A0 = 2.55, A1 = 0.75;                                                // the Earth's angle on its orbit while the orbit is on screen
+const orbA = (t) => lerp(A0, A1, seg(t, T.orbit, T.feel));
+const spinA = (t) => lerp(-0.95, 0.5, seg(t, T.spin, T.orbit));
+function camPath(c, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); c.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); c.fov = lerp(a[3], b[3], u); c.up.set(0, 1, 0); c.lookAt(l); c.updateProjectionMatrix(); }
+const _d = new THREE.Object3D(); let inSpace = false, youPx = [0, 0], earthPx = [0, 0], sunPx = [0, 0];
+function frame(t) {
+  inSpace = t >= T.spin && t < T.feel;
+  if (!inSpace) {
+    const u = hero.userData; u.pose(0, 'sit'); hero.rotation.y = 0.0;
+    u.aL.rotation.x = -0.5; u.aR.rotation.x = -0.5; u.aL.rotation.z = u.aR.rotation.z = 0;
+    if (t < T.spin) { const s = smooth(seg(t, L[1], L[1] + 0.5)); u.aL.rotation.z = -0.6 * s; u.aR.rotation.z = 0.6 * s; u.aL.rotation.x = u.aR.rotation.x = -0.5 - 0.5 * s; }      // a shrug at the question
+    if (t >= T.fin) { u.aL.rotation.x = u.aR.rotation.x = -2.6; u.aL.rotation.z = -0.45; u.aR.rotation.z = 0.45; }
+    u.hips.rotation.z = 0.02 * Math.sin(t * 1.1);
+    for (const p of palms) p.userData.top.rotation.z = 0.05 * Math.sin(t * 1.3 + p.position.x);
+    if (t < T.spin) camPath(cam, [[0, V(0.9, 2.3, 12.6), V(-0.3, 1.15, 0), 46], [L[1], V(0.6, 2.1, 11.6), V(-0.3, 1.15, 0), 46], [T.spin, V(0.4, 2.0, 11.2), V(-0.3, 1.15, 0), 46]], t);
+    else if (t < T.fin) camPath(cam, [[T.feel, V(-1.6, 1.9, 10.4), V(-0.4, 1.2, 0), 44], [L[16], V(-0.9, 1.8, 9.2), V(-0.4, 1.15, 0), 44], [T.fin, V(-0.7, 1.8, 8.9), V(-0.4, 1.15, 0), 44]], t);
+    else camPath(cam, [[T.fin, V(0.6, 2.0, 11.0), V(-0.3, 1.2, 0), 46], [L[18], V(1.2, 2.6, 13.0), V(-0.3, 1.3, 0), 46], [DUR, V(1.4, 2.8, 13.6), V(-0.3, 1.3, 0), 46]], t);
+    post.render(); return;
+  }
+  const orb = t >= T.orbit; spinV.visible = !orb; orbV.visible = orb;
+  if (!orb) {
+    spinG.rotation.y = spinA(t); sl.position.set(-60, 30, 80); sl.target.position.set(0, 0, 0);
+    const a = spinA(t); spArrow.position.set(Math.sin(a + 0.16) * (GR + 1.6), 0, Math.cos(a + 0.16) * (GR + 1.6)); spArrow.rotation.set(0, 0, 0); spArrow.rotation.y = a + 0.16; spArrow.rotation.z = -Math.PI / 2; spArrow.rotation.order = 'YXZ';
+    spArrow.visible = t >= L[5]; spArrow.userData.mat.opacity = seg(t, L[5], L[5] + 0.4);
+    const z = lerp(100, 88, easeOut(seg(t, T.spin, T.spin + 2.5))); cam2.position.set(-5.6, 3.6, z); cam2.fov = 40; cam2.up.set(0, 1, 0); cam2.lookAt(-5.6, 3.6, 0); cam2.updateProjectionMatrix(); cam2.updateMatrixWorld();
+    space.updateMatrixWorld(); youPx = proj(you.children[1].getWorldPosition(new THREE.Vector3()), cam2);
+  } else {
+    const a = orbA(t); earthS.position.set(RO * Math.cos(a), 0, RO * Math.sin(a)); ES.rotation.y = t * 1.4; sunGlow.scale.setScalar(1 + 0.05 * Math.sin(t * 2));
+    sl.position.set(earthS.position.x * 0.2, 40, earthS.position.z * 0.2 + 30); sl.target.position.copy(earthS.position);
+    for (let i = 0; i < NT; i++) { const ai = lerp(A0, A1, i / NT), on = ai > a; _d.position.set(RO * Math.cos(ai), 0, RO * Math.sin(ai)); _d.scale.setScalar(on ? 1 : 0.0001); _d.updateMatrix(); trailM.setMatrixAt(i, _d.matrix); } trailM.instanceMatrix.needsUpdate = true;
+    camPath(cam2, [[T.orbit, V(0, 70, 96), V(0, 4, 0), 40], [T.rev, V(0, 64, 92), V(0, 4, 0), 40], [T.feel, V(0, 60, 88), V(0, 4, 0), 40]], t); cam2.updateMatrixWorld(); space.updateMatrixWorld();
+    earthPx = proj(earthS.position.clone(), cam2); sunPx = proj(V(0, 0, 0), cam2);
+  }
+  post2.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const lab = (x, y, a, small, big) => `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)}">${small}${big ? '<b>' + big + '</b>' : ''}</div>`;
+function overlayFrame(t) {
+  const ta = t < T.spin - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.spin - 0.5, T.spin - 0.1)) : 0;
+  O.set(O.title, 'You\'re sitting <em>still</em>.<br>So how <em>fast</em> are<br>you really <em>moving</em>?'); O.show(O.title, ta); O.title.style.top = '400px'; O.title.style.fontSize = '80px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  if (t >= T.orbit + 0.3 && t < T.feel) { chip = 'Not to scale'; cha = win(T.orbit + 0.3, T.feel); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '322px';
+  let html = '', ca2 = 0;
+  if (t >= T.spin && t < T.orbit) { ca2 = win(T.spin, T.orbit); html = '<div class="h">Step 1 · the spin</div>' + row(seg(t, L[3] + 1.0, L[3] + 1.3), 'Equator: <b>40,075 km</b>') + row(seg(t, L[4] + 1.2, L[4] + 1.5), 'One turn: <b>24 hours</b>') + row(seg(t, L[5] + 0.5, L[5] + 0.8), '40,075 ÷ 24') + row(seg(t, L[6] + 0.3, L[6] + 0.6), '≈ <b>1,670 km/h</b>'); }
+  else if (t >= T.orbit && t < T.feel) { ca2 = win(T.orbit, T.feel); html = '<div class="h">Step 2 · the orbit</div>' + row(seg(t, L[9] + 0.6, L[9] + 0.9), 'One lap: <b>940,000,000 km</b>') + row(seg(t, L[10] + 0.6, L[10] + 0.9), 'One year: <b>8,766 hours</b>') + row(seg(t, L[11] + 0.4, L[11] + 0.7), '940,000,000 ÷ 8,766') + row(seg(t, L[12] + 0.25, L[12] + 0.5), '≈ <b>107,000 km/h</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '780px'; const moved = fmt(KMS * t) + ' km';
+  if (t >= L[3] + 0.3 && t < T.orbit) { const k = t < L[6] + 0.2 ? '? km/h' : fmt(1670 * easeOut(seg(t, L[6] + 0.2, L[6] + 1.2))) + ' km/h'; O.hudSet('Speed from the spin', k, t >= L[7] ? 'Speed of sound in air\nabout 1,235 km/h' : 'On the equator\n40,075 km every 24 hours'); ha = win(L[3] + 0.3, T.orbit); }
+  else if (t >= L[9] && t < L[13]) { const k = t < L[12] + 0.2 ? '? km/h' : fmt(107000 * easeOut(seg(t, L[12] + 0.2, L[12] + 1.2))) + ' km/h'; O.hudSet('Speed round the Sun', k, '940 million km\nevery 8,766 hours'); ha = win(L[9], L[13]); }
+  else if (t >= L[13] && t < T.feel) { O.hudSet('Moved since this video began', moved, '107,000 km/h is about\n30 km every second'); ha = win(L[13], T.feel); }
+  else if (t >= T.feel + 0.3 && t < T.end) { O.hudSet('Moved since this video began', moved, 'Spin: 1,670 km/h\nOrbit: 107,000 km/h'); ha = win(T.feel + 0.3, T.end); O.hud.style.top = '420px'; }
+  O.show(O.hud, ha);
+  let lh = '';
+  if (t >= T.spin && t < T.orbit) { const a = win(T.spin + 0.6, T.orbit); lh += lab(youPx[0] - 40, youPx[1] - 78, a, 'You', ''); }
+  else if (t >= T.orbit && t < T.feel) { const a = win(T.orbit + 0.4, T.feel); lh += lab(earthPx[0] - 90, earthPx[1] - 118, a, 'Earth + you', '') + lab(sunPx[0] - 44, sunPx[1] + 105, a, 'Sun', ''); }
+  O.set(O.labels, lh);
+  let fl = 0; for (const [a, d, k] of [[T.spin, 0.3, 0.5], [T.orbit, 0.3, 0.5], [T.rev, 0.25, 0.3], [T.feel, 0.3, 0.5], [T.fin, 0.3, 0.4]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

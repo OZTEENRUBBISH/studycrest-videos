@@ -579,6 +579,20 @@
     "https://www.mayoclinic.org/healthy-lifestyle/fitness/expert-answers/heart-rate/faq-20057979",
     "https://health.clevelandclinic.org/facts-about-the-heart"
    ]
+  },
+  {
+   "file": "sim-44-speed.mp4",
+   "title": "You're sitting still. So how fast are you really moving?",
+   "made": "2026-12-08",
+   "caption": "You're sitting perfectly still. So how fast are you really moving right now? Work it out: on the equator you go once round the Earth, 40,075 km, every 24 hours, and 40,075 ÷ 24 is about 1,670 km/h, faster than sound. The Earth also laps the Sun, 940 million km in 8,766 hours: about 107,000 km/h, or 30 km every second. You feel none of it because the speed is steady, and you only feel changes. 🌍\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #earth #space #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Spin: Scientific American, 'How fast is the earth moving?': 'its circumference is roughly 40,075 kilometers' (read 8 Dec 2026); the film takes one turn as 24 hours, as Space.com does ('This produces a speed at the equator of about 1,037 mph (1,670 km/h)'), and says 'say you're on the equator' because the speed is less at other latitudes. Arithmetic run (and asserted in the page and in audio_speed.py): 40,075 ÷ 24 = 1,669.8, said and shown as about 1,670 km/h (said 'about forty thousand kilometres', shown 40,075 km). With the sidereal day of 23 h 56 min (Scientific American, Britannica) the figure is 1,674 km/h, so 'about' is used. Speed of sound in air at 20 °C: 331.3 × sqrt(1 + 20/273.15) = 343 m/s = 1,235 km/h (standard formula, as in sim-33-thunder), less than 1,670, so 'faster than the speed of sound'. Orbit: Wikipedia 'Earth's orbit': 'during which time Earth has traveled 940 million km' and 'Earth's orbital speed averages 29.78 km/s (... 107,208.00 km/h ...)'; Space.com: 'So in one year, Earth travels about 584 million miles (940 million km)' and 'Our orbital speed around the sun is about 67,000 mph (107,000 km/h)'; Britannica: 'mean orbital velocity 29.78 km/sec'. Arithmetic run: 365.25 × 24 = 8,766 hours; 940,000,000 ÷ 8,766 = 107,232 km/h (said 'about a hundred and seven thousand', shown ≈ 107,000 km/h); ÷ 3,600 = 29.8 km/s (said 'about thirty kilometres every second'). The running HUD 'Moved since this video began' is 29.8 km × seconds elapsed. Why you don't feel it: uniform motion cannot be felt, only changes in velocity (Newton's first law; the same point as sim-05-spin); the turning itself changes your direction only very slowly (about 0.03 m/s² at the equator against 9.8 m/s² of gravity), which the film leaves out and words as 'the speed is steady ... you only feel changes'. The orbit diagram is labelled 'Not to scale'. Voice: Kokoro (huggingface.co not reachable), every line passed the Whisper check.",
+   "sources": [
+    "https://www.scientificamerican.com/article/how-fast-is-the-earth-mov/",
+    "https://space.com/33527-how-fast-is-earth-moving.html",
+    "https://en.wikipedia.org/wiki/Earth%27s_orbit",
+    "https://www.britannica.com/place/Earth/Basic-planetary-data",
+    "https://www.universetoday.com/articles/how-fast-does-the-earth-rotate"
+   ]
   }
  ]
 }
