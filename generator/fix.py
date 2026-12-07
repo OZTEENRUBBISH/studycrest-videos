@@ -375,6 +375,28 @@ FIX = {
             ("The real rate? Twenty-five drops a minute!", "reveal", "final", "The real rate? 25 drops a minute!"),
             ("One slip, caught before it cost you marks.", "explain", "result")] + OFFER,
     hook_caption="You knew the formula, and still lost the marks? 😩", hashtags="#nursing #nursingstudent #driprate"),
+ # problem: leaving study to the night before. subject: engineering. Ohm's law V = I x R: 20 mA = 0.020 A, so 0.020 x 4700 = 94 V.
+ # wrong: the current left in milliamps, 20 x 4700 = 94,000 V (a thousand times too big).
+ "engineering-night-before": dict(tag="ENGINEERING · OHM'S LAW", problem="leaving study to the night before", subject="engineering",
+    q="A 4,700 ohm resistor carries a current of 20 mA. Find the voltage across it.",
+    lines=["V = I × R", "= 20 × 4700", "= 94,000 V"], wrong=1,
+    hint="Hint: is the current in amps?", fix="= 0.020 × 4700", final="= 94 V",
+    hook=Q3("It's midnight.", "Exam at nine.", "Still slipping?"), cover=("It's midnight.", "Exam at nine.", "Still slipping?"),
+    heads=dict(problem=("It's late. You're tired.", "That's when slips happen."), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Fixed tonight:", "94 V, not 94,000.")),
+    script=[("Midnight before the exam, and still making slips?", "hook", "hook"),
+            ("Twenty milliamps through a resistor. Find the voltage.", "explain", "q", "20 milliamps through a resistor. Find the voltage."),
+            ("You're tired, so you rush the working.", "explain", "w0"),
+            ("And you get ninety-four thousand volts.", "explain", "w2", "And you get 94,000 volts."),
+            ("On one tiny resistor? That can't be right.", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is the current in amps?", "explain", "hint"),
+            ("Twenty milliamps is zero point zero two amps.", "explain", "fix", "20 milliamps is 0.02 amps."),
+            ("The real answer? Ninety-four volts!", "reveal", "final", "The real answer? 94 volts!"),
+            ("You caught it tonight, before the exam.", "explain", "result")] + OFFER,
+    hook_caption="Midnight before the exam, and still making slips? 😬", hashtags="#engineering #engineeringstudent #ohmslaw"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).
