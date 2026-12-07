@@ -227,6 +227,14 @@ POSTS = {
     shot_slide("blue", "Your predicted test, ready to sit", "tp_landing.png", (8, 420, 788, 690), "Built from your test notice and a past paper.", 2, n),
     shot_slide("blue", "Built like your real test", "tp_sample.png", (0, 570, 1316, 910), "Same number of questions and marks as your test notice.", 3, n),
     cta_slide("blue", 4, n)],
+ "U-5-ways-to-read-a-textbook": lambda n=7: [
+    cover("ink", "📖", "5 ways to read a textbook", "For when you reach the end of the page and nothing went in.", 0, n, accent="so it sticks"),
+    point("ink", 1, "🗺️", "Skim the chapter first", "Read the headings, the summary and the end questions before you read the chapter itself.", 1, n),
+    point("ink", 2, "🖍️", "Put the highlighter down", "Read the whole section first, then mark only the line you'd need to find again.", 2, n),
+    point("ink", 3, "📐", "Work the examples yourself", "Cover the solution, try the worked example on paper, then compare it line by line.", 3, n),
+    point("ink", 4, "✅", "Do the questions in StudyCrest", "It checks every line of your working as you write: a tick, a flag or a hint.", 4, n, tag="Free for 30 days"),
+    point("ink", 5, "🔗", "Link it to last week", "Before you close the book, write one line on how this chapter connects to the last one.", 5, n),
+    cta_slide("ink", 6, n)],
 }
 
 if __name__ == "__main__":
