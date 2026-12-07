@@ -464,5 +464,11 @@
    "buffer_post_id": "6b16c42027136c9b544f37b0"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "engineering-night-before",
+   "status": "making",
+   "claimed_at": "2026-12-08T03:15:00+11:00"
+  }
+ ]
 }
