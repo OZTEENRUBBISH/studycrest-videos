@@ -1,0 +1,196 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How far away is the horizon?  Told as a problem being solved: the question (a teenager on a beach, a ship out at sea), the triangle
+// (eye, horizon point, Earth's centre: (R + h)² = R² + d², so d ≈ √(2 × R × h)), the numbers (R = 6,371 km, h = 1.7 m -> √21,661,400 = 4,654 m,
+// about 4.7 km), then what it means: a ship sinks from view hull first, and from a 100 m cliff the horizon is about 36 km away.
+// The globe diagram is labelled "not to scale" (the person is drawn thousands of kilometres tall) and the ship shot "sped up".
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, palm, umbrella, cloud, skyDome, stars, globe, overlay, capAt, proj, tower, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/47.7/*END*/;
+const L = /*L*/[0.35, 2.157, 3.856, 5.938, 8.103, 10.0, 11.688, 14.732, 16.53, 19.31, 20.616, 24.329, 26.617, 28.567, 31.176, 33.337, 36.37, 39.008, 42.221, 44.635]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[3.81, 5.53, "It looks <em>endless</em>.<br>But it isn't."], [5.89, 8.04, "The Earth is a ball,<br>so the sea <em>curves away</em>."], [8.05, 9.94, "Your eye line just<br><em>touches</em> that curve."], [9.95, 11.58, "And that point<br>is <em>your horizon</em>."], [11.64, 14.42, "It makes a <em>right-angled triangle</em><br>with the Earth's centre."], [14.68, 16.47, "So <em>Pythagoras</em><br>gives a short rule."], [16.48, 19.25, "Two times <em>the radius of the Earth</em>,<br>times <em>your eye height</em>."], [19.26, 20.56, "Then take<br><em>the square root</em>."], [20.57, 24.27, "The radius is<br><em>6,371 kilometres</em>."], [24.28, 26.56, "Your eyes are about<br><em>1.7 metres</em> up."], [26.57, 28.02, "Work it out,<br>and you get..."], [28.52, 30.87, "Only about<br><em>4.7 kilometres</em>!"], [31.13, 32.93, "That's less than<br><em>an hour's walk</em> away."], [33.29, 35.56, "It's why a ship sinks<br>from view, <em>hull first</em>."], [36.32, 38.5, "Now climb a cliff<br><em>100 metres</em> high."], [38.96, 41.81, "Your horizon jumps to<br>about <em>36 kilometres</em>."], [42.17, 44.12, "The higher you stand,<br><em>the further you see</em>."]]/*END*/;
+const RM = 6371000, EYE = 1.7, CLIFF = 100, horizon = (h) => Math.sqrt(2 * RM * h + h * h);          // metres
+if (2 * RM * EYE !== 21661400 || Math.round(Math.sqrt(21661400)) !== 4654 || (horizon(EYE) / 1000).toFixed(1) !== '4.7' || Math.round(horizon(CLIFF) / 1000) !== 36 || !(horizon(EYE) / 5000 < 1)) throw new Error('sum is wrong');
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:330px;width:800px;padding:24px 30px 22px;border-radius:26px;background:rgba(8,12,30,.8);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:8px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:47px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600} #calc .r small{font-family:Inter,Arial,sans-serif;font-size:25px;font-weight:600;color:#b9c8ea;letter-spacing:.5px}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  .lab{background:rgba(8,12,30,.66);border-radius:16px;padding:8px 16px 10px}
+  .lab.y{color:#ffd64a} .lab.big{font-family:Lora,serif;font-style:italic;font-weight:600;font-size:44px;letter-spacing:0;text-transform:none;padding:2px 16px 6px}
+  #hline{position:absolute;left:0;width:930px;height:0;border-top:5px dashed #ffd64a;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+  #title em{color:#ffd64a;text-shadow:0 4px 30px rgba(0,0,0,.85),0 0 6px rgba(0,0,0,.7)} #title{text-shadow:0 4px 34px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.85),0 0 70px rgba(0,10,40,.8)}
+  #hud .s{text-transform:none;letter-spacing:1px;font-size:24px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.7),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const hline = mk('hline', ''); const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// =====================================================  SCENE 1: the beach, the open sea, a cargo ship, and a 100 m headland further along the coast
+const beach = new THREE.Scene(); beach.fog = new THREE.Fog(0xd3e6f4, 700, 5200);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.1, 9000);
+const dome = skyDome(0x2a74d6, 0xcfe6f7, 0xc3d7e4); dome.scale.setScalar(8); beach.add(dome); beach.add(new THREE.HemisphereLight(0xdcecff, 0xd8c79a, 1.35));
+const sun = new THREE.DirectionalLight(0xffe7c4, 3.0); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; beach.add(sun); beach.add(sun.target);
+function sunAt(c, r, far) { sun.target.position.copy(c); sun.position.set(c.x + 0.42 * far * 0.5, c.y + 0.8 * far * 0.5, c.z + 0.5 * far * 0.5); Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far }); sun.shadow.camera.updateProjectionMatrix(); sun.target.updateMatrixWorld(); }
+const SHORE = -22, CX = 640;                         // the waterline, and where the cliff stands along the coast
+const palms = [], walkers = [], boats = [];
+const ship = new THREE.Group(), hero = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12 }), hero2 = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12 });
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(9000, 3000).rotateX(-Math.PI / 2), mat(0xe9d6a4)); g.position.set(0, 0, 1400); g.receiveShadow = true; beach.add(g);
+  // the sea: a darker band far out so the horizon reads as a crisp line against the sky
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(16000, 8000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x2a86c8 })); sea.position.set(0, 0.03, SHORE - 4000); sea.receiveShadow = true; beach.add(sea);
+  const deep = new THREE.Mesh(new THREE.PlaneGeometry(16000, 7400).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1b5fa6, transparent: true, opacity: 0.55, fog: true })); deep.position.set(0, 0.05, SHORE - 300 - 3700); beach.add(deep);
+  const foam = box(9000, 0.05, 1.5, 0xf4fbff, 0, 0.03, SHORE - 0.4); foam.castShadow = false; beach.add(foam); const wet = box(9000, 0.04, 5, 0xcdb98a, 0, 0.02, SHORE + 2.4); wet.castShadow = false; beach.add(wet);
+  const Rt = rng(41);
+  for (let i = 0; i < 60; i++) { const w = box(6 + Rt() * 16, 0.04, 0.35 + Rt() * 0.3, 0xdff1fb, (Rt() - 0.5) * 500, 0.06, SHORE - 6 - Math.pow(Rt(), 1.6) * 500); w.castShadow = false; w.userData.x0 = w.position.x; boats.push(w); beach.add(w); }
+  for (let i = 0; i < 14; i++) { const p = palm(Rt); p.position.set((i % 2 ? 1 : -1) * (7 + Math.floor(i / 2) * 5.5 + Rt() * 3), 0, -3 - Rt() * 9 + (i < 4 ? 0 : 6)); p.scale.setScalar(0.85 + Rt() * 0.3); p.rotation.y = Rt() * 6; beach.add(p); palms.push(p); }
+  for (let i = 0; i < 8; i++) { const u = umbrella(Rt); const x = (i % 2 ? 1 : -1) * (4.5 + Math.floor(i / 2) * 4.6 + Rt() * 1.5); u.position.set(x, 0, -11 - Rt() * 6); beach.add(u); const tw = box(1.9, 0.05, 0.9, [0xe2574c, 0x2f56d6, 0xf2c94c, 0x2bb673][i % 4], x + 0.9, 0.04, u.position.z + 0.7); tw.castShadow = false; beach.add(tw); }
+  for (let i = 0; i < 9; i++) { const c = cloud(Rt); c.position.set(-900 + i * 230 + Rt() * 90, 300 + Rt() * 240, -1900 - Rt() * 700); c.scale.setScalar(4.5 + Rt() * 4); beach.add(c); }
+  for (let i = 0; i < 6; i++) { const c = cloud(Rt); c.position.set(CX - 700 + i * 280 + Rt() * 90, 420 + Rt() * 200, -2600 - Rt() * 900); c.scale.setScalar(6 + Rt() * 5); beach.add(c); }
+  const Rp = rng(9);
+  for (const [x, z, k, ry] of [[-4.6, -17.2, 'sit', 2.9], [5.2, -17.5, 'walk', 1.5], [-7.5, -19.5, 'walk', -1.5], [8.5, -13.5, 'stand', 3.0], [-11, -14, 'stand', 2.8], [13, -19, 'walk', -1.5], [6.6, -19.8, 'stand', 3.1]]) { const p = person(Rp, k); p.position.set(x, k === 'sit' ? 0.12 : 0, z); p.rotation.y = ry; p.userData.pose(1.1); p.userData.x0 = x; p.userData.dir = Math.sin(ry) > 0 ? 1 : -1; beach.add(p); if (k === 'walk') walkers.push(p); }
+  // small sailing boats close in
+  for (let i = 0; i < 5; i++) { const b = new THREE.Group(); b.add(box(2.6, 0.5, 0.9, 0xffffff, 0, 0.3, 0)); const s = new THREE.Mesh(new THREE.ConeGeometry(1.1, 3.2, 3), mat([0xffffff, 0xe2574c, 0xf2c94c][i % 3])); s.position.set(0, 2.2, 0); s.scale.z = 0.12; b.add(s); b.position.set([-44, 36, -24, 54, -68][i], 0, SHORE - [70, 95, 150, 190, 120][i]); b.userData.x0 = b.position.x; b.userData.sp = 0.5 + Rt(); beach.add(shadowAll(b)); boats.push(b); }
+  // the cargo ship: 60 m long, dark hull with a red waterline, white bridge at the stern, containers on deck
+  { ship.add(box(60, 1.6, 9, 0xb23a2e, 0, 0.8, 0)); ship.add(box(60, 4.4, 9, 0x1c2a44, 0, 3.8, 0)); const bow = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 6, 3), mat(0x1c2a44)); bow.rotation.y = Math.PI / 2; bow.scale.set(1, 1, 1); bow.position.set(32.2, 3, 0); bow.rotation.z = 0; ship.add(bow);
+    ship.add(box(8, 9, 8, 0xf4f4f0, -24, 10.5, 0)); ship.add(box(9, 1.2, 9.6, 0xdfe6ee, -24, 15.6, 0)); ship.add(box(8.05, 1.1, 8.05, 0x2a3b55, -24, 12.6, 0)); ship.add(box(2.6, 5, 2.6, 0xe2574c, -25.5, 18.5, 0)); ship.add(box(2.7, 1, 2.7, 0x1b1e24, -25.5, 20.6, 0)); ship.add(box(0.3, 9, 0.3, 0xd0d0d0, 22, 10.5, 0));
+    const cc = [0xe2574c, 0x2f8fd0, 0xf2c94c, 0x2bb673, 0xf2994a, 0x9b59b6]; let k = 0; for (let i = 0; i < 9; i++) for (let j = 0; j < 2; j++) { if ((i * 7 + j * 3) % 5 === 0 && j === 1) continue; ship.add(box(4.6, 2.4, 8, cc[(k++ * 5 + i) % 6], -15 + i * 5, 7.2 + j * 2.45, 0)); }
+    shadowAll(ship, false, false); beach.add(ship); }
+  // the headland: a 100 m cliff with a grassy top and a lighthouse
+  { const Rc = rng(7), cl = new THREE.Group(); const cols = [0x8d8474, 0x9a917f, 0x7f7667, 0xa69c88];
+    for (let i = 0; i < 9; i++) { const h = CLIFF / 9, b = box(120 - i * 3 + Rc() * 10, h + 0.4, 150 - i * 2 + Rc() * 8, cols[i % 4], (Rc() - 0.5) * 5 - 60 + 60, h * i + h / 2, 60 + (Rc() - 0.5) * 4); b.rotation.y = (Rc() - 0.5) * 0.08; cl.add(b); }
+    for (let i = 0; i < 26; i++) { const r = new THREE.Mesh(new THREE.IcosahedronGeometry(5 + Rc() * 9, 0), mat(cols[i % 4])); r.position.set(-62 + Rc() * 124, Rc() * 92, -14 - Rc() * 3); r.scale.set(1.3, 1.6, 0.6); cl.add(r); }
+    for (let i = 0; i < 12; i++) { const r = new THREE.Mesh(new THREE.IcosahedronGeometry(3 + Rc() * 6, 0), mat(cols[i % 4])); r.position.set(-70 + Rc() * 140, 1, -18 - Rc() * 14); r.scale.y = 0.7; cl.add(r); }
+    cl.add(box(118, 1.2, 146, 0x6fb35a, 0, CLIFF - 0.55, 60));
+    for (let i = 0; i < 40; i++) { const hh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5 + Rc() * 0.6, 0), mat(i % 2 ? 0x2e8b4a : 0x3fa35a)); hh.position.set(-40 + Rc() * 80, CLIFF + 0.3, 0 + Rc() * 60); hh.scale.y = 0.7; cl.add(hh); }
+    for (let i = 0; i < 30; i++) cl.add(box(0.12, 0.12, 0.12, [0xffffff, 0xf2c94c, 0xff7eb6][i % 3], -16 + Rc() * 32, CLIFF + 0.1, -8 + Rc() * 22));
+    const lh = new THREE.Group(); for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(2.3 - i * 0.22, 2.52 - i * 0.22, 3.6, 12), mat(i % 2 ? 0xe2574c : 0xf7f5ee)); s.position.y = 1.8 + i * 3.6; lh.add(s); }
+    { const gl = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 2.2, 10), new THREE.MeshBasicMaterial({ color: 0xfff2b0 })); gl.position.y = 19.1; lh.add(gl); const cap = new THREE.Mesh(new THREE.ConeGeometry(1.9, 1.8, 10), mat(0x3a3f47)); cap.position.y = 21.1; lh.add(cap); lh.add(box(4, 0.3, 4, 0x3a3f47, 0, 18, 0)); lh.add(box(5, 3.4, 6, 0xf7f5ee, 5.5, 1.7, 0)); lh.add(box(5.6, 0.5, 6.6, 0xb5553f, 5.5, 3.6, 0)); }
+    lh.position.set(-17, CLIFF, 16); cl.add(lh);
+    // a low fence along the edge and a bench
+    for (let i = 0; i < 16; i++) cl.add(box(0.14, 1.0, 0.14, 0xf7f5ee, -22 + i * 3, CLIFF + 0.5, -9.2)); cl.add(box(46, 0.1, 0.1, 0xf7f5ee, 0.5, CLIFF + 0.9, -9.2)); cl.add(box(46, 0.1, 0.1, 0xf7f5ee, 0.5, CLIFF + 0.5, -9.2));
+    cl.add(box(2.2, 0.12, 0.6, 0x8a6d3b, 6.5, CLIFF + 0.5, -4)); cl.add(box(2.2, 0.5, 0.1, 0x8a6d3b, 6.5, CLIFF + 0.85, -3.7)); for (const x of [5.6, 7.4]) cl.add(box(0.12, 0.5, 0.5, 0x3a3f47, x, CLIFF + 0.25, -4));
+    cl.position.set(CX, 0, 0); beach.add(shadowAll(cl));
+    const Rq = rng(15); for (let i = 0; i < 7; i++) { const u = umbrella(Rq); u.position.set(CX - 150 + i * 13 + Rq() * 6, 0, -8 - Rq() * 9); beach.add(u); }
+    for (let i = 0; i < 9; i++) { const p = person(Rq, i % 3 ? 'stand' : 'walk'); p.position.set(CX - 150 + Rq() * 80, 0, -6 - Rq() * 14); p.rotation.y = Rq() * 6; p.userData.pose(1); beach.add(p); }
+    for (let i = 0; i < 10; i++) { const p = palm(Rq); p.position.set(CX - 170 + i * 10 + Rq() * 4, 0, 6 + Rq() * 14); beach.add(p); }
+    for (let i = 0; i < 7; i++) { const b = new THREE.Group(); b.add(box(2.6, 0.5, 0.9, 0xffffff, 0, 0.3, 0)); const s = new THREE.Mesh(new THREE.ConeGeometry(1.1, 3.2, 3), mat([0xffffff, 0xe2574c, 0xf2c94c][i % 3])); s.position.set(0, 2.2, 0); s.scale.z = 0.12; b.add(s); b.scale.setScalar(2.2); b.position.set(CX - 180 + Rq() * 330, 0, SHORE - 60 - Rq() * 520); beach.add(b); } }
+  { const pr = new THREE.Group(); pr.add(box(0.9, 0.35, 0.9, 0xdcc48c, 0, 0.175, 0)); pr.add(box(0.5, 0.3, 0.5, 0xdcc48c, 0, 0.5, 0)); for (const [x, z] of [[-0.36, -0.36], [0.36, -0.36], [-0.36, 0.36], [0.36, 0.36]]) pr.add(box(0.2, 0.55, 0.2, 0xd3ba80, x, 0.275, z)); pr.add(box(0.03, 0.4, 0.03, 0xffffff, 0, 0.85, 0)); pr.add(box(0.2, 0.12, 0.02, 0xe2574c, 0.1, 0.98, 0));
+    const bk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.26, 10), mat(0xe2574c)); bk.position.set(0.95, 0.13, 0.3); pr.add(bk); const bl = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), mat(0xf2c94c)); bl.position.set(-1.0, 0.24, 0.5); pr.add(bl); pr.add(box(1.9, 0.04, 0.9, 0x2f56d6, 2.3, 0.03, 0.4)); pr.add(box(1.9, 0.045, 0.2, 0xffffff, 2.3, 0.03, 0.4));
+    pr.position.set(-1.9, 0, -13.2); beach.add(shadowAll(pr)); }
+  hero.scale.setScalar(1.0); hero.position.set(0, 0, -15.5); hero.rotation.y = Math.PI; beach.add(hero);
+  hero2.scale.setScalar(1.0); hero2.position.set(CX + 0.5, CLIFF + 0.05, -7.4); hero2.rotation.y = Math.PI; beach.add(hero2); }
+const post = makePost(renderer, beach, cam, { bloom: 0.14, bloomThreshold: 0.95, warm: 0.03, sat: 1.18 });
+
+// =====================================================  SCENE 2: the diagram. The Earth cut to a circle, you (far too tall), your eye line touching the curve
+const space = new THREE.Scene(); space.background = new THREE.Color(0x050a1c);
+const cam2 = new THREE.PerspectiveCamera(40, W / H, 0.1, 4000);
+space.add(stars(rng(5), 2200, 1500)); space.add(new THREE.AmbientLight(0x9fb4e0, 0.75));
+const sl = new THREE.DirectionalLight(0xfff4e0, 2.6); sl.position.set(-30, 50, 80); space.add(sl);
+const GR = 10, HH = 3;                                // globe radius and the exaggerated eye height, in scene units
+const TH = Math.acos(GR / (GR + HH)), C0 = V(0, 0, 0), EYEP = V(0, GR + HH, 0), TG = V(GR * Math.sin(TH), GR * Math.cos(TH), 0), FEET = V(0, GR, 0);
+if (Math.abs(EYEP.clone().sub(TG).dot(TG)) > 1e-9) throw new Error('not a tangent');          // the eye line meets the radius at a right angle
+const gl = globe(GR, 26); gl.rotation.set(0.25, 2.2, 1.5708); space.add(gl);
+const you = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12 }); you.scale.setScalar(HH / 1.65); you.position.set(0, GR - 0.02, 0); you.rotation.y = Math.PI / 2; space.add(shadowAll(you, false, false));
+function line3(a, b, color, w) { const len = a.distanceTo(b), m = new THREE.Mesh(new THREE.CylinderGeometry(w, w, 1, 8).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color, transparent: true, depthTest: false })); m.renderOrder = 10; m.position.copy(a); m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); m.userData = { len, set(u, o = 1) { m.visible = u > 0.001; m.scale.set(1, Math.max(0.001, len * clamp(u)), 1); m.material.opacity = o; } }; space.add(m); return m; }
+const lnSight = line3(EYEP, TG, 0xffd64a, 0.13), lnBeyond = line3(TG, TG.clone().add(TG.clone().sub(EYEP).normalize().multiplyScalar(9)), 0xffd64a, 0.05), lnR = line3(C0, TG, 0xffffff, 0.1), lnRh = line3(C0, EYEP, 0x8fb4ff, 0.1), lnH = line3(FEET, EYEP, 0xff7a8c, 0.16);
+const dot = (p, c, r) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({ color: c, transparent: true, depthTest: false })); m.renderOrder = 11; m.position.copy(p); space.add(m); return m; };
+const dTG = dot(TG, 0xffd64a, 0.38), dC = dot(C0, 0xffffff, 0.3), dRing = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.07, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffd64a, transparent: true, depthTest: false })); dRing.renderOrder = 11; dRing.position.copy(TG); space.add(dRing);
+// the right-angle mark at the horizon point
+const uR = TG.clone().normalize().multiplyScalar(-1), uS = EYEP.clone().sub(TG).normalize(), SQ = 1.0;
+const sq1 = line3(TG.clone().add(uR.clone().multiplyScalar(SQ)), TG.clone().add(uR.clone().multiplyScalar(SQ)).add(uS.clone().multiplyScalar(SQ)), 0xffffff, 0.05), sq2 = line3(TG.clone().add(uS.clone().multiplyScalar(SQ)), TG.clone().add(uS.clone().multiplyScalar(SQ)).add(uR.clone().multiplyScalar(SQ)), 0xffffff, 0.05);
+const post2 = makePost(renderer, space, cam2, { bloom: 0.22, bloomThreshold: 0.92, bloomRadius: 0.45, sat: 1.14 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { diag: L[3] - 0.3, rule: L[7] - 0.2, rev: L[13] - 0.3, walk: L[14] - 0.15, ship: L[15] - 0.3, cliff: L[16] - 0.3, top: L[17] - 0.2, end: L[19] - 0.25 };
+const eyeH = (t) => lerp(EYE, CLIFF, easeIO(seg(t, T.cliff + 0.3, T.top + 0.5)));                 // the climb: eye height in metres
+function camPath(c, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); c.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); c.fov = lerp(a[3], b[3], u); c.up.set(0, 1, 0); c.lookAt(l); c.updateProjectionMatrix(); }
+let inDiag = false, px = {}, horY = 0, shipPx = [0, 0];
+function shipAt(t) {
+  if (t < T.diag) { ship.position.set(-95 + t * 3.2, 0, SHORE - 760); ship.rotation.y = 0; ship.scale.setScalar(1.25); }
+  else if (t < T.ship) { ship.position.set(-40 + (t - T.rev) * 3.2, 0, SHORE - 760); ship.rotation.y = 0; ship.scale.setScalar(1.25); }
+  else if (t < T.cliff) { const u = seg(t, T.ship + 0.5, T.cliff - 0.1); ship.position.set(8 + u * 10, -12.0 * easeIO(u), SHORE - 700 - 260 * u); ship.rotation.y = 0.5; ship.scale.setScalar(1.0); }      // sailing away: the hull goes first
+  else { ship.position.set(CX - 130 + (t - T.cliff) * 5, 0, SHORE - 1300); ship.rotation.y = 0; ship.scale.setScalar(2.0); }
+}
+function frame(t) {
+  inDiag = t >= T.diag && t < T.rev;
+  if (!inDiag) {
+    shipAt(t); const onCliff = t >= T.cliff;
+    for (const p of palms) p.userData.top.rotation.z = 0.05 * Math.sin(t * 1.3 + p.position.x);
+    for (const p of walkers) { p.position.x = p.userData.x0 + p.userData.dir * t * 0.55; p.userData.pose(t * 5.2 + p.userData.seed, 'walk'); }
+    for (const b of boats) { if (b.userData.sp) { b.position.x = b.userData.x0 + Math.sign(b.userData.x0) * t * b.userData.sp * 0.5; b.rotation.z = 0.04 * Math.sin(t * 1.4 + b.userData.x0); } else b.position.x = b.userData.x0 + Math.sin(t * 0.5 + b.userData.x0) * 1.5; }
+    { const u = hero.userData; u.pose(t * 1.2, 'stand'); u.aR.rotation.x = 0; u.aR.rotation.z = 0;
+      if (t < T.diag) { const s = smooth(seg(t, L[1] - 0.2, L[1] + 0.4)); u.aR.rotation.x = -2.55 * s; u.aR.rotation.z = -0.55 * s; }            // a hand shading the eyes
+      if (t >= T.rev && t < T.cliff) { const s = smooth(seg(t, T.rev + 0.2, T.rev + 0.7)); u.aL.rotation.x = -1.5 * s; } }               // pointing out to sea
+    { const u = hero2.userData; u.pose(t * 1.2, 'stand'); const s = smooth(seg(t, T.top + 1.6, T.top + 2.2)); u.aL.rotation.x = u.aR.rotation.x = -2.7 * s; u.aL.rotation.z = -0.5 * s; u.aR.rotation.z = 0.5 * s; }
+    if (!onCliff) sunAt(V(0, 0, -14), 34, 120); else sunAt(V(CX, CLIFF * 0.6, 20), 120, 520);
+    if (t < T.diag) camPath(cam, [[0, V(1.5, 2.8, -7.2), V(-0.2, 1.55, -60), 46], [L[2], V(1.0, 2.5, -9.0), V(-0.1, 1.6, -60), 44], [T.diag, V(0.9, 2.45, -9.5), V(-0.1, 1.62, -60), 44]], t);
+    else if (t < T.ship) camPath(cam, [[T.rev, V(-1.0, 2.6, -8.4), V(0.4, 1.62, -60), 46], [T.walk, V(-0.9, 2.5, -9.0), V(0.4, 1.62, -60), 45], [T.ship, V(-0.8, 2.4, -9.6), V(0.3, 1.62, -60), 45]], t);
+    else if (t < T.cliff) { const tgt = V(ship.position.x, 5.2, ship.position.z); camPath(cam, [[T.ship, V(0, EYE, -20), tgt, 13], [T.cliff, V(0, EYE, -20), tgt, 10.5]], t); }
+    else { const h = eyeH(t), up = seg(t, T.cliff, T.top + 0.5);
+      const A = [V(CX + 78, 2.9, 34), V(CX + 78, CLIFF + 2.9, 34)], B = [V(CX + 1.9, CLIFF + 2.7, 0.6), V(CX + 0.9, CLIFF - 1.0, -70)];
+      if (t < T.top + 0.5) { cam.position.set(A[0].x, Math.max(2.9, h + 1.2), A[0].z); cam.fov = 50; cam.up.set(0, 1, 0); cam.lookAt(CX + 22, h * 0.96 + 1, -300); cam.updateProjectionMatrix(); }
+      else if (t < T.top + 1.9) { const u = easeIO(seg(t, T.top + 0.5, T.top + 1.9)); cam.position.lerpVectors(V(A[1].x, CLIFF + 1.2, A[1].z), B[0], u); cam.position.y += Math.sin(u * Math.PI) * 5; cam.fov = 50; cam.up.set(0, 1, 0); cam.lookAt(V(CX + 22, CLIFF * 0.96 + 1, -300).lerp(B[1], u)); cam.updateProjectionMatrix(); }
+      else camPath(cam, [[T.top + 1.9, B[0], B[1], 50], [L[18], V(CX + 1.7, CLIFF + 2.9, 2.0), V(CX + 0.9, CLIFF - 2.2, -70), 50], [DUR, V(CX + 1.6, CLIFF + 3.3, 4.2), V(CX + 0.9, CLIFF - 3.2, -70), 50]], t); }
+    dome.position.copy(cam.position); dome.position.y = 0; cam.updateMatrixWorld(); beach.updateMatrixWorld();
+    { const f = cam.position.clone(); const dir = new THREE.Vector3(); cam.getWorldDirection(dir); dir.y = 0; dir.normalize(); horY = proj(V(f.x + dir.x * 7900, 0, f.z + dir.z * 7900), cam)[1]; }
+    shipPx = proj(V(ship.position.x, 0, ship.position.z), cam);
+    post.render(); return;
+  }
+  // ---- the diagram
+  you.userData.pose(t * 1.2, 'stand');
+  lnH.userData.set(0); lnSight.userData.set(easeOut(seg(t, L[4] + 0.2, L[4] + 1.3))); lnBeyond.userData.set(seg(t, L[4] + 1.3, L[4] + 1.8), 0.5);
+  const hp = seg(t, L[5] + 0.3, L[5] + 0.6); dTG.visible = hp > 0; dTG.scale.setScalar(hp * (1 + 0.18 * Math.sin(t * 6))); dRing.visible = hp > 0 && t < L[6]; dRing.scale.setScalar(1 + ((t - L[5]) * 1.4 % 1) * 2.2); dRing.material.opacity = 1 - ((t - L[5]) * 1.4 % 1); dRing.quaternion.copy(cam2.quaternion);
+  lnR.userData.set(easeOut(seg(t, L[6] + 0.3, L[6] + 1.0))); lnRh.userData.set(easeOut(seg(t, L[6] + 1.1, L[6] + 1.8))); dC.visible = t >= L[6] + 0.3; const sq = seg(t, L[6] + 1.9, L[6] + 2.3); sq1.userData.set(sq); sq2.userData.set(sq);
+  const z = easeIO(seg(t, T.rule - 0.3, T.rule + 0.9));          // step back to make room for the working
+  cam2.position.set(lerp(2.2, 3.0, z), lerp(5.6, 8.8, z), lerp(66, 92, z)); cam2.fov = 40; cam2.up.set(0, 1, 0); cam2.lookAt(lerp(2.2, 3.0, z), lerp(5.6, 8.8, z), 0); cam2.updateProjectionMatrix(); cam2.updateMatrixWorld(); space.updateMatrixWorld();
+  px = { eye: proj(EYEP, cam2), tg: proj(TG, cam2), c: proj(C0, cam2), mR: proj(C0.clone().lerp(TG, 0.5), cam2), mRh: proj(C0.clone().lerp(EYEP, 0.45), cam2), mD: proj(EYEP.clone().lerp(TG, 0.5), cam2), feet: proj(FEET, cam2), z };
+  post2.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const lab = (x, y, a, small, big, cls = '') => `<div class="lab ${cls}" style="left:${Math.round(x)}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)}">${small}${big ? '<b>' + big + '</b>' : ''}</div>`;
+const km = (m) => m < 10000 ? (m / 1000).toFixed(1) : String(Math.round(m / 1000));
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < L[2] - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, L[2] - 0.5, L[2] - 0.1)) : 0;
+  O.set(O.title, 'How <em>far away</em><br>is the <em>horizon</em>?'); O.show(O.title, ta); O.title.style.top = '390px'; O.title.style.fontSize = '92px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0;
+  if (t >= T.diag + 0.3 && t < T.rule - 0.3) { chip = 'Not to scale'; cha = win(T.diag + 0.3, T.rule - 0.3); }
+  else if (t >= T.ship + 0.3 && t < T.cliff) { chip = 'Zoomed in · sped up'; cha = win(T.ship + 0.3, T.cliff); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '322px';
+  // the working
+  let html = '', ca2 = 0;
+  if (t >= T.rule && t < T.rev) { ca2 = win(T.rule, T.rev + 0.05);
+    html = '<div class="h">The triangle · Pythagoras</div>' + row(seg(t, L[7] + 0.5, L[7] + 0.8), '(<i>R</i> + <i>h</i>)² = <i>R</i>² + <i>d</i>²') + row(seg(t, L[8] + 0.4, L[8] + 0.7), '<i>d</i> ≈ <b>√( 2 × <i>R</i> × <i>h</i> )</b>')
+      + row(seg(t, L[10] + 1.0, L[10] + 1.3), '<i>R</i> = <b>6,371 km</b> <small>= 6,371,000 m</small>') + row(seg(t, L[11] + 0.9, L[11] + 1.2), '<i>h</i> = <b>1.7 m</b> <small>your eye height</small>') + row(seg(t, L[12] + 0.2, L[12] + 0.5), '<i>d</i> ≈ √( 2 × 6,371,000 × 1.7 )'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // HUD
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '430px';
+  if (t >= L[2] + 0.2 && t < T.diag) { O.hudSet('Distance to the horizon', '? km', 'Eyes ' + EYE + ' m above the water'); ha = win(L[2] + 0.2, T.diag); O.hud.style.top = '620px'; }
+  else if (t >= T.diag + 0.5 && t < T.rule - 0.3) { O.hudSet('Distance to the horizon', '? km', 'Eyes ' + EYE + ' m above the water'); ha = win(T.diag + 0.5, T.rule - 0.3); }
+  else if (t >= T.rev && t < T.ship) { const d = 4654 * easeOut(seg(t, L[13] + 0.15, L[13] + 1.1)); O.hudSet('Distance to the horizon', '≈ ' + (d / 1000).toFixed(1) + ' km', '√21,661,400 ≈ 4,654 m' + (t >= T.walk ? '\nAt 5 km/h: a 56 minute walk' : '\nEyes 1.7 m above the water')); ha = win(T.rev, T.ship); }
+  else if (t >= T.ship + 0.4 && t < T.cliff) { O.hudSet('A ship sailing away', 'Hull first', 'The sea curves up\nbetween you and the ship'); ha = win(T.ship + 0.4, T.cliff); O.hud.style.top = '470px'; }
+  else if (t >= T.cliff + 0.2 && t < T.end) { const h = eyeH(t); O.hudSet('Distance to the horizon', '≈ ' + km(horizon(h)) + ' km', 'Eye height: ' + (h < 10 ? h.toFixed(1) : fmt(h)) + ' m' + (t >= T.top + 0.5 ? '\n√( 2 × 6,371,000 × 100 )' : '\n√( 2 × R × h )')); ha = win(T.cliff + 0.2, T.end); }
+  O.show(O.hud, ha);
+  // labels
+  let lh = '', hl = 0;
+  if (inDiag) { const s = lerp(1, 0.72, px.z);
+    lh += lab(px.eye[0] - 250 * s - 40, px.eye[1] - 30, win(T.diag + 0.7, T.rev), 'Your eyes', '');
+    lh += lab(px.tg[0] + 26, px.tg[1] - 78, Math.min(seg(t, L[5] + 0.4, L[5] + 0.7), 1 - seg(t, T.rev - 0.3, T.rev)), 'Your horizon', '', 'y');
+    if (t >= L[6]) { const a = 1 - seg(t, T.rev - 0.3, T.rev); lh += lab(px.mR[0] + 14, px.mR[1] + 6, Math.min(a, seg(t, L[6] + 0.8, L[6] + 1.1)), '<i>R</i>', '', 'big') + lab(px.mRh[0] - 150 * (0.5 + s / 2), px.mRh[1] + 40, Math.min(a, seg(t, L[6] + 1.6, L[6] + 1.9)), '<i>R</i> + <i>h</i>', '', 'big') + lab(px.mD[0] + 22, px.mD[1] - 62, Math.min(a, seg(t, L[6] + 2.0, L[6] + 2.3)), '<i>d</i>', '', 'big y') + lab(px.c[0] - 118, px.c[1] + 24, Math.min(a, seg(t, L[6] + 0.3, L[6] + 0.6)), 'Earth\'s centre', ''); } }
+  else if (t >= T.rev && t < T.ship) { hl = win(T.rev + 0.2, T.ship); lh += lab(470, horY - 92, hl, 'Your horizon · about 4.7 km', '', 'y'); }
+  else if (t >= T.top + 2.0 && t < T.end) { hl = win(T.top + 2.0, T.end); lh += lab(120, horY - 92, hl, 'Your horizon · about 36 km', '', 'y'); }
+  hline.style.top = Math.round(horY) + 'px'; O.show(hline, hl * 0.9);
+  O.set(O.labels, lh);
+  let fl = 0; for (const [a, d, k] of [[T.diag, 0.3, 0.5], [T.rev, 0.3, 0.5], [T.ship, 0.25, 0.4], [T.cliff, 0.3, 0.5]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

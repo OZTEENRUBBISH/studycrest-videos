@@ -593,6 +593,19 @@
     "https://www.britannica.com/place/Earth/Basic-planetary-data",
     "https://www.universetoday.com/articles/how-fast-does-the-earth-rotate"
    ]
+  },
+  {
+   "file": "sim-45-horizon.mp4",
+   "title": "How far away is the horizon?",
+   "made": "2026-12-08",
+   "caption": "You're standing on a beach, looking out to sea. How far away is the horizon? Work it out: your eye line just touches the curve of the Earth, and that makes a right-angled triangle with the Earth's centre. Pythagoras gives distance ≈ √(2 × R × h). With R = 6,371 km and your eyes 1.7 m up, that's only about 4.7 km: less than an hour's walk, and the reason a ship sinks from view hull first. From a 100 m cliff it jumps to about 36 km. 🌊\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #maths #horizon #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Geometry: the line of sight to the horizon is a tangent to the sphere, so it meets the radius at a right angle and (R + h)² = R² + d², d² = 2Rh + h², d ≈ √(2Rh) (NASA 'From Stargazers to Starships', section 8a: 'the triangle OAB obeys the theorem of Pythagoras', '(R + h)2 = D2 + R2', 'D = √(2Rh)', 'Using R = 6371 km'; Scientific American, 'How Far Away Is the Horizon?': 'Pythagoras can help us here', 'the two sides are d and R and the hypotenuse is R + h'; A. T. Young, San Diego State University: 'sqrt ( 2 R h ) is the distance to the horizon, neglecting refraction'). Radius: NASA Earth Fact Sheet, 'Volumetric mean radius (km) 6371.000' (read 8 Dec 2026). Arithmetic run (asserted in the page and in audio_horizon.py): 2 × 6,371,000 × 1.7 = 21,661,400; √21,661,400 = 4,654 m, said 'only about four point seven kilometres' (the h² term, 2.89, changes nothing; Scientific American gives 'about 4.4 km' for eyes at 1.5 m and NASA 'only 5 km' for 2 m, which bracket it). Walk: 4.654 km ÷ 5 km/h = 56 minutes, said 'less than an hour's walk'. Cliff: √(2 × 6,371,000 × 100) = 35,696 m, said and shown as 'about 36 kilometres' (the HUD runs the same formula live as the eye height climbs from 1.7 m to 100 m). 'The higher you stand, the further you see': Scientific American, 'The higher you go, the farther away the horizon is.' Left out and covered by 'about': the air bends light slightly, which puts the real horizon about 8% further (Young: 3.57 km × √h becomes about 3.86 km × √h; Scientific American: '3.58 ... becomes 3.86'), so 5.0 km and 39 km in standard conditions; the film gives the geometric figures. The diagram is labelled 'Not to scale' (the figure is drawn thousands of kilometres tall so the triangle can be seen) and the shot of the ship sailing away 'Zoomed in · sped up'; the ship going hull first is the standard consequence of the same curve. Voice: Kokoro (huggingface.co not reachable), every line passed the Whisper check.",
+   "sources": [
+    "https://pwg.gsfc.nasa.gov/stargaze/Shorizon.htm",
+    "https://www.scientificamerican.com/article/how-far-away-is-the-horizon/",
+    "https://aty.sdsu.edu/explain/atmos_refr/horizon.html",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html"
+   ]
   }
  ]
 }

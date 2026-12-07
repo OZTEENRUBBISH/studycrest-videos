@@ -176,7 +176,7 @@ Owner's instruction, 29 Nov 2026: the voice must be engaging, not dull. One narr
   Known trap: "StudyCrest" in the middle of a sentence before a verb is slurred; put the name at the end of the line
   or at the start of one ("Now every line gets checked by StudyCrest.").
   The check reads Whisper's short units as words ("8 km", "5 m", "28,000 km/h" match "eight kilometres", "five metres",
-  "twenty-eight thousand kilometres an hour"), also "km/s", "m/s" and "cm", reads "milliliters" as "millilitres" and "kg" as "kilograms", and accepts a one-word line that Whisper writes several times over ("Four."), and "sea water" for "seawater"; a failed line is cached in `voice/cache`, so delete its entry after fixing the check.
+  "twenty-eight thousand kilometres an hour"), also "km/s", "m/s" and "cm", reads "milliliters" as "millilitres" and "kg" as "kilograms", and accepts a one-word line that Whisper writes several times over ("Four."), and "sea water" for "seawater", "center" for "centre", and decimals before a short unit ("4.7 km"); a failed line is cached in `voice/cache`, so delete its entry after fixing the check.
 - `soundlib.py` holds the original sound: `music_bed` (a quiet bed), `whoosh` (each cut), `hit` (the mistake is
   flagged), `chime` (the fix), `pencil`, `tickfx`. Everything is synthesised here; never use copyrighted music.
   Bed and effects are ducked under the voice. Captions run word by word in time with the voice.
