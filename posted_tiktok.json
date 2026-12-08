@@ -488,5 +488,11 @@
    "buffer_post_id": "6b181830c17a3df5f6a4496f"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "accounting-markup",
+   "status": "making",
+   "claimed_at": "2026-12-09T03:15:00+11:00"
+  }
+ ]
 }
