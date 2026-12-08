@@ -474,13 +474,13 @@
    "kind": "sim",
    "due_at": "2026-12-09T00:00:00+11:00",
    "buffer_post_id": "6b16e3b6ab7aa782acb08799"
+  },
+  {
+   "file": "studycrest-53-fix-economics-gdp-per-person",
+   "kind": "fix",
+   "due_at": "2026-12-09T06:00:00+11:00",
+   "buffer_post_id": "6b1811a5b21dd8adab7b3bcd"
   }
  ],
- "making": [
-  {
-   "key": "economics-gdp-per-person",
-   "status": "making",
-   "claimed_at": "2026-12-09T01:20:00+11:00"
-  }
- ]
+ "making": []
 }
