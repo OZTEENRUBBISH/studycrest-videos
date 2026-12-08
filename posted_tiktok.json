@@ -492,6 +492,12 @@
    "kind": "fix",
    "due_at": "2026-12-09T12:00:00+11:00",
    "buffer_post_id": "6b182c8f289924e323766b8c"
+  },
+  {
+   "file": "sim-47-mirror",
+   "kind": "sim",
+   "due_at": "2026-12-10T00:00:00+11:00",
+   "buffer_post_id": "6b1834d69fe756322c6cd995"
   }
  ],
  "making": []
