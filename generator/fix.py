@@ -419,6 +419,28 @@ FIX = {
             ("The real answer? Sixty thousand dollars each!", "reveal", "final", "The real answer? $60,000 each!"),
             ("Now you know exactly which line was wrong.", "explain", "result")] + OFFER,
     hook_caption="Wrong answer, and no idea which line did it? 🤔", hashtags="#economics #gdp #economicsstudent"),
+ # problem: silly slips losing marks. subject: accounting. Selling price = cost x (1 + markup): 40% = 0.40, so 80 x 1.40 = $112.
+ # wrong: the percentage used as a whole number, 80 x (1 + 40) = 80 x 41 = $3,280 for an $80 jacket.
+ "accounting-markup": dict(tag="ACCOUNTING · MARKUP", problem="silly slips losing marks", subject="accounting",
+    q="A shop buys a jacket for $80 and adds a 40% markup on cost. Find the selling price.",
+    lines=["price = cost × (1 + markup)", "= 80 × (1 + 40)", "= $3,280"], wrong=1,
+    hint="Hint: what is 40% as a decimal?", fix="= 80 × (1 + 0.40)", final="= $112",
+    hook=Q3("One decimal point.", "All the marks", "gone?"), cover=("One decimal point.", "All the marks", "gone?"),
+    heads=dict(problem=("You knew the formula.", "So why is it so high?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right price:", "$112, not $3,280.")),
+    script=[("One missing decimal point, and the marks are gone?", "hook", "hook"),
+            ("An eighty dollar jacket, with a forty percent markup.", "explain", "q", "An $80 jacket, with a 40% markup."),
+            ("Cost times one plus the markup.", "explain", "w0"),
+            ("And you get three thousand two hundred and eighty dollars.", "explain", "w2", "And you get $3,280."),
+            ("For one jacket? That can't be right.", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint says, what's forty percent as a decimal?", "explain", "hint", "The hint says, what's 40% as a decimal?"),
+            ("Forty percent is zero point four, not forty.", "explain", "fix", "40% is 0.4, not 40."),
+            ("The real price? One hundred and twelve dollars!", "reveal", "final", "The real price? $112!"),
+            ("Caught on the line where it happened.", "explain", "result")] + OFFER,
+    hook_caption="One missing decimal point, and the marks are gone? 😩", hashtags="#accounting #accountingstudent #markup"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).

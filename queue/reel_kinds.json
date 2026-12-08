@@ -53,6 +53,7 @@
   "studycrest-50-fix-physics-kinetic-energy": "fix",
   "studycrest-51-fix-nursing-drip-rate": "fix",
   "studycrest-52-fix-engineering-night-before": "fix",
-  "studycrest-53-fix-economics-gdp-per-person": "fix"
+  "studycrest-53-fix-economics-gdp-per-person": "fix",
+  "studycrest-54-fix-accounting-markup": "fix"
  }
 }
