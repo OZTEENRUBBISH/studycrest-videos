@@ -480,6 +480,12 @@
    "kind": "fix",
    "due_at": "2026-12-09T06:00:00+11:00",
    "buffer_post_id": "6b1811a5b21dd8adab7b3bcd"
+  },
+  {
+   "file": "sim-46-weigh",
+   "kind": "sim",
+   "due_at": "2026-12-09T18:00:00+11:00",
+   "buffer_post_id": "6b181830c17a3df5f6a4496f"
   }
  ],
  "making": []
