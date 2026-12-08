@@ -1,0 +1,162 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How tall a mirror do you need to see your whole body?  Told as a problem being solved: you stand in a fitting room in front of a tall mirror; one rule
+// (light leaves a mirror at the angle it arrives) puts each bounce point level with the midpoint between what you look at and your eye.
+// You are 170 cm tall with eyes at 160 cm: shoes -> eyes bounces at 80 cm, hair -> eyes at 165 cm, so the mirror only has to run from 80 to 165 cm:
+// 85 cm, half your height, and stepping back changes nothing. The mirror is a real planar reflection (three.js Reflector), so the last shot,
+// filmed from your eyes, shows what you would really see. Everything is drawn to scale.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, skyDome, overlay, capAt, proj, makePost } from './common.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+const W = 1080, H = 1920, DUR = /*DUR*/46.1/*END*/;
+const L = /*L*/[0.35, 2.062, 3.722, 5.885, 7.076, 9.751, 12.271, 14.556, 16.537, 18.425, 20.341, 21.879, 23.806, 25.678, 28.487, 31.748, 34.994, 36.818, 38.581, 40.802, 42.96]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[5.83, 7.02, "<em>One rule</em> solves it."], [7.03, 9.34, "Light leaves a mirror<br><em>at the angle it arrives</em>."], [9.7, 12.21, "Say you're<br><em>170 centimetres</em> tall."], [12.22, 14.15, "Your eyes are at<br><em>160 centimetres</em>."], [14.51, 16.48, "Light from <em>your shoes</em><br>has to reach your eyes."], [16.49, 18.37, "So it bounces<br>exactly <em>halfway up</em>."], [18.38, 20.28, "That's <em>80 centimetres</em><br>off the floor."], [20.29, 21.82, "The mirror below that<br>is <em>wasted</em>."], [21.83, 23.4, "It only shows you<br><em>the floor</em>."], [23.76, 25.62, "Light from <em>your hair</em><br>bounces halfway too."], [25.63, 28.28, "That's at<br><em>165 centimetres</em>."], [28.44, 31.2, "<em>165 − 80</em> is..."], [31.7, 34.43, "<em>85 centimetres</em>. Exactly<br>half your height!"], [34.94, 36.71, "Now <em>step back</em>.<br>Does it change?"], [36.77, 38.52, "No! The bounce points<br><em>never move</em>."], [38.53, 40.39, "The light still bounces<br><em>halfway up</em>."], [40.75, 42.45, "<em>Half your height</em>,<br>wherever you stand."]]/*END*/;
+const HT = 1.70, EYE = 1.60, LO = (0 + EYE) / 2, HI = (HT + EYE) / 2, M0 = [0.10, 1.90], D0 = 1.2, D1 = 3.0;      // metres
+if (Math.abs(LO - 0.80) > 1e-9 || Math.abs(HI - 1.65) > 1e-9 || Math.abs((HI - LO) - 0.85) > 1e-9 || Math.abs((HI - LO) - HT / 2) > 1e-9) throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:300px;box-sizing:border-box;width:536px;padding:22px 24px 20px;border-radius:26px;background:rgba(8,12,30,.78);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:8px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:43px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.55);border-radius:26px;padding:14px 0 18px}
+  #hud{background:rgba(8,12,30,.72);padding:14px 26px 16px 20px;border-radius:0 20px 20px 0}
+  #hud .l{font-size:22px;letter-spacing:3px} #hud .s{font-size:20px;letter-spacing:2px}
+  .lab{font-size:24px;letter-spacing:2px;white-space:nowrap;text-shadow:0 2px 10px rgba(0,0,0,.95),0 0 4px rgba(0,0,0,.9)} .lab b{font-size:44px;color:#ffd64a;line-height:1.1}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const lab = () => { const d = document.createElement('div'); d.className = 'lab'; O.labels.appendChild(d); return d; };
+const LB = { top: lab(), eye: lab(), lo: lab(), hi: lab(), same: lab(), need: lab() };
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 3000);
+const sky = skyDome(0x0a1030, 0x1c2a5c, 0x0a1030); world.add(sky);
+world.add(new THREE.HemisphereLight(0xfff4e2, 0x8a7f78, 1.45));
+const sun = new THREE.DirectionalLight(0xfff0dc, 2.1); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; sun.position.set(6.5, 9, 7.5); sun.target.position.set(2.2, 0, -0.3); world.add(sun); world.add(sun.target);
+{ const r = 7; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 40 }); sun.shadow.camera.updateProjectionMatrix(); }
+const cyl = (r0, r1, h, col, n = 10) => new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), mat(col));
+const ico = (r, col, d = 0) => new THREE.Mesh(new THREE.IcosahedronGeometry(r, d), mat(col));
+const glow = (col, op = 1) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false });
+
+// =====================================================  the fitting room: mirror wall at x = 0, you stand on the line z = 0
+const room = new THREE.Group(); world.add(room);
+{ const R = rng(7), g = room, XW = 5.6, Z0 = -2.6, Z1 = 2.4;
+  g.add(box(XW + 0.4, 0.2, Z1 - Z0 + 0.2, 0xb98a5e, XW / 2 - 0.1, -0.1, (Z0 + Z1) / 2));                                             // timber floor
+  for (let i = 0; i < 13; i++) { const l = box(XW, 0.006, 0.02, 0x9a6f48, XW / 2, 0.004, Z0 + 0.2 + i * 0.4); l.castShadow = false; g.add(l); }
+  g.add(box(0.2, 3.1, Z1 - Z0 + 0.2, 0xe9dcc6, -0.1, 1.55, (Z0 + Z1) / 2));                                                          // the mirror wall
+  g.add(box(XW + 0.2, 3.1, 0.2, 0x35566b, XW / 2, 1.55, Z0 - 0.1)); g.add(box(XW + 0.2, 0.16, 0.24, 0xf1ebe0, XW / 2, 0.08, Z0 - 0.09));   // back wall and skirting
+  g.add(box(0.2, 3.1, Z1 - Z0 + 0.2, 0x40657a, XW + 0.1, 1.55, (Z0 + Z1) / 2));                                                      // the wall behind you
+  g.add(box(0.02, 0.16, Z1 - Z0, 0xf1ebe0, 0.01, 0.08, (Z0 + Z1) / 2));
+  { const rug = box(3.9, 0.02, 1.5, 0x2f56d6, 2.05, 0.01, 0); g.add(rug); g.add(box(3.6, 0.024, 1.2, 0x5b86ff, 2.05, 0.012, 0)); }
+  const rail = (x, z, len, alongX) => { const r = new THREE.Group(); const bar = box(alongX ? len : 0.05, 0.05, alongX ? 0.05 : len, 0xc9ced6, 0, 1.75, 0); r.add(bar);
+    for (const e of [-1, 1]) r.add(box(0.05, 1.75, 0.05, 0xc9ced6, alongX ? e * len / 2 : 0, 0.875, alongX ? 0 : e * len / 2));
+    const cols = [0xe2574c, 0xf2c94c, 0x2bb673, 0xff7eb6, 0xf4f4f6, 0x9b59b6, 0xf2994a, 0x1abc9c, 0x34495e]; const n = Math.floor(len / 0.2);
+    for (let i = 0; i < n; i++) { const u = -len / 2 + 0.15 + i * (len - 0.3) / (n - 1), h = 0.55 + R() * 0.5, c = cols[Math.floor(R() * cols.length)]; const gm = box(alongX ? 0.09 : 0.44, h, alongX ? 0.44 : 0.09, c, alongX ? u : 0, 1.66 - h / 2, alongX ? 0 : u); r.add(gm); }
+    r.position.set(x, 0, z); return shadowAll(r); };
+  g.add(rail(4.35, Z0 + 0.4, 2.0, true)); g.add(rail(XW - 0.35, 0.1, 2.6, false));
+  { const b = new THREE.Group(); b.add(box(1.2, 0.12, 0.45, 0xf1ebe0, 0, 0.44, 0)); for (const sx of [-0.5, 0.5]) b.add(box(0.07, 0.4, 0.4, 0x8a6d3b, sx, 0.2, 0)); b.add(box(0.34, 0.14, 0.26, 0xf2c94c, -0.3, 0.57, 0)); b.add(box(0.3, 0.12, 0.24, 0xe2574c, -0.3, 0.7, 0)); b.position.set(1.9, 0, Z0 + 0.45); g.add(shadowAll(b)); }
+  { const p = new THREE.Group(); const pot = cyl(0.2, 0.15, 0.36, 0xd9774a); pot.position.y = 0.18; p.add(pot); for (let k = 0; k < 7; k++) { const lf = ico(0.2 + R() * 0.1, [0x3fa35a, 0x58b868, 0x2e8b4a][k % 3]); lf.position.set((R() - 0.5) * 0.4, 0.55 + k * 0.13, (R() - 0.5) * 0.4); p.add(lf); } p.position.set(4.9, 0, 1.9); g.add(shadowAll(p)); }
+  { const s = box(0.9, 0.06, 0.3, 0xf1ebe0, 3.0, 2.1, Z0 + 0.15); g.add(s); for (let k = 0; k < 4; k++) g.add(box(0.2, 0.13, 0.24, [0x2f56d6, 0xf2c94c, 0xe2574c, 0x2bb673][k], 2.68 + k * 0.215, 2.2, Z0 + 0.15)); }
+  shadowAll(g); }
+// the mirror: a board on the wall the size of the tall mirror you start with, and the glass, which is cut down to what you need
+const MW = 0.8;
+const board = box(0.016, M0[1] - M0[0] + 0.06, MW + 0.06, 0x8a6d4f, 0.008, (M0[0] + M0[1]) / 2, 0); board.castShadow = false; world.add(board);
+const glass = new Reflector(new THREE.PlaneGeometry(MW, 1), { textureWidth: 1024, textureHeight: 2048, color: 0xe6eef2, clipBias: 0.002, multisample: 4 }); glass.rotation.y = Math.PI / 2; world.add(glass);
+const waste = new THREE.Mesh(new THREE.PlaneGeometry(MW, 1), glow(0xff4a3a, 0.5)); waste.rotation.y = Math.PI / 2; world.add(waste);      // the part of the glass you do not need, tinted before it is cut away
+
+// =====================================================  you: 170 cm tall, eyes at 160 cm (the kit person, with the head set so the eyes sit at 160)
+const hero = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: false, skin: 0xe0ac7e, hair: 0x2b1b12, shoe: 0xffffff });
+{ const c = hero.userData.hips.children; c[1].position.y = 0.82; c[2].scale.y = 0.3; c[2].position.y = 0.97; c[6].position.y = 0.88; const top = 0.82 + 0.985; const ey = (EYE / HT) * top - 0.82; c[3].position.y = c[4].position.y = ey;
+  hero.userData.S = HT / top; hero.scale.setScalar(hero.userData.S); hero.rotation.y = -Math.PI / 2; } world.add(hero);
+// rays and markers, all in the plane z = 0
+const beam = (col, r = 0.013) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 8), glow(col)); m.visible = false; world.add(m); return m; };
+const _d = V(0, 0, 0), _up = V(0, 1, 0);
+function setBeam(m, a, b, u, op = 1) { u = clamp(u); if (u <= 0.001 || op <= 0.001) { m.visible = false; return; } m.visible = true; _d.subVectors(b, a); const len = _d.length() * u; m.scale.set(1, len, 1); m.position.copy(a).addScaledVector(_d, u / 2); m.quaternion.setFromUnitVectors(_up, _d.clone().normalize()); m.material.opacity = op; }
+const B = { demo1: beam(0xffffff), demo2: beam(0xffffff), s1: beam(0xff7a4a), s2: beam(0xff7a4a), h1: beam(0x6fd8ff), h2: beam(0x6fd8ff), w1: beam(0xc8d0e0, 0.009), w2: beam(0xc8d0e0, 0.009),
+  gLo: beam(0xffffff, 0.005), gHi: beam(0xffffff, 0.005), nrm: beam(0xffffff, 0.005), tTop: beam(0xffffff, 0.008), tEye: beam(0xffd64a, 0.008), need: beam(0xffd64a, 0.014), needA: beam(0xffd64a, 0.014), needB: beam(0xffd64a, 0.014) };
+const dot = (col) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.035, 14, 10), glow(col)); m.visible = false; world.add(m); return m; }; const dLo = dot(0xffd64a), dHi = dot(0xffd64a), dDemo = dot(0xffffff);
+const arcU = new THREE.Mesh(new THREE.CircleGeometry(0.26, 24, 0, 0.5), glow(0xffd64a, 0.6)), arcD = new THREE.Mesh(new THREE.CircleGeometry(0.26, 24, -0.5, 0.5), glow(0xffa53a, 0.6)); for (const a of [arcU, arcD]) { a.material.side = THREE.DoubleSide; a.position.z = 0.002; world.add(a); }
+let _ang = -1; function setArcs(p, th, op) { const on = op > 0.001; arcU.visible = arcD.visible = on; if (!on) return; if (Math.abs(th - _ang) > 1e-4) { _ang = th; arcU.geometry.dispose(); arcD.geometry.dispose(); arcU.geometry = new THREE.CircleGeometry(0.26, 24, 0, th); arcD.geometry = new THREE.CircleGeometry(0.26, 24, -th, th); }
+  arcU.position.set(p.x + 0.004, p.y, 0.002); arcD.position.set(p.x + 0.004, p.y, 0.002); arcU.material.opacity = 0.62 * op; arcD.material.opacity = 0.62 * op; }
+const post = makePost(renderer, world, cam, { bloom: 0.2, bloomThreshold: 0.9, warm: 0.02, sat: 1.12 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { rule: L[3] - 0.3, me: L[5] - 0.3, shoe: L[7] - 0.3, hair: L[12] - 0.3, sum: L[14] - 0.2, rev: L[15] - 0.1, back: L[16] - 0.3, pov: L[19] - 0.3, end: L[20] - 0.25 };
+const dAt = (t) => t < T.pov ? lerp(D0, D1, easeIO(seg(t, L[16] + 0.5, L[17] + 0.7))) : lerp(D1, 1.9, easeIO(seg(t, T.pov + 0.2, DUR - 1.2)));      // how far you stand from the mirror
+const loAt = (t) => lerp(M0[0], LO, easeIO(seg(t, L[11] + 1.0, L[11] + 1.7))), hiAt = (t) => lerp(M0[1], HI, easeIO(seg(t, L[13] + 1.4, L[13] + 2.2)));   // the glass is cut to the bounce points
+function sideCam(w) { const s = lerp(400, 255, w), cx = lerp(0.925, 1.72, w), cy = lerp(0.93, 1.47, w), fov = 26, dist = (1920 / s / 2) / Math.tan(fov * Math.PI / 360); return [V(cx + 0.3, cy + 0.75, dist), V(cx, cy, 0), fov]; }
+function camSet(p, l, fov) { cam.position.copy(p); cam.fov = fov; cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+function frame(t) {
+  const d = dAt(t), lo = loAt(t), hi = hiAt(t), u = hero.userData, S = u.S, pov = t >= T.pov;
+  // you
+  hero.position.set(d + 0.13 * S, 0.015 * S, 0); const walking = (t > L[16] + 0.5 && t < L[17] + 0.7) || (pov && t > T.pov + 0.2 && t < DUR - 1.2);
+  u.pose(walking ? t * 6.5 : t * 1.1, walking ? 'walk' : 'stand'); u.hips.position.y = 0.82;
+  if (t < T.rule) { const s = smooth(seg(t, L[1], L[1] + 0.45)) * (1 - smooth(seg(t, L[2] + 1.2, T.rule))); u.aL.rotation.z = -0.7 * s; u.aR.rotation.z = 0.7 * s; u.aL.rotation.x = u.aR.rotation.x = -0.45 * s; }
+  if (t >= L[15] + 0.3 && t < T.back) { u.aL.rotation.x = u.aR.rotation.x = -2.7; u.aL.rotation.z = -0.4; u.aR.rotation.z = 0.4; }
+  // the glass
+  glass.scale.y = hi - lo; glass.position.set(0.018, (hi + lo) / 2, 0);
+  const wa = t < T.hair ? seg(t, L[10] + 0.2, L[10] + 0.5) * (1 - seg(t, L[11] + 1.0, L[11] + 1.7)) : seg(t, L[13] + 0.9, L[13] + 1.2) * (1 - seg(t, L[13] + 1.4, L[13] + 2.2));
+  waste.visible = wa > 0.001; if (waste.visible) { const a = t < T.hair ? lo : HI, b = t < T.hair ? LO : hi; waste.scale.y = Math.max(0.001, b - a); waste.position.set(0.021, (a + b) / 2, 0); waste.material.opacity = 0.5 * wa; }
+  // camera
+  const A = [V(4.7, 1.75, 1.42), V(0, 1.24, 0.3), 46];
+  if (t < T.rule) { const k = t / T.rule; camSet(A[0].clone().add(V(-0.3 * k, 0, 0.06 * k)), A[1], A[2]); }
+  else if (t < L[4]) { const k = easeIO(seg(t, T.rule, L[4])), sc = sideCam(0), a0 = A[0].clone().add(V(-0.3, 0, 0.06)); camSet(a0.lerp(sc[0], k), A[1].clone().lerp(sc[1], k), lerp(A[2], sc[2], k)); }
+  else if (!pov) { const sc = sideCam(easeIO(seg(t, L[16] + 0.3, L[17] + 0.7))); camSet(sc[0], sc[1], sc[2]); }
+  else camSet(V(d - 0.05, EYE, 0), V(0, 1.2, 0), 66);
+  sky.position.copy(cam.position);
+  // the diagram
+  const eye = V(d, EYE, 0), shoe = V(d, 0.012, 0), hair = V(d, HT, 0), pLo = V(0.02, LO, 0), pHi = V(0.02, HI, 0), dia = t >= T.rule && !pov;
+  { const pd = V(0.02, 1.05, 0), a = V(D0, 0.5, 0), op = dia ? 1 - seg(t, T.me - 0.1, T.me + 0.25) : 0; setBeam(B.demo1, a, pd, seg(t, L[4] + 0.15, L[4] + 0.75), op); setBeam(B.demo2, pd, eye, seg(t, L[4] + 0.75, L[4] + 1.35), op);
+    dDemo.visible = op > 0 && t >= L[4] + 0.75; dDemo.position.copy(pd); dDemo.material.opacity = op;
+    const sa = dia && t < T.shoe ? op * seg(t, L[4] + 1.3, L[4] + 1.6) : 0, sb = dia && t >= T.shoe && t < T.hair ? seg(t, L[8] + 0.2, L[8] + 0.5) : (dia && t >= T.back ? 1 : (dia && t >= T.hair ? 0.0 : 0));
+    if (sa > 0) setArcs(pd, Math.atan2(0.55, D0), sa); else setArcs(pLo, Math.atan2(LO, d), sb);
+    setBeam(B.nrm, sa > 0 ? pd : pLo, (sa > 0 ? pd : pLo).clone().add(V(0.42, 0, 0)), 1, Math.max(sa, sb) * 0.8); }
+  const sOn = dia && t >= T.shoe; setBeam(B.s1, shoe, pLo, sOn ? seg(t, L[7] + 0.3, L[7] + 1.1) : 0); setBeam(B.s2, pLo, eye, sOn ? seg(t, L[7] + 1.1, L[7] + 1.8) : 0);
+  const hOn = dia && t >= T.hair; setBeam(B.h1, hair, pHi, hOn ? seg(t, L[12] + 0.3, L[12] + 0.9) : 0); setBeam(B.h2, pHi, eye, hOn ? seg(t, L[12] + 0.9, L[12] + 1.5) : 0);
+  { const yw = 0.45, pw = V(0.02, yw, 0), fl = V(D0 * yw / (EYE - yw) + 0.02, 0.012, 0), op = dia ? seg(t, L[11] + 0.05, L[11] + 0.25) * (1 - seg(t, L[11] + 1.0, L[11] + 1.5)) : 0; setBeam(B.w1, fl, pw, seg(t, L[11] + 0.1, L[11] + 0.45), op * 0.9); setBeam(B.w2, pw, eye, seg(t, L[11] + 0.45, L[11] + 0.85), op * 0.9); }
+  dLo.visible = sOn && t >= L[7] + 1.1; dLo.position.copy(pLo); dHi.visible = hOn && t >= L[12] + 0.9; dHi.position.copy(pHi);
+  setBeam(B.gLo, pLo, V(d + 0.55, LO, 0), 1, sOn ? seg(t, L[8] + 0.3, L[8] + 0.7) * 0.55 : 0); setBeam(B.gHi, pHi, V(d + 0.55, HI, 0), 1, hOn ? seg(t, L[13] + 0.3, L[13] + 0.7) * 0.55 : 0);
+  const mk = dia && t >= T.me; setBeam(B.tTop, V(d + 0.2, HT, 0), V(d + 0.55, HT, 0), mk ? seg(t, L[5] + 0.6, L[5] + 0.9) : 0, 1 - seg(t, T.back, T.back + 0.3)); setBeam(B.tEye, V(d + 0.2, EYE, 0), V(d + 0.55, EYE, 0), mk ? seg(t, L[6] + 0.5, L[6] + 0.8) : 0, 1 - seg(t, T.back, T.back + 0.3));
+  { const on = dia && t >= T.sum, k = on ? seg(t, L[14] + 0.3, L[14] + 0.9) : 0, x = 0.14; setBeam(B.need, V(x, LO, 0), V(x, HI, 0), k); setBeam(B.needA, V(x - 0.07, LO, 0), V(x + 0.07, LO, 0), 1, k > 0 ? 1 : 0); setBeam(B.needB, V(x - 0.07, HI, 0), V(x + 0.07, HI, 0), 1, k >= 1 ? 1 : 0); }
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function place(el, v, dx, dy, a, html) { if (a <= 0.001) { el.style.visibility = 'hidden'; return; } const [x, y] = proj(v, cam); el.style.visibility = 'visible'; el.style.opacity = a; el.style.left = (x + dx) + 'px'; el.style.top = (y + dy) + 'px'; if (el._h !== html) { el._h = html; el.innerHTML = html; } }
+function overlayFrame(t) {
+  const d = dAt(t), lo = loAt(t), hi = hiAt(t), pov = t >= T.pov, dia = t >= L[4] - 0.2 && !pov, win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.rule - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.rule - 0.5, T.rule - 0.1)) : 0;
+  O.set(O.title, 'How tall a mirror<br>do you need to see<br><em>your whole body</em>?'); O.show(O.title, ta); O.title.style.top = '330px'; O.title.style.fontSize = '80px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  O.show(O.chip, 0);
+  // the working, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (t >= L[4] - 0.2 && t < T.me) { ca2 = win(L[4] - 0.2, T.me); html = '<div class="h">The rule</div>' + row(seg(t, L[4] + 0.5, L[4] + 0.8), 'Angle in') + row(seg(t, L[4] + 1.3, L[4] + 1.6), '= <b>angle out</b>'); }
+  else if (t >= T.me && t < T.shoe) { ca2 = win(T.me, T.shoe); html = '<div class="h">You</div>' + row(seg(t, L[5] + 0.7, L[5] + 1.0), 'Height: <b>170 cm</b>') + row(seg(t, L[6] + 0.6, L[6] + 0.9), 'Eyes at: <b>160 cm</b>'); }
+  else if (t >= T.shoe && t < T.hair) { ca2 = win(T.shoe, T.hair); html = '<div class="h">Shoes → eyes</div>' + row(seg(t, L[7] + 1.2, L[7] + 1.5), 'From 0 up to 160') + row(seg(t, L[9] + 0.3, L[9] + 0.6), 'halfway: <b>80 cm</b>') + row(seg(t, L[10] + 0.5, L[10] + 0.8), '<i>below 80: not needed</i>'); }
+  else if (t >= T.hair && t < T.sum) { ca2 = win(T.hair, T.sum); html = '<div class="h">Hair → eyes</div>' + row(seg(t, L[12] + 1.0, L[12] + 1.3), 'From 170 down to 160') + row(seg(t, L[13] + 0.4, L[13] + 0.7), 'halfway: <b>165 cm</b>') + row(seg(t, L[13] + 1.3, L[13] + 1.6), '<i>above 165: not needed</i>'); }
+  else if (t >= T.sum && t < T.back) { ca2 = win(T.sum, T.back); html = '<div class="h">The mirror you need</div>' + row(seg(t, L[14] + 0.3, L[14] + 0.6), '165 − 80') + row(seg(t, L[15] + 0.05, L[15] + 0.3), '= <b>85 cm</b>') + row(seg(t, L[15] + 1.5, L[15] + 1.8), '= 170 ÷ 2'); }
+  else if (t >= T.back && !pov) { ca2 = win(T.back, T.pov + 0.3); html = '<div class="h">Step back</div>' + row(seg(t, L[16] + 0.3, L[16] + 0.6), '<b>' + d.toFixed(1) + ' m</b> from the mirror') + row(seg(t, L[17] + 0.6, L[17] + 0.9), 'Bounces: <b>80</b> and <b>165</b>') + row(seg(t, L[18] + 0.5, L[18] + 0.8), 'Mirror: still <b>85 cm</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // the readout: how tall the glass is right now
+  const cm = Math.round((hi - lo) * 100) + ' cm'; let ha = 0;
+  if (t < T.rule) { O.hud.style.left = '56px'; O.hud.style.top = '1090px'; O.hudSet('This mirror', cm, 'You: 170 cm tall'); ha = win(L[0] + 0.6, T.rule); }
+  else if (!pov) { O.hud.style.left = '606px'; O.hud.style.top = '300px'; O.hudSet('Mirror height', cm, t < T.rev ? 'You: 170 cm tall' : 'Half of 170 cm'); ha = win(L[4] - 0.2, T.pov + 0.3); }
+  else { O.hud.style.left = '56px'; O.hud.style.top = '320px'; O.hudSet('Mirror height', cm, 'Half of 170 cm\n' + d.toFixed(1) + ' m away · seen from your eyes'); ha = win(T.pov + 0.15, T.end + 0.3); }
+  O.show(O.hud, ha);
+  // labels pinned to the diagram
+  const sOn = dia && t >= T.shoe, hOn = dia && t >= T.hair, mkOn = dia && t >= T.me;
+  place(LB.top, new THREE.Vector3(d + 0.55, 1.70, 0), 10, -40, mkOn ? seg(t, L[5] + 0.7, L[5] + 1.0) * (1 - seg(t, T.back, T.back + 0.3)) : 0, 'Top · 170 cm');
+  place(LB.eye, new THREE.Vector3(d + 0.55, 1.60, 0), 10, 2, mkOn ? seg(t, L[6] + 0.6, L[6] + 0.9) * (1 - seg(t, T.back, T.back + 0.3)) : 0, 'Eyes · 160 cm');
+  place(LB.lo, new THREE.Vector3(0.02, 0.80, 0), 128, -62, sOn ? seg(t, L[9] + 0.3, L[9] + 0.6) : 0, '<b>80 cm</b>');
+  place(LB.hi, new THREE.Vector3(0.02, 1.65, 0), 40, -66, hOn ? seg(t, L[13] + 0.4, L[13] + 0.7) : 0, '<b>165 cm</b>');
+  place(LB.same, new THREE.Vector3(0.02, 1.05, 0), 126, -17, dia && t < T.me ? win(L[4] + 1.4, T.me) : 0, 'Same angle');
+  place(LB.need, new THREE.Vector3(0.14, 1.26, 0), 18, -30, 0, '');
+  let fl = 0; for (const [a, dd, kk] of [[T.rev, 0.25, 0.3], [T.pov, 0.35, 0.8]]) if (t >= a - 0.06 && t < a + dd) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + dd)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

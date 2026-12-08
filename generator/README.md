@@ -127,7 +127,7 @@ frame by frame by headless Chrome.
 Files: `sim/common.js` (the kit: people, palms, towers and whole city rows, clouds, sky, globe, arrows, the overlay
 with the brand badge, HUD, captions, title and end card, and `makePost` for bloom and colour grade), `sim/render.py`
 (stills and full render), `sim/vo.py` (the narrator, through `../voice.py`), `sim/audio_<name>.py` (narration + sound design),
-`sim/vendor` (three.js).
+`sim/vendor` (three.js, with the `Reflector` add-on for a real mirror: see `sim/mirror.html`).
 
 Make a new one:
 1. Topic. A question or event with real science in it: gravity, electrons, radioactivity, pressure, light, the Sun,

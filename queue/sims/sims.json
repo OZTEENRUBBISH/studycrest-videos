@@ -620,6 +620,18 @@
     "https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html?embed=true",
     "https://nssdc.gsfc.nasa.gov/planetary/factsheet/fact_notes.html"
    ]
+  },
+  {
+   "file": "sim-47-mirror.mp4",
+   "title": "How tall a mirror do you need to see your whole body?",
+   "made": "2026-12-09",
+   "caption": "How tall a mirror do you need to see yourself from head to toe? Work it out with one rule: light leaves a mirror at the angle it arrives. Say you're 170 cm tall with your eyes at 160 cm. Light from your shoes bounces halfway between your shoes and your eyes: 80 cm up. Light from your hair bounces halfway between 170 and 160: 165 cm. 165 − 80 = 85 cm: half your height, and stepping back doesn't change it. 🪞\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #light #mirror #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Law of reflection: the angle of incidence equals the angle of reflection, so when you and the thing you look at (your own shoes or hair) are the same distance from a flat mirror, the light bounces level with the midpoint between that thing and your eye. Example person: 170 cm tall, eyes at 160 cm (10 cm below the top of the head). Shoes (0) to eyes (160): bounce at (0 + 160) ÷ 2 = 80 cm. Hair (170) to eyes (160): bounce at (170 + 160) ÷ 2 = 165 cm. Mirror needed: 165 − 80 = 85 cm = 170 ÷ 2, hung with its bottom edge at 80 cm. Distance does not matter: for any distance d the reflected ray lies on the line from the eye to the image point d behind the mirror, which crosses the mirror halfway (asserted for d = 0.5, 1.2, 3 and 10 m in audio_mirror.py; the sums are also asserted in the page). Confirmed by The Physics Classroom ('you will need an amount of mirror equal to one-half of your height'; 'The distance that a person stands from the mirror will not affect the amount of mirror'), OpenStax University Physics vol. 3, section 2.1 ('The law of reflection tells us that the angle of incidence is the same as the angle of reflection'; 'The size does not depend on your distance from the mirror') and the University of Illinois 'Ask the Van' answer (bottom edge at half your eye height, top edge halfway between eyes and top of head), read 9 Dec 2026. 'The mirror below that is wasted. It only shows you the floor': from eye height, glass below 80 cm reflects only points on the floor between you and the wall (for you; someone taller or shorter needs a different strip). Simplified and said so here: you stand straight, the wall and mirror are vertical and flat, and your shoes and eyes are taken as the same distance from the glass. Everything in the film is drawn to scale (person 1.70 m, eyes 1.60 m, mirror cut from 10–190 cm to 80–165 cm, 1.2 m then 3.0 m away); the mirror is a true planar reflection (three.js Reflector, MIT, added to sim/vendor), so the last shot, filmed from the eye position, shows the whole body exactly filling the 85 cm glass. 'Not even close' refers to needing a mirror as tall as you: the answer is half. Voice: Kokoro (huggingface.co not reachable), every line passed the Whisper check.",
+   "sources": [
+    "https://www.physicsclassroom.com/class/refln/Lesson-2/What-Portion-of-a-Mirror-is-Required-to-View-an-Im",
+    "https://pressbooks.online.ucf.edu/osuniversityphysics3/chapter/images-formed-by-plane-mirrors/",
+    "https://van.physics.illinois.edu/ask/listing/1936"
+   ]
   }
  ]
 }
