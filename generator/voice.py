@@ -116,7 +116,7 @@ def _norm(text, years=False):
     t = text.lower()
     if years: t = re.sub(r"(?<![\d.,$])(1[1-9]|20)\d\d(?!\d)", _year, t)      # 1971 -> nineteen seventy one
     t = t.replace("study crest", "studycrest").replace("%", " percent ").replace("$", " dollars ").replace("’", "'")
-    t = re.sub(r"(\d),(\d{3})", r"\1\2", t); t = re.sub(r"dollars\s+([\d.]+)", r"\1 dollars", t);
+    t = re.sub(r"(\d),(\d{3})", r"\1\2", t); t = re.sub(r"dollars\s+([\d.]+)(\s+(?:hundred|thousand|million|billion|trillion)\b)?", r"\1\2 dollars", t);      # "$1.5 trillion" is read "one point five trillion dollars"
     t = re.sub(r"(\d)\s*km/s\b", r"\1 kilometers a second", t); t = re.sub(r"(\d)\s*m/s\b", r"\1 meters a second", t); t = re.sub(r"(\d)\s*km/h\b", r"\1 kilometers an hour", t); t = re.sub(r"(\d)\s*km\b", r"\1 kilometers", t); t = re.sub(r"(\d)\s*m\b", r"\1 meters", t)      # Whisper writes units short: 8 km, 5 m, 28,000 km/h (done before the decimals, so "4.7 km" is read too)
     t = re.sub(r"(\d+)\.(\d+)", lambda m: _num(int(m.group(1))) + " point " + " ".join(_ONES[int(c)] for c in m.group(2)), t)
     t = re.sub(r"\d+", lambda m: " " + _num(int(m.group(0))) + " ", t); t = re.sub(r"[^a-z' ]", " ", t)

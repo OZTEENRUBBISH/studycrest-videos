@@ -397,6 +397,28 @@ FIX = {
             ("The real answer? Ninety-four volts!", "reveal", "final", "The real answer? 94 volts!"),
             ("You caught it tonight, before the exam.", "explain", "result")] + OFFER,
     hook_caption="Midnight before the exam, and still making slips? 😬", hashtags="#engineering #engineeringstudent #ohmslaw"),
+ # problem: not knowing why an answer is wrong. subject: economics. GDP per person: $1.5 trillion = 1,500,000 million, so 1,500,000 ÷ 25 = $60,000.
+ # wrong: a trillion taken as a thousand million, 1,500 million ÷ 25 million = $60 (a thousand times too small).
+ "economics-gdp-per-person": dict(tag="ECONOMICS · GDP PER PERSON", problem="not knowing why an answer is wrong", subject="economics",
+    q="A country's GDP is $1.5 trillion and its population is 25 million. Find the GDP per person.",
+    lines=["GDP per person = GDP ÷ population", "= 1,500 million ÷ 25 million", "= $60"], wrong=1,
+    hint="Hint: how big is a trillion?", fix="= 1,500,000 million ÷ 25 million", final="= $60,000",
+    hook=Q3("Wrong answer.", "Which line", "did it?"), cover=("Wrong answer.", "Which line", "did it?"),
+    heads=dict(problem=("The answer looks wrong.", "But which line is it?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Now you know why:", "$60,000, not $60.")),
+    script=[("Wrong answer, and no idea which line did it?", "hook", "hook"),
+            ("One point five trillion dollars, twenty-five million people.", "explain", "q", "$1.5 trillion, 25 million people."),
+            ("GDP per person, so you divide.", "explain", "w0"),
+            ("And you get sixty dollars each.", "explain", "w2", "And you get $60 each."),
+            ("Sixty dollars a year? That can't be right.", "explain", "doubt", "$60 a year? That can't be right."),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint says, how big is a trillion?", "explain", "hint"),
+            ("A trillion is a million million.", "explain", "fix"),
+            ("The real answer? Sixty thousand dollars each!", "reveal", "final", "The real answer? $60,000 each!"),
+            ("Now you know exactly which line was wrong.", "explain", "result")] + OFFER,
+    hook_caption="Wrong answer, and no idea which line did it? 🤔", hashtags="#economics #gdp #economicsstudent"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).

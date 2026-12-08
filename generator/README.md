@@ -176,7 +176,7 @@ Owner's instruction, 29 Nov 2026: the voice must be engaging, not dull. One narr
   Known trap: "StudyCrest" in the middle of a sentence before a verb is slurred; put the name at the end of the line
   or at the start of one ("Now every line gets checked by StudyCrest.").
   The check reads Whisper's short units as words ("8 km", "5 m", "28,000 km/h" match "eight kilometres", "five metres",
-  "twenty-eight thousand kilometres an hour"), also "km/s", "m/s" and "cm", reads "milliliters" as "millilitres" and "kg" as "kilograms", and accepts a one-word line that Whisper writes several times over ("Four."), and "sea water" for "seawater", "center" for "centre", and decimals before a short unit ("4.7 km"); a failed line is cached in `voice/cache`, so delete its entry after fixing the check.
+  "twenty-eight thousand kilometres an hour"), also "km/s", "m/s" and "cm", reads "milliliters" as "millilitres" and "kg" as "kilograms", and accepts a one-word line that Whisper writes several times over ("Four."), and "sea water" for "seawater", "center" for "centre", and decimals before a short unit ("4.7 km"), and money with a size word ("$1.5 trillion" for "one point five trillion dollars"); a failed line is cached in `voice/cache`, so delete its entry after fixing the check.
 - `soundlib.py` holds the original sound: `music_bed` (a quiet bed), `whoosh` (each cut), `hit` (the mistake is
   flagged), `chime` (the fix), `pencil`, `tickfx`. Everything is synthesised here; never use copyrighted music.
   Bed and effects are ducked under the voice. Captions run word by word in time with the voice.
@@ -243,7 +243,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `chemistry-night-before` (leaving study to the night before: only started tonight and racing through, the volume left in millilitres in n = c × V, 100 mol where the answer is 0.10 mol; 7 Dec 2026),
 `physics-kinetic-energy` (not knowing why an answer is wrong: the speed left in km/h in the kinetic energy formula, 3,110,400 J where the answer is 240,000 J, the hint asks whether the speed is in m/s; 7 Dec 2026),
 `nursing-drip-rate` (silly slips: the time left in hours in a drip rate, 1,500 drops a minute where the answer is 25; 8 Dec 2026),
-`engineering-night-before` (leaving study to the night before: midnight, exam at nine, the current left in milliamps in V = I × R, 94,000 V where the answer is 94 V; 8 Dec 2026).
+`engineering-night-before` (leaving study to the night before: midnight, exam at nine, the current left in milliamps in V = I × R, 94,000 V where the answer is 94 V; 8 Dec 2026),
+`economics-gdp-per-person` (not knowing why an answer is wrong: a trillion taken as a thousand million in GDP per person, $60 where the answer is $60,000, the hint asks how big a trillion is; 9 Dec 2026).
 
 ## StudyCrest Business reels (owner's instruction, 15 Nov 2026: 2 reels + 1 swipe post a day)
 
