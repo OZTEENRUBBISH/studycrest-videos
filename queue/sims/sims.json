@@ -606,6 +606,20 @@
     "https://aty.sdsu.edu/explain/atmos_refr/horizon.html",
     "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html"
    ]
+  },
+  {
+   "file": "sim-46-weigh.mp4",
+   "title": "How much would you weigh on the Moon, Mars and Jupiter?",
+   "made": "2026-12-09",
+   "caption": "You weigh 60 kg on Earth. What would the scale say on the Moon, on Mars and on Jupiter? Work it out: a bathroom scale shows how hard gravity pulls you down, so multiply by each world's gravity compared with Earth's. Moon: 60 × 0.166 is about 10 kg. Mars: 60 × 0.377 is about 23 kg. Jupiter's cloud tops: 60 × 2.36 is about 142 kg. You haven't gained a gram: your mass is the same everywhere, only the pull on it changes. 🪐\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #gravity #space #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). A bathroom scale measures the force pressing on it and shows it as kilograms using Earth's gravity, so on another world it reads mass × (that world's gravity ÷ Earth's); the mass itself, 60 kg, does not change. Gravity compared with Earth's is taken from NASA's Planetary Fact Sheet, ratio to Earth values, row 'Gravity': Moon 0.166, Mars 0.377, Jupiter 2.36 (read 9 Dec 2026). The same ratios appear on the single-planet sheets: Mars 'Surface acceleration (eq) (m/s2)' 3.69 against Earth 9.78, ratio 0.377; Jupiter 'Acceleration (eq., 1 bar) (m/s2)' 23.12 against 9.78, ratio 2.364. NASA's notes define these as the effective pull at the surface or the one-bar level on the equator, including the effect of rotation, which is what a scale standing there would feel. Arithmetic run (asserted in the page and in audio_weigh.py): 60 × 0.166 = 9.96, said 'about ten kilograms'; 60 × 0.377 = 22.62, said 'about twenty-three'; 60 × 2.36 = 141.6, said 'about one hundred and forty-two'. 'About one sixth': 0.166 against 1/6 = 0.1667. 'A bit more than a third': 0.377 against 0.333. Left out and covered by 'about' and the on-screen labels: Jupiter has no solid surface, so the scale stands on an imagined platform at the cloud tops (labelled 'Imagined platform · no ground here', and 'One-bar level, equator' under the reading); without Jupiter's fast spin, or nearer its poles, the figure is higher (NASA: mean gravity 25.92 m/s2, ratio 2.640, which would read about 158 kg; pole 27.01), so the film gives the equator figure NASA uses in its comparison table. The red arrow beside the figure is drawn to scale between the worlds (Earth's pull = 1). Lander, rover and platform are generic models. Voice: Kokoro (huggingface.co not reachable), every line passed the Whisper check.",
+   "sources": [
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet//planet_table_ratio.html",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html?embed=true",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/fact_notes.html"
+   ]
   }
  ]
 }
