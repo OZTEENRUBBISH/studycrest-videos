@@ -511,7 +511,8 @@
    "hook": "You weigh sixty kilograms on Earth. What would the scale say on the Moon, on Mars and on Jupiter? Work it out with each world's gravity",
    "setting": "The same bathroom scale carried from a bedroom to the Moon's dust, the red plain of Mars and a platform at Jupiter's cloud tops",
    "the surprising true point": "Your mass never changes, only the pull on it: the scale would read about 10 kg on the Moon, about 23 kg on Mars and about 150 kg at Jupiter's cloud tops",
-   "status": "planned"
+   "status": "making",
+   "claimed_at": "2026-12-09T01:20:00+11:00"
   },
   {
    "title": "How long would it take to walk to the Moon?",
