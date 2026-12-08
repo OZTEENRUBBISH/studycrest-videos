@@ -235,6 +235,14 @@ POSTS = {
     point("ink", 4, "✅", "Do the questions in StudyCrest", "It checks every line of your working as you write: a tick, a flag or a hint.", 4, n, tag="Free for 30 days"),
     point("ink", 5, "🔗", "Link it to last week", "Before you close the book, write one line on how this chapter connects to the last one.", 5, n),
     cta_slide("ink", 6, n)],
+ "V-psychology-degree-5-jobs": lambda n=7: [
+    cover("paper", "🧠", "Doing or thinking of doing a psychology degree?", "Here are 5 jobs and what they pay.", 0, n),
+    salary("paper", "🏢", "Industrial-Organizational Psychologist", "$193,950", "Applies psychology to workplaces, such as hiring, training and morale. Typically needs at least a master's degree.", 1, n),
+    salary("paper", "🧠", "Clinical Psychologist", "$100,580", "Diagnoses and treats mental and emotional disorders. Pay figure covers clinical and counseling psychologists.", 2, n),
+    salary("paper", "🏫", "School Psychologist", "$95,990", "Helps students with learning and behaviour issues at school. Needs an advanced degree.", 3, n),
+    salary("paper", "💬", "Marriage and Family Therapist", "$66,940", "Helps couples and families work through problems in their relationships. Needs a master's degree.", 4, n),
+    salary("paper", "🧭", "School or Career Counselor", "$64,330", "Helps students build academic and social skills, or helps people choose a career. Needs a master's degree.", 5, n),
+    cta_slide("paper", 6, n, kicker="First, you have to pass the degree.")],
 }
 
 if __name__ == "__main__":
