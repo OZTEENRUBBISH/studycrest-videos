@@ -441,6 +441,28 @@ FIX = {
             ("The real price? One hundred and twelve dollars!", "reveal", "final", "The real price? $112!"),
             ("Caught on the line where it happened.", "explain", "result")] + OFFER,
     hook_caption="One missing decimal point, and the marks are gone? 😩", hashtags="#accounting #accountingstudent #markup"),
+ # problem: leaving study to the night before. subject: maths. Volume of a tank: 80 cm = 0.8 m, so 2 x 1.5 x 0.8 = 2.4 cubic metres.
+ # wrong: the depth left in centimetres, 2 x 1.5 x 80 = 240 cubic metres (a hundred times too big).
+ "maths-night-before": dict(tag="MATHS · VOLUME", problem="leaving study to the night before", subject="maths",
+    q="A water tank is 2 m long, 1.5 m wide and 80 cm deep. Find its volume in cubic metres.",
+    lines=["V = length × width × depth", "= 2 × 1.5 × 80", "= 240 m³"], wrong=1,
+    hint="Hint: is the depth in metres?", fix="= 2 × 1.5 × 0.8", final="= 2.4 m³",
+    hook=Q3("Exam in", "the morning.", "Answer looks off?"), cover=("Exam in", "the morning.", "Answer looks off?"),
+    heads=dict(problem=("One night left. You're rushing.", "That's when slips happen."), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Fixed tonight:", "2.4 m³, not 240.")),
+    script=[("Exam in the morning, and your answer looks off?", "hook", "hook"),
+            ("A tank two metres long, eighty centimetres deep.", "explain", "q", "A tank 2 metres long, 80 centimetres deep."),
+            ("One night left, so you rush it.", "explain", "w0"),
+            ("And you get two hundred and forty cubic metres.", "explain", "w2", "And you get 240 cubic metres."),
+            ("That would fill a swimming pool. Something's off.", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is the depth in metres?", "explain", "hint"),
+            ("Eighty centimetres is zero point eight metres.", "explain", "fix", "80 centimetres is 0.8 metres."),
+            ("The real answer? Two point four cubic metres!", "reveal", "final", "The real answer? 2.4 cubic metres!"),
+            ("You caught it tonight, before the exam.", "explain", "result")] + OFFER,
+    hook_caption="Exam in the morning, and your answer looks off? 😬", hashtags="#maths #volume #mathsstudent"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).
