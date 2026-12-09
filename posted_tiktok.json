@@ -516,6 +516,12 @@
    "kind": "fix",
    "due_at": "2026-12-10T12:00:00+11:00",
    "buffer_post_id": "6b197e5f0ec17deb39ed8af0"
+  },
+  {
+   "file": "sim-49-wright",
+   "kind": "sim",
+   "due_at": "2026-12-11T00:00:00+11:00",
+   "buffer_post_id": "6b19885d2af99b9ca12c79b7"
   }
  ],
  "making": []
