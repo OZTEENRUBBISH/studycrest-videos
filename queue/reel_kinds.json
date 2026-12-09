@@ -1,5 +1,5 @@
 {
- "note": "Kind of every reel in queue/reels: fix (Problem → Fix: StudyCrest solving a student problem, the format for all new reels from 29 Nov 2026), spot (spot the mistake), feature (a StudyCrest feature) or tips (tip list). See generator/README.md.",
+ "note": "Kind of every reel in queue/reels: challenge (3-second find-the-mistake challenge: the format for all new Instagram reels from 9 Dec 2026), fix (Problem → Fix: StudyCrest solving a student problem, the format for all new reels from 29 Nov 2026), spot (spot the mistake), feature (a StudyCrest feature) or tips (tip list). See generator/README.md.",
  "kinds": {
   "studycrest-01-nursing": "spot",
   "studycrest-02-maths-product-rule": "spot",
@@ -54,6 +54,8 @@
   "studycrest-51-fix-nursing-drip-rate": "fix",
   "studycrest-52-fix-engineering-night-before": "fix",
   "studycrest-53-fix-economics-gdp-per-person": "fix",
-  "studycrest-54-fix-accounting-markup": "fix"
+  "studycrest-54-fix-accounting-markup": "fix",
+  "studycrest-55-challenge-engineering-ohms": "challenge",
+  "studycrest-56-challenge-accounting-markup": "challenge"
  }
 }

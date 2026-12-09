@@ -2,6 +2,7 @@
 
 Makes the Problem → Fix reels, the simulations, the older "Spot the mistake" and tip-list reels, and the swipe posts for StudyCrest.
 From 29 Nov 2026 every new reel and TikTok ad is a Problem → Fix reel (see that section) narrated by `voice.py` (see "Voice and sound").
+From 9 Dec 2026 every new INSTAGRAM reel (@studycrestapp and @studycrestbusiness) is a Challenge reel (see "Challenge reels"); TikTok ads stay Problem → Fix.
 
 ## Make a new "Spot the mistake" reel (only when the owner asks; see Reel mix)
 1. `sh setup.sh` (once per workspace).
@@ -247,6 +248,52 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `economics-gdp-per-person` (not knowing why an answer is wrong: a trillion taken as a thousand million in GDP per person, $60 where the answer is $60,000, the hint asks how big a trillion is; 9 Dec 2026),
 `accounting-markup` (silly slips: a 40% markup used as the whole number 40, $3,280 for an $80 jacket where the answer is $112, the hint asks what 40% is as a decimal; 9 Dec 2026).
 
+## Challenge reels (`challenge.py`): every new Instagram reel from 9 Dec 2026
+
+Owner's instruction, 9 Dec 2026: the Instagram reels must be more engaging, with better conversion from views to
+sign-ups, and must tell people StudyCrest is free. Views fell after the switch to the calm 30-second Problem → Fix
+reels (about 110 views a reel before, about 35 after), with no comments. The new format is a game the viewer plays:
+
+- 0 s: the question and the student's working are already on screen, with a huge two-line hook and the StudyCrest
+  badge (logo, name, FREE). Nothing fades in on the first frame.
+- "Three seconds. Go!": a 3-second countdown with ticks; the lines are numbered; "Comment the line number".
+- "Time's up! It's line two.": flash, StudyCrest's check sweeps down (ticks, then the flag on the slip), a small
+  push-in on the wrong line; the hint says why; the fixed line and the right answer are written in green.
+- "Comment below. Did you get it before StudyCrest?" (comments are what push a reel to new people).
+- "Try StudyCrest free. Link in bio." with the end sheet: free study app; AI checks free for 30 days with code STUDY30.
+- 13 to 20 s in total, dark navy, big type, word-by-word captions in yellow, readable with the sound off.
+
+Make one:
+1. Add an entry to `CH` in `challenge.py` (key `<subject>-<topic>`; for @studycrestbusiness start the key with `biz-`
+   and use a business-degree subject). Fields: `tag`, `hook` (one of `HOOKS`), the question `q` (at most 3 lines on the
+   card), three short `lines` of handwritten working with exactly one wrong line (`wrong`, 0-based; never the first
+   line, so the formula is right and the slip is in the numbers), `hint` (why it's wrong, short), `fix`, `final`,
+   `why`/`why_show` (spoken/shown reason, 4 to 10 words), `fix_say`/`fix_show` ("Fix it, and it's ..."),
+   `result` (headline after the fix, e.g. `["*$112*,", "not $3,280."]`), `hook_caption`, `hashtags`.
+2. The slip must be findable in 3 seconds by a student who knows the topic: one clear slip (units, a power, a sign,
+   a percentage, a conversion), short lines that fit at 90 px. Check every number by running the arithmetic: the wrong
+   line must give the wrong answer and the fix the right one. The handwriting font has no √, π, σ or superscript minus.
+3. Rotate: never the same hook two reels running on an account; never the same subject two reels running. Subjects:
+   maths, physics, chemistry, engineering, nursing dosage, accounting, finance, economics, statistics, law (numbers).
+4. `python3 challenge.py audio <key>` must print "all lines fit" (it stops on a line the voice check cannot hear:
+   rewrite it; "StudyCrest" goes at the end or the start of a spoken line, never before a verb).
+5. `python3 challenge.py stills <key>` and LOOK at `ch-<key>.jpg`: nothing cut off, nothing over the pink lines,
+   the countdown, the flag on the right line, the fix and the end sheet. Then `python3 challenge.py render <key>`
+   and read the transcript (a garbled first word of a line can be the window catching the previous word; check
+   the clean voice if in doubt).
+6. Queue: @studycrestapp -> `../queue/reels/studycrest-<next number>-challenge-<key>.mp4`, cover with
+   `python3 challenge.py cover <key> ../queue/covers/<same name>.jpg`, caption from `python3 challenge.py caption <key>`
+   in `../queue/captions.json`, kind `challenge` in `../queue/reel_kinds.json`. @studycrestbusiness ->
+   `../queue/business/reels|covers/sb-reel-<next number>-challenge-<topic>` and `../queue/business/captions.json`.
+   Commit and push.
+
+"Free" must stay exact (owner wants it said; the pricing page is the source): the StudyCrest app is free to use
+(notes, documents, paper and subject tools, grade calculator, calendar, timer, sync; no card needed). AI checks,
+Test Predictor and Practice Questions are Pro, free for the first 30 days with the code STUDY30. Never say or show
+that the AI checking is free forever. No statistics, testimonials, user numbers or "most students" claims.
+
+Made so far: `engineering-ohms` (milliamps used as amps; hook one-line), `accounting-markup` (40% used as 40; hook teacher).
+
 ## StudyCrest Business reels (owner's instruction, 15 Nov 2026: 2 reels + 1 swipe post a day)
 
 @studycrestbusiness posts a reel at 6:00am, a swipe post at 11:45am and a reel at 4:45pm (Sydney).
@@ -267,3 +314,5 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
   business-degree problem, then follow "Problem → Fix reels" above. Queue it as
   `queue/business/reels|covers/sb-reel-<next number>-fix-<topic>` with `python3 fix.py caption <key>` in
   `queue/business/captions.json`. First one: `biz-econ-elasticity` (30 Nov 2026).
+- Owner's instruction, 9 Dec 2026: business reels are now Challenge reels too (see "Challenge reels"), keys starting
+  `biz-`, on business-degree problems.
