@@ -498,13 +498,13 @@
    "kind": "sim",
    "due_at": "2026-12-10T00:00:00+11:00",
    "buffer_post_id": "6b1834d69fe756322c6cd995"
+  },
+  {
+   "file": "studycrest-57-fix-maths-night-before",
+   "kind": "fix",
+   "due_at": "2026-12-10T06:00:00+11:00",
+   "buffer_post_id": "6b196323f228eb66dd20f319"
   }
  ],
- "making": [
-  {
-   "key": "maths-night-before",
-   "status": "making",
-   "claimed_at": "2026-12-10T01:20:00+11:00"
-  }
- ]
+ "making": []
 }
