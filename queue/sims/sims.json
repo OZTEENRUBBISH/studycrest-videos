@@ -632,6 +632,17 @@
     "https://pressbooks.online.ucf.edu/osuniversityphysics3/chapter/images-formed-by-plane-mirrors/",
     "https://van.physics.illinois.edu/ask/listing/1936"
    ]
+  },
+  {
+   "file": "sim-48-walk.mp4",
+   "title": "How long would it take to walk to the Moon?",
+   "made": "2026-12-10",
+   "caption": "The Moon is 384,400 km away. If you could walk there, how long would it take? Work it out: time is distance divided by speed. At a brisk 5 km/h, 384,400 ÷ 5 = 76,880 hours. Divide by 24 and that's 3,203 days: almost nine years without a single stop. Walk 8 hours a day instead and it's 9,610 days, about 26 years. Set off at 15, arrive at 41. The Apollo 11 crew took about three days. 🌕\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #moon #space #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026). Distance: the Moon is on average 384,400 km from the Earth (NASA Moon Facts: 'The Moon is an average of 238,855 miles (384,400 kilometers) away', read 10 Dec 2026). Speed: a brisk walk taken as 5 km/h; this is an assumption stated in the film ('A brisk walk is five kilometres an hour'), not a sourced figure. Time = distance ÷ speed: 384,400 ÷ 5 = 76,880 hours; ÷ 24 = 3,203.3 days ('three thousand two hundred and three days'); ÷ 365.25 = 8.77 years ('almost nine years', shown as 8.8) with no stops at all. Walking 8 hours a day: 76,880 ÷ 8 = 9,610 days = 26.3 years ('about twenty-six years'); 15 + 26 = 41. Apollo 11: launch 13:32:00 GMT 16 July 1969, lunar orbit insertion ignition at 075:49:50 ground elapsed time (17:21:50 GMT 19 July), so 'about three days' to reach the Moon (NASA SP-4029 Apollo 11 timeline, read 10 Dec 2026); the landing came later, at 102:45:40. Light: 384,400 ÷ 299,792.458 km/s = 1.28 s ('just over a second'). All sums are asserted in audio_walk.py and in the page. Simplified and labelled on screen: the glowing footpath is imagined ('Imagined footpath' chip throughout the walk), the map of the Earth and Moon is 'not to scale' (their sizes are in proportion, 0.273 to 1; the gap is not), the average distance is used although the real distance varies over the month, and the path's motion is drawn faster than 5 km/h so that it reads. The walker is shown older at the far end (greying hair) for the 26 years. Voice: Kokoro (huggingface.co not reachable from the workspace and no Gemini key in this run), every line passed the Whisper check.",
+   "sources": [
+    "https://science.nasa.gov/moon/facts/",
+    "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm"
+   ]
   }
  ]
 }

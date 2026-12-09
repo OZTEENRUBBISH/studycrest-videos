@@ -1,0 +1,179 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How long would it take to walk to the Moon?  Told as a problem being solved: you stand on a beach at night looking at the Moon; the distance
+// (384,400 km on average, NASA); a brisk walk (5 km/h, an assumption); time = distance / speed = 76,880 hours = 3,203 days = about 8.8 years without
+// a stop; at 8 hours a day 9,610 days = about 26 years (set off at 15, arrive at 41). Apollo 11 reached lunar orbit about 3 days after launch
+// (75 h 50 min); light takes 384,400 / 299,792 = 1.28 s. The glowing footpath is imagined and the map is not to scale (both labelled).
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, fbm, mat, box, shadowAll, person, palm, cloud, skyDome, stars, globe, overlay, capAt, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/51.1/*END*/;
+const L = /*L*/[0.35, 2.037, 4.021, 5.941, 7.559, 11.888, 13.944, 15.934, 17.73, 20.739, 22.664, 25.038, 27.268, 29.15, 31.01, 32.532, 35.535, 37.718, 40.356, 42.818, 45.498, 48.039]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[3.97, 5.73, "Let's <em>work it out</em>,<br>step by step."], [5.89, 7.5, "Start with the <em>distance</em><br>to the Moon."], [7.51, 11.48, "On average,<br><em>384,400 kilometres</em>."], [11.84, 13.88, "A brisk walk is<br><em>5 kilometres an hour</em>."], [13.89, 15.87, "Time is <em>distance</em><br>divided by <em>speed</em>."], [15.88, 17.67, "Now divide the distance<br><em>by five</em>."], [17.68, 20.38, "<em>76,880 hours</em>."], [20.69, 22.6, "Divide by <em>24</em><br>to get days."], [22.61, 24.98, "That's<br><em>3,203 days</em>."], [24.99, 27.21, "Almost <em>nine years</em>,<br>without a single stop."], [27.22, 29.09, "No sleep. No meals.<br>No rest days."], [29.1, 30.6, "Nobody could<br>keep that up."], [30.96, 32.47, "Walk <em>eight hours a day</em><br>instead?"], [32.48, 35.03, "That's<br><em>9,610 days</em>."], [35.48, 37.51, "Then it takes about<br><em>26 years</em>!"], [37.67, 39.9, "Set off at <em>15</em>.<br>Arrive at <em>41</em>."], [40.31, 42.76, "The Apollo 11 crew took<br>about <em>three days</em>."], [42.77, 45.04, "Light makes the trip in<br><em>just over a second</em>."], [45.45, 47.53, "The Moon looks close.<br>It <em>really isn't</em>."]]/*END*/;
+const DIST = 384400, SPEED = 5, HRS = DIST / SPEED, DAYS = HRS / 24, YRS = DAYS / 365.25, D8 = HRS / 8, Y8 = D8 / 365.25, LIGHT = DIST / 299792.458;
+if (HRS !== 76880 || Math.floor(DAYS) !== 3203 || Math.round(YRS * 10) !== 88 || D8 !== 9610 || Math.round(Y8) !== 26 || Math.round(LIGHT * 10) !== 13) throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:548px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.76);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.7),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0x0b1226, 160, 1500);
+const cam = new THREE.PerspectiveCamera(44, W / H, 0.05, 6000);
+const sky = skyDome(0x05070f, 0x0d1a3a, 0x0a1022); world.add(sky); const hemi = new THREE.HemisphereLight(0x9db4ff, 0x35302a, 0.9); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xdfe7ff, 2.0); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+{ const r = 26; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 200 }); sun.shadow.camera.updateProjectionMatrix(); }
+const starP = stars(rng(9), 2600, 700); world.add(starP);
+const ico = (r, col, d = 0) => new THREE.Mesh(new THREE.IcosahedronGeometry(r, d), mat(col));
+const cyl = (r0, r1, h, col, n = 10, opt) => new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), mat(col, opt));
+const basic = (col, o = {}) => new THREE.MeshBasicMaterial({ color: col, fog: false, ...o });
+// ---------- a low-poly Moon: maria and craters painted per face. lit = bake a soft light into the colours (for the unlit sky Moon)
+function moonMesh(rad, detail, lit) {
+  const Rm = rng(1969), cr = []; for (let i = 0; i < 70; i++) { const u = Rm() * 2 - 1, a = Rm() * 6.283, s = Math.sqrt(1 - u * u); cr.push([s * Math.cos(a), u, s * Math.sin(a), 0.035 + Math.pow(Rm(), 2.2) * 0.2]); }
+  const geo = new THREE.IcosahedronGeometry(rad, detail).toNonIndexed(), pos = geo.attributes.position, col = new Float32Array(pos.count * 3), Ld = V(-0.45, 0.35, 0.82).normalize();
+  for (let i = 0; i < pos.count; i += 3) {
+    const x = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3 / rad, y = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3 / rad, z = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3 / rad;
+    let b = 0.66 + (fbm(x * 2.6 + 1, y * 2.6 + 2, z * 2.6 + 3, 4) - 0.5) * 0.5; if (fbm(x * 1.25 + 7, y * 1.25 + 3, z * 1.25 + 9, 3) > 0.54) b *= 0.62;
+    for (const c of cr) { const d = Math.hypot(x - c[0], y - c[1], z - c[2]); if (d < c[3]) b *= 0.8 + 0.12 * (d / c[3]); else if (d < c[3] * 1.22) b *= 1.16; }
+    b += (fbm(x * 14, y * 14, z * 14, 2) - 0.5) * 0.1; b = clamp((b - 0.5) * 1.5 + 0.5, 0.08, 1.2) * (lit ? 0.62 * (0.45 + 0.55 * clamp(0.4 + 0.75 * (x * Ld.x + y * Ld.y + z * Ld.z))) : 0.72);
+    for (let k = 0; k < 3; k++) { col[(i + k) * 3] = b * 0.98; col[(i + k) * 3 + 1] = b * 0.97; col[(i + k) * 3 + 2] = b * 0.93; }
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+  return new THREE.Mesh(geo, lit ? new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }) : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+}
+// the three places, 600 m apart: 0 the beach at night, 1 the map (not to scale), 2 the footpath to the Moon (imagined)
+const SX = [0, 600, 1200];
+const sets = SX.map((x) => { const g = new THREE.Group(); g.position.x = x; world.add(g); return g; });
+const GLOW = 0xd9a550;
+function pathStrip(len, w, z0) { const g = new THREE.Group(); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, len).rotateX(-Math.PI / 2), basic(GLOW, { transparent: true, opacity: 0.92 })); p.position.set(0, 0, z0 - len / 2); g.add(p);
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.PlaneGeometry(0.09, len).rotateX(-Math.PI / 2), basic(0xffffff)); e.position.set(sx * w / 2, 0.01, z0 - len / 2); g.add(e); } return g; }
+
+// =====================================================  0: the beach at night
+{ const g = sets[0], R = rng(11);
+  const sand = new THREE.Mesh(new THREE.PlaneGeometry(400, 90).rotateX(-Math.PI / 2), mat(0xb9a27c)); sand.position.set(0, 0, 30); sand.receiveShadow = true; g.add(sand);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(6000, 3000).rotateX(-Math.PI / 2), mat(0x10305c, { metalness: 0.6, roughness: 0.35 })); sea.position.set(0, -0.25, -1512); g.add(sea);
+  for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.PlaneGeometry(400, 0.5 + R() * 0.5).rotateX(-Math.PI / 2), basic(0xbfd6f2, { transparent: true, opacity: 0.35 - i * 0.03 })); f.position.set(0, -0.2, -15.5 - i * i * 2.2 - R() * 3); g.add(f); }
+  for (let i = 0; i < 34; i++) { const x = (R() - 0.5) * 30, z = -R() * 620 - 22, gl = new THREE.Mesh(new THREE.PlaneGeometry(1.5 + R() * 5 + -z * 0.02, 0.25 + -z * 0.004).rotateX(-Math.PI / 2), basic(0xe6ecff, { transparent: true, opacity: 0.25 + R() * 0.35 })); gl.position.set(x * (1 + -z * 0.004), -0.18, z); g.add(gl); }   // moonlight on the water
+  for (let i = 0; i < 9; i++) { const p = palm(R); const x = (i < 5 ? -1 : 1) * (7 + R() * 22), z = -8 + R() * 16; p.position.set(x, 0, z); p.rotation.y = R() * 6; p.scale.setScalar(0.9 + R() * 0.3); g.add(p); }
+  for (let i = 0; i < 40; i++) { const s = 0.06 + Math.pow(R(), 3) * 0.3, k = ico(s, [0x8d7a5c, 0xa08c6a, 0x6f6252][i % 3]); k.position.set((R() - 0.5) * 50, s * 0.3, -12 + R() * 22); if (Math.abs(k.position.x) < 1.6) continue; k.castShadow = true; g.add(k); }
+  // a towel, a backpack, a campfire and a little boat
+  g.add(box(1.0, 0.03, 1.9, 0xe2574c, -3.4, 0.015, -2.6)); g.add(box(1.0, 0.035, 0.25, 0xffffff, -3.4, 0.017, -2.6)); g.add(box(0.42, 0.5, 0.3, 0x2bb673, -2.5, 0.25, -3.4));
+  { const f = new THREE.Group(); for (let k = 0; k < 5; k++) { const lg = box(0.12, 0.12, 0.9, 0x5a3825, 0, 0.08, 0); lg.rotation.y = k * 1.26; f.add(lg); } const fl = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.75, 6), basic(0xffa23a)); fl.position.y = 0.5; f.add(fl); const f2 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.45, 6), basic(0xffe08a)); f2.position.y = 0.42; f.add(f2); f.position.set(-3.6, 0, 1.2); g.add(f); const pl = new THREE.PointLight(0xff9a3a, 14, 14, 1.8); pl.position.set(-3.6, 0.9, 1.2); g.add(pl); g.userData.flame = fl; }
+  { const b = new THREE.Group(); b.add(box(1.3, 0.45, 3.4, 0xe9e6df, 0, 0.2, 0)); b.add(box(1.1, 0.1, 3.0, 0x8a6d3b, 0, 0.42, 0)); b.add(box(0.08, 2.6, 0.08, 0x8a6d3b, 0, 1.6, 0.2)); b.position.set(-13, -0.2, -34); b.rotation.y = 0.5; g.add(b); }
+  // the glowing footpath leaves the sand and climbs over the sea towards the Moon (imagined)
+  { const p = pathStrip(900, 1.3, -1.2); p.rotation.x = 0.105; p.position.y = 0.03; g.add(p); }
+  shadowAll(g); g.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') { o.castShadow = false; o.receiveShadow = false; } }); }
+
+// =====================================================  1: the map (sizes of the Earth and Moon to scale with each other; the gap is not)
+const MAP = { e: V(-22, -30, 0), m: V(33, 54, 0), re: 18, rm: 18 * 0.2727 };
+const mapEarth = globe(MAP.re, 6); mapEarth.position.copy(MAP.e); mapEarth.traverse(o => { if (o.material) o.material.fog = false; }); sets[1].add(mapEarth);
+const mapMoon = moonMesh(MAP.rm, 4, true); mapMoon.position.copy(MAP.m); sets[1].add(mapMoon);
+const mapDots = []; { const a = MAP.e.clone(), b = MAP.m.clone(), dir = b.clone().sub(a), len = dir.length(); dir.normalize(); const s0 = MAP.re + 1.5, s1 = len - MAP.rm - 1.2, n = 46;
+  for (let i = 0; i < n; i++) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.55, 10), basic(GLOW)); d.position.copy(a).addScaledVector(dir, lerp(s0, s1, i / (n - 1))); d.position.z = 0.5; sets[1].add(d); mapDots.push(d); } }
+const mapWalker = new THREE.Mesh(new THREE.CircleGeometry(1.25, 16), basic(0xffffff)); sets[1].add(mapWalker);
+
+// =====================================================  2: the footpath (imagined): above the clouds, then out in space
+const pathG = new THREE.Group(); sets[2].add(pathG); pathG.add(pathStrip(5000, 1.5, 2500));
+const dashes = []; for (let i = 0; i < 60; i++) { const d = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 1.1).rotateX(-Math.PI / 2), basic(0xa8742a)); d.position.y = 0.02; pathG.add(d); dashes.push(d); }
+const posts = []; for (let i = 0; i < 24; i++) { const p = new THREE.Group(); p.add(box(0.07, 0.9, 0.07, 0x6f7a8c, 0, 0.45, 0)); const l = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), basic(0xfff2c8)); l.position.y = 0.95; p.add(l); pathG.add(p); posts.push(p); }
+const cloudG = new THREE.Group(); sets[2].add(cloudG); { const R = rng(31); for (let i = 0; i < 46; i++) { const c = cloud(R); c.position.set((R() - 0.5) * 520, -70 - R() * 40, 60 - R() * 700); c.scale.set(1.6 + R() * 2.6, 0.8 + R() * 0.7, 1.6 + R() * 2); cloudG.add(c); } }
+const skyMoon = moonMesh(60, 5, true); world.add(skyMoon);
+const skyEarth = globe(26, 5); skyEarth.traverse(o => { if (o.material) o.material.fog = false; }); world.add(skyEarth);
+// a generic rocket (capsule, body, flame) for the Apollo line, and a pulse of light
+const rocket = new THREE.Group(); { const b = cyl(0.42, 0.42, 3.0, 0xf2f2f4, 12, { metalness: 0.3, roughness: 0.5 }); b.rotation.x = -Math.PI / 2; rocket.add(b); const n = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.0, 12).rotateX(-Math.PI / 2), mat(0xc9ced6, { metalness: 0.4, roughness: 0.4 })); n.position.z = -2.0; rocket.add(n); rocket.add(box(0.86, 0.2, 0.5, 0x22303f, 0, 0, -0.6));
+  const f = new THREE.Mesh(new THREE.ConeGeometry(0.36, 3.2, 10).rotateX(Math.PI / 2), basic(0xffb347, { transparent: true, opacity: 0.9 })); f.position.z = 3.1; rocket.add(f); const f2 = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1.8, 10).rotateX(Math.PI / 2), basic(0xfff2c8)); f2.position.z = 2.4; rocket.add(f2); } world.add(rocket);
+const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), basic(0xffffff)); world.add(pulse);
+const beam = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 5000).rotateX(-Math.PI / 2), basic(0xffffff, { transparent: true, opacity: 0 })); world.add(beam);
+
+// =====================================================  you: on the beach, then walking (and 26 years older at the far end)
+const COLS = { shirt: 0xf2994a, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12, shoe: 0xffffff };
+const mkHero = (hair) => { const p = person(rng(2), 'stand', { ...COLS, hair }); p.scale.setScalar(1.0); const h = p.userData.hips; h.add(box(0.36, 0.44, 0.2, 0x2f56d6, 0, 0.36, -0.22)); h.add(box(0.26, 0.16, 0.06, 0xf2c94c, 0, 0.3, -0.34)); world.add(p); return p; };
+const hero = mkHero(0x2b1b12), old = mkHero(0x8a8480);
+const post = makePost(renderer, world, cam, { bloom: 0.34, bloomThreshold: 0.86, warm: 0.0, sat: 1.14 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { map: L[3] - 0.3, walk: L[5] - 0.3, space: L[9] - 0.3, rest: L[14] - 0.1, go: L[15] - 0.1, rev: L[16], age: L[17], apollo: L[18] - 0.3, light: L[19], home: L[20] - 0.3, end: L[21] - 0.25 };
+const setAt = (t) => t < T.map ? 0 : t < T.walk ? 1 : t < T.home ? 2 : 0;
+function camPath(keys, t, ox) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); cam.position.x += ox; const l = a[2].clone().lerp(b[2], u); l.x += ox; cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const skyPos = (px, py, dist) => { const v = V(px / 540 - 1, 1 - py / 960, 0.5).unproject(cam).sub(cam.position).normalize(); return cam.position.clone().addScaledVector(v, dist); };
+const SET = [
+  { sky: [0x04060e, 0x0f2148, 0x0a1022], fog: [0x0b1630, 120, 1800], hemi: [0x9db4ff, 0x4a4030, 1.0], sun: [0xdfe7ff, 2.3, V(3, 7, 9)], star: 0.9 },
+  { sky: [0x02030a, 0x050a1c, 0x02030a], fog: [0x02030a, 800, 5000], hemi: [0xffffff, 0x555566, 1.2], sun: [0xffffff, 2.6, V(-8, 6, 10)], star: 0.7 },
+  { sky: [0x05081a, 0x1a2f66, 0x2a3f7a], fog: [0x1a2c5c, 200, 2200], hemi: [0xb9c8ff, 0x4a4a66, 1.25], sun: [0xfff2e0, 2.4, V(3, 8, 9)], star: 0.85 }];
+const SPACE = { sky: [0x000000, 0x03050c, 0x000000], fog: [0x000000, 800, 5000], hemi: [0xaebcf0, 0x3a3a4a, 1.05], sun: [0xffffff, 2.7, V(3, 8, 9)], star: 1.0 };
+function frame(t) {
+  const k = setAt(t), inSpace = k === 2 && t >= T.space, S = inSpace ? SPACE : SET[k], ox = SX[k];
+  const U = sky.material.uniforms; U.top.value.set(S.sky[0]); U.mid.value.set(S.sky[1]); U.bot.value.set(S.sky[2]); world.fog.color.set(S.fog[0]); world.fog.near = S.fog[1]; world.fog.far = S.fog[2];
+  hemi.color.set(S.hemi[0]); hemi.groundColor.set(S.hemi[1]); hemi.intensity = S.hemi[2]; sun.color.set(S.sun[0]); sun.intensity = S.sun[1]; sun.target.position.set(ox, 0, 0); sun.position.copy(k === 2 && t >= T.space && t < T.apollo ? V(-3, 8, -9) : S.sun[2]).multiplyScalar(4).add(V(ox, 0, 0)); sun.target.updateMatrixWorld();
+  for (let i = 0; i < 3; i++) sets[i].visible = i === k;
+  const fwd = k === 2 && (t < T.space || t >= T.apollo);      // looking ahead to the Moon, or back at the Earth
+  if (k === 0 && t < T.map) camPath([[0, V(-0.7, 2.3, 9.6), V(-1.5, 3.1, -6), 48], [T.map, V(-0.6, 2.0, 7.6), V(-1.4, 3.2, -6), 48]], t, ox);
+  else if (k === 1) camPath([[T.map, V(0, 0, 330), V(0, 0, 0), 44], [T.walk, V(0, 0, 300), V(0, 0, 0), 44]], t, ox);
+  else if (k === 2 && t < T.space) camPath([[T.walk, V(-0.7, 2.5, 8.8), V(-1.5, 2.7, -8), 46], [T.space, V(-0.6, 2.2, 7.2), V(-1.4, 2.7, -8), 46]], t, ox);
+  else if (k === 2 && t < T.apollo) camPath([[T.space, V(0.8, 2.3, -8.8), V(1.5, 2.0, 8), 46], [T.rest, V(0.75, 2.1, -7.6), V(1.5, 1.9, 8), 46], [T.apollo, V(0.7, 2.0, -7.0), V(1.5, 1.9, 8), 46]], t, ox);
+  else if (k === 2) camPath([[T.apollo, V(-0.7, 2.2, 7.8), V(-1.5, 3.0, -8), 46], [T.home, V(-0.6, 2.0, 7.0), V(-1.4, 3.1, -8), 46]], t, ox);
+  else camPath([[T.home, V(-0.6, 2.0, 7.6), V(-1.4, 3.2, -6), 48], [DUR, V(-0.7, 2.4, 10.2), V(-1.5, 3.0, -6), 48]], t, ox);
+  sky.position.copy(cam.position); starP.position.copy(cam.position); starP.material.opacity = S.star; starP.rotation.y = t * 0.004;
+  // the Moon in the sky: low over the sea, ahead on the path, and bigger near the end of the walk
+  const along = (e, zs) => cam.position.clone().add(V(0, Math.sin(e), zs * Math.cos(e)).multiplyScalar(1500));
+  skyMoon.visible = k === 0 || fwd; if (skyMoon.visible) { const big = k === 0 ? 1.55 : t < T.space ? 2.2 : lerp(4.4, 5.0, seg(t, T.apollo, T.home)); skyMoon.position.copy(along(k === 0 ? 0.1 : t < T.space ? 0.085 : 0.15, -1)); skyMoon.scale.setScalar(big); skyMoon.rotation.set(0.1, -0.5 + t * 0.002, 0); }
+  skyEarth.visible = k === 2 && !fwd; if (skyEarth.visible) { const u = seg(t, T.space, T.apollo), sc = lerp(9.5, 3.0, easeOut(u)); skyEarth.position.copy(along(0.03 + sc * 0.0125, 1)); skyEarth.scale.setScalar(sc); skyEarth.rotation.set(0.35, 2.2 + t * 0.02, 0.15); }
+  cloudG.visible = k === 2 && t < T.space; if (cloudG.visible) cloudG.position.z = ((t - T.walk) * 7) % 60;
+  // the map: the dotted line is drawn out from the Earth to the Moon as the distance is said
+  if (k === 1) { const u = easeIO(seg(t, L[3] + 0.5, L[4] + 2.6)); mapDots.forEach((d, i) => { d.visible = i / (mapDots.length - 1) <= u; }); const lit = mapDots.filter(d => d.visible).pop() || mapDots[0]; mapWalker.position.copy(lit.position); mapWalker.position.z = 0.7; mapWalker.scale.setScalar(1 + 0.15 * Math.sin(t * 9)); mapEarth.rotation.y = 2.4 + t * 0.03; mapEarth.rotation.x = 0.3; mapMoon.rotation.y = -0.4; }
+  // you
+  const resting = k === 2 && t >= T.rest && t < T.go, aged = k === 2 && t >= T.age + 1.25 || (k === 0 && t >= T.home), me = aged && k === 2 ? old : hero; hero.visible = me === hero; old.visible = me === old; const u = me.userData;
+  if (k === 0) { me.position.set(ox, 0.03, 0.4); me.rotation.set(0, Math.PI + 0.12, 0); u.pose(t * 1.1, 'stand'); const s = t < T.map ? smooth(seg(t, L[0] + 0.3, L[0] + 0.9)) * (1 - smooth(seg(t, L[1] - 0.2, L[1] + 0.3))) : 0; u.aR.rotation.x = -2.6 * s; u.aR.rotation.z = 0.25 * s;       // pointing at the Moon
+    if (t >= T.home) { const s2 = smooth(seg(t, L[20] + 1.6, L[20] + 2.1)); u.aL.rotation.z = -0.7 * s2; u.aR.rotation.z = 0.7 * s2; u.aL.rotation.x = u.aR.rotation.x = -0.45 * s2; } }
+  else if (k === 2) { me.position.set(ox, 0.03, 0); me.rotation.set(0, Math.PI, 0); if (resting) { u.pose(0, 'sit'); me.position.y = 0.12; me.rotation.y = Math.PI + 0.5; } else u.pose(t * 6.2, 'walk'); }
+  else { hero.visible = old.visible = false; }
+  // the path slides under your feet (5 km/h is 1.4 m/s; drawn faster so the motion reads)
+  if (k === 2) { const sp = 4.2, tw = resting ? T.rest : t, ph = (tw * sp) % 4; dashes.forEach((d, i) => { d.position.set((i % 2 ? 0.42 : -0.42), 0.02, 60 - i * 4 + ph - (i % 2 ? 2 : 0)); }); posts.forEach((p, i) => { const z = 70 - i * 12 + ((tw * sp) % 12); p.position.set(fwd ? 1.05 : -1.05, 0, z); }); }
+  // Apollo and the pulse of light pass you on the way
+  const ra = k === 2 && t >= L[18] + 0.25 && t < L[18] + 2.3; rocket.visible = ra; if (ra) { const u2 = seg(t, L[18] + 0.25, L[18] + 2.3); rocket.position.set(ox - 3.0 + u2 * 1.2, 0.8 + u2 * 26, -4 - easeIn(u2) * 620 - u2 * 70); rocket.rotation.set(0.1, 0, 0); rocket.scale.setScalar(1.3); }
+  const pa = k === 2 && t >= L[19] + 0.9 && t < L[19] + 1.5; pulse.visible = pa; beam.visible = pa; if (pa) { const u3 = seg(t, L[19] + 0.9, L[19] + 1.2); pulse.position.set(ox, 0.6, 20 - u3 * 900); beam.position.set(ox, 0.06, -2400); beam.material.opacity = 0.9 * (1 - seg(t, L[19] + 1.0, L[19] + 1.5)); }
+  if (sets[0].userData.flame) { sets[0].userData.flame.scale.y = 1 + 0.18 * Math.sin(t * 13) + 0.1 * Math.sin(t * 23); }
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const num = (v) => Math.round(v).toLocaleString('en-US');
+function overlayFrame(t) {
+  const k = setAt(t), win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.map - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, L[2] - 0.4, L[2])) : 0;
+  O.set(O.title, 'How long would it<br>take to <em>walk</em><br>to the <em>Moon</em>?'); O.show(O.title, ta); O.title.style.top = '400px'; O.title.style.fontSize = '84px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; if (k === 1) { chip = 'Map · not to scale'; cha = win(T.map + 0.3, T.walk); } else if (k === 2) { chip = 'Imagined footpath'; cha = win(T.walk + 0.3, T.home); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-170px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '25px'; O.chip.firstChild.style.letterSpacing = '3px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (t >= T.walk && t < T.space) { ca2 = win(T.walk + 0.2, T.space); html = '<div class="h">The sum</div>' + row(seg(t, L[6] + 0.4, L[6] + 0.7), 'Time = <i>distance ÷ speed</i>') + row(seg(t, L[7] + 0.4, L[7] + 0.7), '384,400 km ÷ 5 km/h') + row(seg(t, L[8] + 0.3, L[8] + 0.6), '= <b>76,880 hours</b>'); }
+  else if (t >= T.space && t < T.rest) { ca2 = win(T.space + 0.2, T.rest); html = '<div class="h">Without stopping</div>' + row(seg(t, L[9] + 0.4, L[9] + 0.7), '76,880 ÷ 24') + row(seg(t, L[10] + 0.3, L[10] + 0.6), '= <b>3,203 days</b>') + row(seg(t, L[11] + 0.3, L[11] + 0.6), '÷ 365 ≈ <b>8.8 years</b>'); }
+  else if (t >= T.rest && t < T.apollo) { ca2 = win(T.rest, T.apollo); html = '<div class="h">At 8 hours a day</div>' + row(seg(t, L[14] + 0.5, L[14] + 0.8), '76,880 ÷ 8') + row(seg(t, L[15] + 0.3, L[15] + 0.6), '= <b>9,610 days</b>') + row(seg(t, L[16] + 0.9, L[16] + 1.2), '÷ 365 ≈ <b>26 years</b>'); }
+  else if (t >= T.apollo && t < T.home) { ca2 = win(T.apollo + 0.2, T.home); html = '<div class="h">Faster ways</div>' + row(seg(t, L[18] + 1.2, L[18] + 1.5), 'Apollo 11: <b>about 3 days</b>') + row(seg(t, L[19] + 1.2, L[19] + 1.5), 'Light: <b>1.3 seconds</b>'); }
+  else if (t >= T.home && t < T.end) { ca2 = win(T.home + 0.1, T.end + 0.3); html = '<div class="h">To the Moon, on foot</div>' + row(seg(t, L[20] + 0.2, L[20] + 0.5), '384,400 km at 5 km/h') + row(seg(t, L[20] + 0.7, L[20] + 1.0), 'Non-stop: <b>8.8 years</b>') + row(seg(t, L[20] + 1.2, L[20] + 1.5), '8 h a day: <b>26 years</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // the HUD: distance, then the running clock of the walk
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '760px';
+  const cnt = (a, b, t0, d) => lerp(a, b, easeOut(seg(t, t0, t0 + d)));
+  if (t < T.map) { O.hudSet('Distance to go', '384,400 km', 'On foot'); ha = win(L[0] + 0.5, T.map); O.hud.style.top = '790px'; }
+  else if (k === 1) { O.hudSet('Earth to Moon', num(cnt(0, DIST, L[3] + 0.5, L[4] + 2.1 - L[3])) + ' km', 'Average distance · NASA'); ha = win(T.map + 0.3, T.walk); O.hud.style.top = '880px'; }
+  else if (t < T.space) { const on = t >= L[8] + 0.2; O.hudSet('Time walking', on ? num(cnt(0, HRS, L[8] + 0.2, 1.3)) + ' h' : '?', 'At 5 km/h · no stops'); ha = win(T.walk + 0.5, T.space); }
+  else if (t < T.rest) { const d = t >= L[10] + 0.2, y = t >= L[11] + 0.25; O.hudSet('Time walking', y ? cnt(0, YRS, L[11] + 0.25, 0.8).toFixed(1) + ' years' : d ? num(cnt(0, Math.floor(DAYS), L[10] + 0.2, 1.2)) + ' days' : '76,880 h', 'At 5 km/h · no stops'); ha = win(T.space + 0.2, T.rest); }
+  else if (t < T.age) { const d = t >= L[15] + 0.2, y = t >= L[16] + 0.85; O.hudSet('Time taken', y ? cnt(0, Y8, L[16] + 0.85, 0.8).toFixed(1) + ' years' : d ? num(cnt(0, D8, L[15] + 0.2, 1.2)) + ' days' : '?', 'Walk 8 h · rest 16 h'); ha = win(T.rest + 0.2, T.age + 0.05); }
+  else if (t < T.apollo) { O.hudSet('Your age', String(Math.round(cnt(15, 41, L[17] + 1.2, 1.0))), 'Set off at 15 · 26 years on the path'); ha = win(T.age, T.apollo); }
+  else if (t < T.home) { const li = t >= L[19] + 0.9; O.hudSet(li ? 'Light' : 'Apollo 11', li ? '1.3 s' : '≈ 3 days', li ? '384,400 km at 299,792 km/s' : 'Launch to lunar orbit\n75 h 50 min · July 1969'); ha = win(L[18] + 0.9, T.home); }
+  else if (t < T.end) { O.hudSet('On foot', '26 years', 'Walking 8 hours a day'); ha = win(T.home + 0.3, T.end); }
+  O.show(O.hud, ha);
+  let fl = 0; for (const [a, d, kk] of [[T.map, 0.35, 0.8], [T.walk, 0.35, 0.8], [T.space, 0.35, 0.7], [T.rev + 0.95, 0.25, 0.3], [T.age + 1.2, 0.3, 0.5], [T.apollo, 0.35, 0.7], [L[19] + 0.9, 0.3, 0.45], [T.home, 0.35, 0.8]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

@@ -520,8 +520,7 @@
    "hook": "The Moon is 384,400 kilometres away. If you could walk there at five kilometres an hour, how long would it take? Work it out: distance divided by speed",
    "setting": "A hiker on a glowing footpath that leaves a beach at night and climbs past the clouds towards a huge low Moon",
    "the surprising true point": "384,400 km ÷ 5 km/h is about 76,900 hours: nearly nine years of walking without a single stop, and Apollo crews still crossed it in about three days",
-   "status": "making",
-   "claimed_at": "2026-12-10T01:20:00+11:00"
+   "status": "made"
   },
   {
    "title": "How far away is the horizon?",
@@ -538,6 +537,22 @@
    "hook": "You pour one glass of water. How many atoms are you holding? Work it out with one number chemists use every day",
    "setting": "A kitchen bench with a glass of water, zooming into the molecules, then out to a night sky full of stars",
    "the surprising true point": "A 250 mL glass holds about 14 moles of water, around 8 × 10^24 molecules and 25 × 10^24 atoms: more atoms in one glass than there are stars in the observable universe",
+   "status": "planned"
+  },
+  {
+   "title": "How much does a cloud weigh?",
+   "kind": "what-if",
+   "hook": "That fluffy white cloud over your street: how much does it weigh? Work it out from its size and the water in each cubic metre",
+   "setting": "A suburban street on a summer afternoon with one cumulus cloud overhead, measured against the houses, then weighed against a row of elephants or loaded trucks",
+   "the surprising true point": "A fair-weather cumulus about a kilometre across holds roughly half a gram of water in every cubic metre, which adds up to hundreds of tonnes, yet it floats because that weight is spread through a billion cubic metres of air that is itself far heavier",
+   "status": "planned"
+  },
+  {
+   "title": "How long a straw could you drink through?",
+   "kind": "what-if",
+   "hook": "You stand on a balcony with a very long straw in a glass on the ground. How long can the straw be before nothing comes up? Work it out from the weight of the air",
+   "setting": "A block of flats with a person leaning over each balcony, a clear straw running down the wall to a glass on the footpath, with the water column and a height scale",
+   "the surprising true point": "You do not pull water up a straw; the air pushes it. Normal air pressure can hold up a column of water only about ten metres tall, so even a perfect vacuum at the top cannot lift it past roughly the third floor",
    "status": "planned"
   }
  ]
