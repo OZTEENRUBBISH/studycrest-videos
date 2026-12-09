@@ -257,7 +257,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `engineering-night-before` (leaving study to the night before: midnight, exam at nine, the current left in milliamps in V = I × R, 94,000 V where the answer is 94 V; 8 Dec 2026),
 `economics-gdp-per-person` (not knowing why an answer is wrong: a trillion taken as a thousand million in GDP per person, $60 where the answer is $60,000, the hint asks how big a trillion is; 9 Dec 2026),
 `accounting-markup` (silly slips: a 40% markup used as the whole number 40, $3,280 for an $80 jacket where the answer is $112, the hint asks what 40% is as a decimal; 9 Dec 2026),
-`maths-night-before` (leaving study to the night before: exam in the morning and rushing, the depth of a tank left in centimetres, 240 m³ where the answer is 2.4 m³; 10 Dec 2026).
+`maths-night-before` (leaving study to the night before: exam in the morning and rushing, the depth of a tank left in centimetres, 240 m³ where the answer is 2.4 m³; 10 Dec 2026),
+`chemistry-percent-yield` (not knowing why an answer is wrong: the two masses the wrong way round in a percentage yield, 125% where the answer is 80%, the hint asks which mass is the actual yield; 10 Dec 2026).
 
 ## Challenge reels (`challenge.py`): every new Instagram reel from 9 Dec 2026
 

@@ -463,6 +463,28 @@ FIX = {
             ("The real answer? Two point four cubic metres!", "reveal", "final", "The real answer? 2.4 cubic metres!"),
             ("You caught it tonight, before the exam.", "explain", "result")] + OFFER,
     hook_caption="Exam in the morning, and your answer looks off? 😬", hashtags="#maths #volume #mathsstudent"),
+ # problem: not knowing why an answer is wrong. subject: chemistry. Percentage yield = actual ÷ theoretical × 100: 10.0 ÷ 12.5 × 100 = 80%.
+ # wrong: the two masses the wrong way round, 12.5 ÷ 10.0 × 100 = 125% (a yield above 100% cannot happen).
+ "chemistry-percent-yield": dict(tag="CHEMISTRY · PERCENTAGE YIELD", problem="not knowing why an answer is wrong", subject="chemistry",
+    q="The theoretical yield of a reaction is 12.5 g. A student collects 10.0 g of product. Find the percentage yield.",
+    lines=["% yield = actual ÷ theoretical × 100", "= 12.5 ÷ 10.0 × 100", "= 125%"], wrong=1,
+    hint="Hint: which mass is the actual yield?", fix="= 10.0 ÷ 12.5 × 100", final="= 80%",
+    hook=Q3("Wrong answer.", "But you can't", "see why?"), cover=("Wrong answer.", "But you can't", "see why?"),
+    heads=dict(problem=("The answer can't be right.", "But where's the mistake?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Now you know why:", "80%, not 125%.")),
+    script=[("Wrong answer, but you can't see why?", "hook", "hook"),
+            ("You could make twelve point five grams. You got ten.", "explain", "q", "You could make 12.5 grams. You got 10."),
+            ("Percentage yield, so you divide.", "explain", "w0"),
+            ("And you get one hundred and twenty-five percent.", "explain", "w2", "And you get 125%."),
+            ("More than a hundred percent? That can't happen.", "explain", "doubt", "More than 100%? That can't happen."),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, which one is the actual yield?", "explain", "hint"),
+            ("The ten grams you collected goes on top.", "explain", "fix", "The 10 grams you collected goes on top."),
+            ("The real answer? Eighty percent!", "reveal", "final", "The real answer? 80%!"),
+            ("Now you know exactly which line was wrong.", "explain", "result")] + OFFER,
+    hook_caption="Wrong answer, but you can't see why? 🤔", hashtags="#chemistry #percentageyield #chemistrystudent"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).
