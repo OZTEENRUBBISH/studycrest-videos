@@ -520,7 +520,8 @@
    "hook": "The Moon is 384,400 kilometres away. If you could walk there at five kilometres an hour, how long would it take? Work it out: distance divided by speed",
    "setting": "A hiker on a glowing footpath that leaves a beach at night and climbs past the clouds towards a huge low Moon",
    "the surprising true point": "384,400 km ÷ 5 km/h is about 76,900 hours: nearly nine years of walking without a single stop, and Apollo crews still crossed it in about three days",
-   "status": "planned"
+   "status": "making",
+   "claimed_at": "2026-12-10T01:20:00+11:00"
   },
   {
    "title": "How far away is the horizon?",
