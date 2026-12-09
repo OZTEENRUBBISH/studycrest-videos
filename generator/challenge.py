@@ -77,6 +77,15 @@ CH = {
     fix_say="Fix it, and it's twenty-five percent.", fix_show="Fix it, and it's 25%.",
     result=["*25%*,", "not 20%."],
     hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#finance #business #commerce #businessstudent"),
+ # 0.5 g = 500 mg; 500 / 250 = 2 tablets. Wrong: 0.5 / 250 = 0.002 tablets (grams used as milligrams).
+ "nursing-tablets": dict(tag="NURSING · DOSAGE", hook="one-slip",
+    q="A patient is prescribed 0.5 g of a medicine. Each tablet is 250 mg. How many tablets?",
+    lines=["Tablets = dose ÷ strength", "= 0.5 ÷ 250", "= 0.002 tablets"], wrong=1,
+    hint="0.5 g is 500 mg, not 0.5 mg", fix="= 500 ÷ 250", final="= 2 tablets",
+    why="The dose is in grams, not milligrams.", why_show="The dose is in grams, not milligrams.",
+    fix_say="Fix it, and you get two tablets.", fix_show="Fix it, and you get 2 tablets.",
+    result=["*2 tablets*,", "not 0.002."],
+    hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#nursing #nursingstudent #nursingschool #dosagecalculations"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
@@ -250,7 +259,7 @@ def card_frame(S, tl, t):
         P.hand(lay, S["final"], (X0 + 112, FINAL_Y), 84, GRN, (t - tfinal) / 0.5, maxw=640)
         if t >= tfinal + 0.5:
             a = ease((t - tfinal - 0.5) / 0.25); fw = d.textlength(S["final"], font=font("HandBold", 84))
-            d.rounded_rectangle((X0 + 96, FINAL_Y - 6, X0 + 128 + fw, FINAL_Y + 96), 16, outline=mix((255, 255, 255), GRN, a), width=5)
+            d.rounded_rectangle((X0 + 96, FINAL_Y + 8, X0 + 128 + fw, FINAL_Y + 91), 16, outline=mix((255, 255, 255), GRN, a), width=5)
             P.tick(d, X1 - 72, FINAL_Y + 46, a, col=GRN)
     # camera: push in on the slip after the flag, ease back out for the fix
     z = 0.0      # small push-in, finished before the hint appears so nothing is pushed over the captions
