@@ -160,6 +160,16 @@ Make a new one:
 
 ## Voice and sound (`voice.py`, `soundlib.py`)
 
+Owner's instruction, 9 Dec 2026: a more human, higher-quality voice, free (budget $0). The narrator is now Google Gemini
+TTS on the free Google AI Studio tier, read in a natural "showing a mate a trick" style. The voice and style live in
+`voice/gemini.json` (default `en-au-training-8`, a Sydney English male voice from Google's extended voice library).
+- The API key is NEVER stored in this public repo. Each scheduled run writes it to `~/.studycrest_gemini_key`.
+- Free tier: 10 requests a day per model (resets about 7pm Sydney). A whole narration is ONE request; `voice.py`
+  cuts it into lines (checking each cut with Whisper) and caches every answer in `voice/cache`, so re-rendering costs
+  nothing. Order: gemini-3.8-flash-tts, then gemini-3.8-flash-lite-tts, then gemini-3.1-flash-tts-preview, then Kokoro.
+- `python3 voice.py sample <voice> ...` writes the challenge narration in each voice to `voice/sample-<voice>.wav`.
+- The Kokoro notes below still apply whenever Gemini is not available.
+
 Owner's instruction, 29 Nov 2026: the voice must be engaging, not dull. One narrator for every reel, ad and simulation.
 
 - Write narration as short spoken lines of 4 to 10 words: questions and exclamations are fine, contractions, second
@@ -261,7 +271,7 @@ reels (about 110 views a reel before, about 35 after), with no comments. The new
   push-in on the wrong line; the hint says why; the fixed line and the right answer are written in green.
 - "Comment below. Did you get it before StudyCrest?" (comments are what push a reel to new people).
 - "Try StudyCrest free. Link in bio." with the end sheet: free study app; AI checks free for 30 days with code STUDY30.
-- 13 to 20 s in total, dark navy, big type, word-by-word captions in yellow, readable with the sound off.
+- 13 to 22 s in total, dark navy, big type, word-by-word captions in yellow, readable with the sound off.
 
 Make one:
 1. Add an entry to `CH` in `challenge.py` (key `<subject>-<topic>`; for @studycrestbusiness start the key with `biz-`

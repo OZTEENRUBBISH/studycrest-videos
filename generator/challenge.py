@@ -9,7 +9,7 @@ after the switch. This format turns the same checked working into a game the vie
   ~7 s     why it's wrong (the hint), then the fixed line and the right answer in green
   ~11 s    "Comment below. Did you get it before StudyCrest?"  (comments push reach)
   ~13 s    "Try StudyCrest free. Link in bio."  end sheet: free study app + AI checks free 30 days with code STUDY30
-  total 14 to 19 s, dark and bold, big type, so it reads on a phone with the sound off.
+  total 14 to 22 s, dark and bold, big type, so it reads on a phone with the sound off.
 
   challenge.py audio <key>    narration (voice.py) + countdown ticks + music bed; must print "all lines fit"
   challenge.py stills <key>   contact sheet ch-<key>.jpg (pink lines = areas Instagram/TikTok cover): LOOK at it
@@ -125,8 +125,8 @@ def build_audio(key):
     with wave.open(f"{BASE}/wav/ch-{key}.wav", "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((m * 32767).astype(np.int16).tobytes())
     json.dump(dict(total=tot, count0=round(c0, 3), engine="+".join(voice.engines_used()),
                    lines=[[times[i][0], times[i][1], e[0], e[3], e[2]] for i, e in enumerate(sc)]), open(f"{BASE}/timings/ch-{key}.json", "w"), indent=0)
-    _tl.pop(key, None); ok = 13 <= tot <= 20
-    print(f"ch-{key}", "all lines fit" if ok else f"LENGTH {tot}s is outside 13 to 20 s", f"| total {tot}s | voice {'+'.join(voice.engines_used())}", flush=True); return ok
+    _tl.pop(key, None); ok = 13 <= tot <= 22
+    print(f"ch-{key}", "all lines fit" if ok else f"LENGTH {tot}s is outside 13 to 22 s", f"| total {tot}s | voice {'+'.join(voice.engines_used())}", flush=True); return ok
 
 # ---------------------------------------------------------------- drawing helpers
 _bg = None

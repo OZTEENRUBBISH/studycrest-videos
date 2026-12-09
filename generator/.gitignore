@@ -10,3 +10,4 @@ asr/
 voice/cache/
 voice/track-*.wav
 voice/test.wav
+voice/sample-*.wav
