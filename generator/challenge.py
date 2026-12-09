@@ -86,6 +86,15 @@ CH = {
     fix_say="Fix it, and you get two tablets.", fix_show="Fix it, and you get 2 tablets.",
     result=["*2 tablets*,", "not 0.002."],
     hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#nursing #nursingstudent #nursingschool #dosagecalculations"),
+ # 2x − 6 = 10: add 6, 2x = 16, x = 8 (check 2 x 8 − 6 = 10). Wrong: 2x = 10 − 6 = 4, x = 2 (6 subtracted instead of added; 2 x 2 − 6 = −2).
+ "maths-equation": dict(tag="MATHS · EQUATIONS", hook="looks-right",
+    q="Solve the equation 2x − 6 = 10 to find x.",
+    lines=["2x − 6 = 10", "2x = 10 − 6", "x = 2"], wrong=1,
+    hint="Add 6 to both sides: 10 + 6", fix="2x = 10 + 6", final="x = 8",
+    why="You add six to both sides, not subtract.", why_show="You add 6 to both sides, not subtract.",
+    fix_say="Fix it, and the answer is eight.", fix_show="Fix it, and the answer is 8.",
+    result=["*x = 8*,", "not x = 2."],
+    hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#maths #math #algebra #mathstudent"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
