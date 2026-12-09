@@ -292,7 +292,7 @@ Make one:
 Test Predictor and Practice Questions are Pro, free for the first 30 days with the code STUDY30. Never say or show
 that the AI checking is free forever. No statistics, testimonials, user numbers or "most students" claims.
 
-Made so far: `engineering-ohms` (milliamps used as amps; hook one-line), `accounting-markup` (40% used as 40; hook teacher).
+Made so far: `engineering-ohms` (milliamps used as amps; hook one-line), `accounting-markup` (40% used as 40; hook teacher), `biz-finance-percent-change` (divided by the new value, not the old; hook looks-right; @studycrestbusiness sb-reel-09).
 
 ## StudyCrest Business reels (owner's instruction, 15 Nov 2026: 2 reels + 1 swipe post a day)
 

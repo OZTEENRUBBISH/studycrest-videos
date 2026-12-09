@@ -68,6 +68,15 @@ CH = {
     fix_say="Fix it, and it's one hundred and twelve dollars.", fix_show="Fix it, and it's $112.",
     result=["*$112*,", "not $3,280."],
     hook_caption="Your teacher would take marks here. Where?", hashtags="#accounting #business #commerce #finance"),
+ # Revenue $40m -> $50m: change 10; 10 / 40 x 100 = 25%. Wrong: 10 / 50 x 100 = 20% (divided by the new value).
+ "biz-finance-percent-change": dict(tag="FINANCE · PERCENTAGE CHANGE", hook="looks-right",
+    q="A company's revenue rose from $40 million to $50 million. Find the percentage change.",
+    lines=["% change = change ÷ old × 100", "= 10 ÷ 50 × 100", "= 20%"], wrong=1,
+    hint="Divide by the old value, 40, not 50", fix="= 10 ÷ 40 × 100", final="= 25%",
+    why="Divide by the old value, not the new one.", why_show="Divide by the old value, not the new one.",
+    fix_say="Fix it, and it's twenty-five percent.", fix_show="Fix it, and it's 25%.",
+    result=["*25%*,", "not 20%."],
+    hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#finance #business #commerce #businessstudent"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
