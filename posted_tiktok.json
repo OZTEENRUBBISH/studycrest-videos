@@ -510,13 +510,13 @@
    "kind": "sim",
    "due_at": "2026-12-10T18:00:00+11:00",
    "buffer_post_id": "6b196b7da3d5994b4589a152"
+  },
+  {
+   "file": "studycrest-58-fix-chemistry-percent-yield",
+   "kind": "fix",
+   "due_at": "2026-12-10T12:00:00+11:00",
+   "buffer_post_id": "6b197e5f0ec17deb39ed8af0"
   }
  ],
- "making": [
-  {
-   "key": "chemistry-percent-yield",
-   "status": "making",
-   "claimed_at": "2026-12-10T03:15:00+11:00"
-  }
- ]
+ "making": []
 }
