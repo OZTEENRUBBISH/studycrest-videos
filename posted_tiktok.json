@@ -512,5 +512,11 @@
    "buffer_post_id": "6b196b7da3d5994b4589a152"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "chemistry-percent-yield",
+   "status": "making",
+   "claimed_at": "2026-12-10T03:15:00+11:00"
+  }
+ ]
 }
