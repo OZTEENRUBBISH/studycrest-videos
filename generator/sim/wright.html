@@ -1,0 +1,194 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// The Wright brothers' first flight, second by second.  Told as a problem being solved: the first powered flight lasted 12 seconds, so how fast was it
+// going? Kill Devil Hills near Kitty Hawk, 17 December 1903, 10:35 am: Orville at the controls, Wilbur running beside the right wing; 12 seconds and
+// 120 feet (36.6 m), filmed here in real time. Speed over the ground = 36.6 / 12 = 3.05 m/s = 11 km/h (6.8 mph): a jogging pace. It flew into a
+// 27 mph (43 km/h) headwind, so through the air it did about 11 + 43 = 54 km/h. The fourth flight that day (Wilbur): 59 seconds, 852 feet (260 m).
+// Figures: U.S. National Park Service, Wright Brothers National Memorial. The aircraft and the camp are a simplified low-poly reconstruction; the
+// height of the flight is drawn as "a few metres" (NPS gives about 8 feet); the replay of the fourth flight is sped up (labelled).
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, cloud, skyDome, arrow, overlay, capAt, proj, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/57.4/*END*/, TO = /*TO*/14.313/*END*/;
+const L = /*L*/[0.35, 2.961, 4.875, 6.945, 9.042, 11.567, 13.313, 16.013, 20.213, 25.181, 27.223, 29.085, 31.024, 32.771, 34.559, 36.518, 38.445, 39.706, 41.29, 43.244, 45.289, 47.479, 49.721, 51.835, 54.275]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.83, 6.58, "Let's <em>work it out</em>,<br>step by step."], [6.9, 8.98, "Kitty Hawk,<br><em>December 1903</em>."], [8.99, 11.46, "At the controls, <em>Orville</em><br>releases the wire."], [11.52, 13.1, "Wilbur runs<br>beside the wing."], [13.26, 14.61, "And it <em>lifts off</em><br>the rail!"], [15.96, 18.39, "A <em>12 horsepower</em> engine.<br>Two propellers."], [20.16, 21.99, "Just a few metres<br>above the sand."], [25.13, 26.81, "<em>Twelve seconds</em>,<br>and it's down."], [27.17, 29.03, "It flew about<br><em>37 metres</em>."], [29.04, 30.96, "Speed is <em>distance</em><br>divided by <em>time</em>."], [30.97, 32.71, "<em>37</em> divided by <em>12</em>."], [32.72, 34.26, "About <em>3 metres</em><br>a second."], [34.51, 36.31, "That's <em>11 kilometres</em><br>an hour!"], [36.47, 38.03, "You could have<br><em>jogged</em> beside it."], [38.4, 39.65, "So how did it<br><em>stay up</em>?"], [39.66, 41.23, "It flew into a<br>strong <em>headwind</em>."], [41.24, 43.18, "About <em>43 kilometres</em><br>an hour."], [43.19, 45.23, "Wings only feel<br>the <em>air rushing past</em>."], [45.24, 47.07, "Through the air,<br>that makes <em>54</em>."], [47.43, 49.66, "The fourth flight lasted<br><em>59 seconds</em>."], [49.67, 51.42, "<em>260 metres</em>."], [51.79, 53.87, "Slow over the ground.<br><em>Fast through the air.</em>"]]/*END*/;
+const FT = 0.3048, MPH = 1.609344, D1 = 120 * FT, FLIGHT = 12, VG = D1 / FLIGHT, KMH = VG * 3.6, WIND = 27 * MPH, D4 = 852 * FT, D2 = 175 * FT, D3 = 200 * FT, LAND = TO + FLIGHT;
+if (Math.round(D1) !== 37 || Math.round(KMH) !== 11 || Math.round(37 / 12 * 10) !== 31 || Math.round(37 / 12 * 3.6) !== 11 || Math.round(WIND) !== 43 || 11 + 43 !== 54 || Math.round(D4) !== 260 || Math.round(D2) !== 53 || Math.round(D3) !== 61) throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:548px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.78);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.55);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.74),rgba(8,12,30,.5) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{background:rgba(8,12,30,.6);padding:8px 16px 10px;border-radius:14px;font-size:23px;transform:translate(-50%,-100%);text-align:center}
+  .lab b{font-size:40px}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const labs = {}; const lab = (id) => labs[id] || (labs[id] = (() => { const d = document.createElement('div'); d.className = 'lab'; O.labels.appendChild(d); return d; })());
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xc4d6e6, 220, 1700);
+const cam = new THREE.PerspectiveCamera(44, W / H, 0.1, 6000);
+const sky = skyDome(0x2f6fc4, 0xaecfee, 0xd8c8a0); world.add(sky); const hemi = new THREE.HemisphereLight(0xcfe2ff, 0xb9a57c, 1.25); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d8, 2.7); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05; world.add(sun); world.add(sun.target);
+const basic = (col, o = {}) => new THREE.MeshBasicMaterial({ color: col, fog: false, ...o });
+const ico = (r, col, d = 0) => new THREE.Mesh(new THREE.IcosahedronGeometry(r, d), mat(col));
+
+// =====================================================  the place: flat sand, dunes behind, the camp sheds, the launching rail
+const SAND = 0xdcccA4;
+{ const R = rng(1903);
+  const sand = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2), mat(SAND)); sand.receiveShadow = true; world.add(sand);
+  // dunes: one big hill and a line of lower ones on the far side, a few behind the start and far down the track
+  const dune = (x, z, r, h, c = 0xd2c097) => { const m = ico(r, c, 2); m.scale.y = h / r; m.position.set(x, -h * 0.12, z); m.receiveShadow = true; world.add(m); };
+  dune(-150, -330, 170, 44); for (let i = 0; i < 16; i++) dune(-420 + i * 62 + R() * 30, -230 - R() * 240, 60 + R() * 70, 7 + R() * 13, [0xd2c097, 0xcdbb90, 0xd8c8a0][i % 3]);
+  for (let i = 0; i < 6; i++) dune(-330 - R() * 200, -120 + i * 60, 70 + R() * 50, 8 + R() * 10); for (let i = 0; i < 8; i++) dune(560 + R() * 300, -260 + i * 70, 80 + R() * 60, 9 + R() * 12);
+  // tufts of beach grass and darker patches of damp sand, kept off the track
+  for (let i = 0; i < 520; i++) { const x = -110 + R() * 480, z = -110 + R() * 190; if (Math.abs(z) < 9 && x > -24 && x < 280) continue; const s = 0.25 + R() * 0.45, g = new THREE.Mesh(new THREE.ConeGeometry(s * 0.7, s * 1.6, 5), mat([0x8e9258, 0xa39a5c, 0x7d8a50][i % 3])); g.position.set(x, s * 0.6, z); g.rotation.z = 0.25 + R() * 0.2; g.castShadow = true; world.add(g); }
+  for (let i = 0; i < 70; i++) { const p = new THREE.Mesh(new THREE.CircleGeometry(3 + R() * 9, 9).rotateX(-Math.PI / 2), mat(i % 2 ? 0xd3c298 : 0xe3d5b0)); p.position.set(-120 + R() * 500, 0.01 + i * 0.0004, -120 + R() * 210); p.scale.z = 0.4 + R() * 0.4; p.receiveShadow = true; world.add(p); }
+  // the two camp sheds (workshop and hangar), simplified
+  const shed = (x, z, w, d, ry) => { const g = new THREE.Group(); g.add(box(w, 2.6, d, 0x8d7656, 0, 1.3, 0)); const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.01, d * 0.62, 1.3, 4, 1).rotateY(Math.PI / 4), mat(0x6f5b42)); roof.scale.x = w / (d * 0.62 * 1.414) ; roof.position.y = 3.25; g.add(roof); g.add(box(1.1, 1.9, 0.08, 0x4e3f2e, -w * 0.2, 0.95, d / 2 + 0.03)); g.position.set(x, 0, z); g.rotation.y = ry; shadowAll(g); world.add(g); };
+  shed(-36, -24, 9, 5, 0.15); shed(-52, -29, 11, 5.5, 0.1);
+  // the launching rail: 60 feet of 2x4s laid on the sand (18.3 m), ending where the Flyer lifts off (x = 0)
+  world.add(box(60 * FT, 0.1, 0.12, 0x9a7b4f, -30 * FT, 0.07, 0)); for (let i = 0; i < 9; i++) world.add(box(0.14, 0.06, 0.9, 0x86693f, -i * 2.2 - 0.3, 0.03, 0));
+  // a few crates and a small cart near the start
+  world.add(box(0.9, 0.6, 0.7, 0x8d7656, -21, 0.3, -5)); world.add(box(0.6, 0.45, 0.6, 0x7a6548, -22.2, 0.22, -4.4)); world.add(box(1.6, 0.12, 0.5, 0x9a7b4f, -19.5, 0.3, 6));
+}
+// clouds, high and far
+{ const R = rng(7); for (let i = 0; i < 26; i++) { const c = cloud(R); c.position.set(-700 + R() * 1700, 150 + R() * 130, -420 - R() * 500); c.scale.setScalar(2.2 + R() * 2.4); world.add(c); } for (let i = 0; i < 8; i++) { const c = cloud(R); c.position.set(700 + R() * 500, 150 + R() * 120, -300 + R() * 600); c.scale.setScalar(2.4 + R() * 2); world.add(c); } }
+// sand blowing along the ground (the wind comes from +x, against the flight)
+const streaks = []; { const R = rng(43); for (let i = 0; i < 90; i++) { const s = new THREE.Mesh(new THREE.PlaneGeometry(3 + R() * 7, 0.05 + R() * 0.09).rotateX(-Math.PI / 2), basic(0xfff6dc, { transparent: true, opacity: 0.22 + R() * 0.3, fog: true })); s.userData = { o: R() * 150, z: -55 + R() * 100, v: 10 + R() * 5 }; world.add(s); streaks.push(s); } }
+
+// =====================================================  the Flyer (span 12.3 m, simplified): origin on the ground under the middle of the wings, nose to +x
+const CREAM = 0xf0e8d2, SPRUCE = 0xb08d57, flyer = new THREE.Group(); const props = [];
+{ const g = flyer, SPAN = 40 * FT + 4 * 0.0254, CH = 1.98, Y0 = 0.62, Y1 = 2.48;
+  for (const y of [Y0, Y1]) { g.add(box(CH, 0.07, SPAN, CREAM, 0, y, 0)); g.add(box(0.08, 0.1, SPAN, SPRUCE, CH / 2 - 0.04, y, 0)); }
+  for (let i = 0; i < 9; i++) { const z = lerp(-SPAN / 2 + 0.25, SPAN / 2 - 0.25, i / 8); for (const x of [-0.72, 0.72]) g.add(box(0.055, Y1 - Y0, 0.055, SPRUCE, x, (Y0 + Y1) / 2, z)); }
+  for (const z of [-0.75, 0.75]) { g.add(box(5.0, 0.07, 0.07, SPRUCE, 1.1, 0.05, z)); const up = box(1.3, 0.07, 0.07, SPRUCE, 3.95, 0.45, z); up.rotation.z = 0.7; g.add(up); g.add(box(0.06, Y0, 0.06, SPRUCE, -0.6, Y0 / 2, z)); g.add(box(0.06, Y0, 0.06, SPRUCE, 0.8, Y0 / 2, z)); const b = box(3.4, 0.05, 0.05, SPRUCE, 2.5, 1.0, z); b.rotation.z = 0.12; g.add(b); const b2 = box(3.5, 0.05, 0.05, SPRUCE, 2.55, 1.95, z); b2.rotation.z = -0.2; g.add(b2); }
+  for (const y of [1.0, 1.72]) g.add(box(0.8, 0.05, 4.7, CREAM, 3.9, y, 0)); for (const z of [-1.6, 0, 1.6]) g.add(box(0.05, 0.72, 0.05, SPRUCE, 3.9, 1.36, z));      // the front elevator
+  for (const z of [-0.28, 0.28]) g.add(box(0.6, 2.0, 0.04, CREAM, -3.0, 1.55, z)); for (const y of [0.75, 2.4]) { const b = box(2.3, 0.05, 0.05, SPRUCE, -1.95, y, 0); g.add(b); }      // the twin rudder
+  g.add(box(0.62, 0.42, 0.85, 0x3f4247, 0.05, 0.9, 0.62)); g.add(box(0.2, 0.5, 0.2, 0x55585e, 0.05, 1.25, 0.62)); g.add(box(0.5, 0.3, 0.2, 0x6a5a3c, 0.5, 2.2, 0.62));      // engine, and its small tank
+  g.add(box(1.25, 0.24, 0.44, 0x2f3238, -0.05, 0.8, -0.6)); g.add(box(0.5, 0.2, 0.4, 0x23262b, -0.85, 0.78, -0.6)); g.add(box(0.24, 0.24, 0.24, 0xe0ac7e, 0.74, 0.88, -0.6)); g.add(box(0.27, 0.08, 0.27, 0x1f2226, 0.74, 1.03, -0.6)); g.add(box(0.5, 0.1, 0.1, 0x2f3238, 0.75, 0.74, -0.38)); g.add(box(0.5, 0.1, 0.1, 0x2f3238, 0.75, 0.74, -0.82));      // Orville, lying flat
+  for (const z of [-1.5, 1.5]) { const p = new THREE.Group(); p.position.set(-1.28, 1.55, z); p.add(box(0.05, 2.55, 0.2, 0x8a6d3b)); const d = new THREE.Mesh(new THREE.CircleGeometry(1.28, 20).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe8dcc0, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); p.add(d); p.userData.disc = d; g.add(p); props.push(p);
+    g.add(box(0.5, 0.05, 0.05, 0x55585e, -1.0, 1.55, z)); g.add(box(0.05, Y1 - Y0, 0.05, SPRUCE, -0.98, (Y0 + Y1) / 2, z)); }
+  shadowAll(g); g.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') { o.castShadow = false; o.receiveShadow = false; } }); world.add(g); }
+// =====================================================  people: Wilbur, the men from the lifesaving station, John Daniels at the camera; later, a jogger
+const DARK = [{ shirt: 0x2f3238, pants: 0x23262b }, { shirt: 0x3a3f36, pants: 0x2a2d31 }, { shirt: 0x40362c, pants: 0x25282c }, { shirt: 0x2b3340, pants: 0x1f2226 }, { shirt: 0x34302b, pants: 0x2a2d31 }];
+const man = (i, skin = 0xe0ac7e) => { const p = person(rng(30 + i), 'stand', { ...DARK[i % 5], sleeve: DARK[i % 5].shirt, shorts: false, skin, hair: 0x2b1b12, shoe: 0x15171a }); p.scale.setScalar(1.0); p.userData.hips.add(box(0.31, 0.07, 0.34, 0x1b1d20, 0, 1.04, 0.03)); world.add(p); return p; };
+const wilbur = man(0), orvStand = man(1);
+const crowd = [[-27, 10.5, 2.2], [-25.4, 12.2, 2.3], [-23.2, 11.0, 2.5], [-21.6, 12.8, 2.6]].map((c, i) => { const p = man(i + 1, [0xf1c9a5, 0xe0ac7e, 0xffdbac, 0xe0ac7e][i]); p.position.set(c[0], 0, c[1]); p.rotation.y = c[2]; return p; });
+const daniels = man(4, 0xf1c9a5); daniels.position.set(-3.4, 0, 12.6); daniels.rotation.y = 3.05;
+{ const g = new THREE.Group(); for (let k = 0; k < 3; k++) { const l = box(0.04, 1.5, 0.04, 0x6a5a3c, 0, 0.72, 0); l.rotation.z = 0.22; const h = new THREE.Group(); h.add(l); h.rotation.y = k * 2.094; g.add(h); } g.add(box(0.34, 0.3, 0.42, 0x3a2a1e, 0, 1.55, 0)); g.add(box(0.12, 0.12, 0.1, 0x111111, 0, 1.55, -0.25)); g.position.set(-3.3, 0, 11.7); shadowAll(g); world.add(g); }
+const jogger = person(rng(5), 'run', { shirt: 0xf2994a, pants: 0x1e3aa8, shorts: true, skin: 0xc68642, hair: 0x2b1b12, shoe: 0xffffff }); jogger.scale.setScalar(1.0); world.add(jogger);
+// =====================================================  marks on the sand: the first flight's track with its two flags, and the four landing flags
+const flag = (x, z, col, h = 3.2) => { const g = new THREE.Group(); g.add(box(0.09, h, 0.09, 0xf4f4f4, 0, h / 2, 0)); const f = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.8), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); f.position.set(-0.8, h - 0.45, 0); g.add(f); g.position.set(x, 0, z); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); world.add(g); return g; };
+const GOLD = 0xffc83a, track = new THREE.Group(); world.add(track);
+const dots = []; for (let i = 0; i <= 36; i++) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.3, 10).rotateX(-Math.PI / 2), basic(GOLD, { fog: true })); d.position.set(i * D1 / 36, 0.05, 7); track.add(d); dots.push(d); }
+const f0 = flag(0, 7, 0xffffff), f1 = flag(D1, 7, GOLD);
+const long = new THREE.Group(); world.add(long); { const s = new THREE.Mesh(new THREE.PlaneGeometry(D4, 1.1).rotateX(-Math.PI / 2), basic(GOLD, { transparent: true, opacity: 0.85, fog: true })); s.position.set(D4 / 2, 0.04, 9); long.add(s); }
+const lf = [[D1, GOLD], [D2, 0xffffff], [D3, 0xffffff], [D4, 0xff6b4a]].map(([x, c]) => { const f = flag(x, 9, c, 4.2); world.remove(f); long.add(f); return f; });
+// the wind, drawn as arrows streaming past (wind shot only), and the ground speed as one short arrow
+const windA = []; for (let i = 0; i < 7; i++) { const a = arrow(5.2, 0x7db8ff, 0.2); a.rotation.z = Math.PI / 2; a.userData.mat.fog = false; world.add(a); windA.push(a); }
+const gArrow = arrow(2.6, 0xffd64a, 0.2); gArrow.rotation.z = -Math.PI / 2; gArrow.userData.mat.fog = false; world.add(gArrow);
+const lines = []; { const R = rng(77); for (let i = 0; i < 26; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(2.2 + R() * 2.5, 0.035, 0.035), basic(0xffffff, { transparent: true, opacity: 0.55 })); s.userData = { o: R() * 30, y: 0.5 + R() * 3.6, z: -7.5 + R() * 15 }; world.add(s); lines.push(s); } }
+const dust = []; for (let i = 0; i < 10; i++) { const d = ico(0.5, 0xe9dcb8, 1); d.material = new THREE.MeshLambertMaterial({ color: 0xeadfbf, transparent: true, opacity: 0.6, flatShading: true }); world.add(d); dust.push(d); }
+const post = makePost(renderer, world, cam, { bloom: 0.18, bloomThreshold: 0.93, warm: 0.035, sat: 1.12 });
+
+// =====================================================  TIMELINE (every time comes from the narration; the flight runs in real time from TO to TO + 12 s)
+const T = { kh: L[3] - 0.3, roll: L[4] + 1.0, c2: TO + 6.0, sum: L[10] - 0.3, rep: L[13] - 0.15, jog: L[15] - 0.1, wind: L[16] - 0.3, f4: L[21] - 0.3, fin: L[23] - 0.3, end: L[24] - 0.25 };
+const alt = (u) => 2.7 * Math.pow(Math.sin(Math.PI * clamp(u)), 0.75) * (0.86 + 0.14 * Math.cos(u * 17)) * (u < 0.93 ? 1 : 1 - seg(u, 0.93, 1) * 0.6);
+// where the Flyer is at time t: { x, y, pitch, spin (propellers turning 0..1) }
+function flyerAt(t) {
+  if (t < T.roll) return { x: -15, y: 0, p: 0, s: t < L[3] ? 0 : 1 };
+  if (t < TO) { const u = seg(t, T.roll, TO); return { x: lerp(-15, 0, u * u * 0.55 + u * 0.45), y: 0, p: 0.015 * u, s: 1 }; }
+  if (t < LAND) { const u = (t - TO) / FLIGHT; return { x: D1 * u, y: alt(u), p: 0.07 * Math.sin(u * 17 + 0.6) * (1 - u * 0.3) + 0.05 - seg(u, 0.9, 1) * 0.12, s: 1 }; }
+  if (t < T.rep) return { x: D1, y: 0, p: -0.02 * (1 - seg(t, LAND, LAND + 0.5)), s: 1 - seg(t, LAND, LAND + 1.2) };
+  if (t < T.wind) { const u = clamp((t - T.rep) / FLIGHT); return { x: D1 * u, y: alt(u), p: 0.07 * Math.sin(u * 17 + 0.6) + 0.05, s: 1 }; }       // replay, at real speed
+  if (t < T.f4) { const u = t - T.wind; return { x: 12 + u * VG, y: 2.5 + 0.22 * Math.sin(u * 1.9), p: 0.05 + 0.04 * Math.sin(u * 2.3), s: 1 }; }      // still the replay, seen close
+  if (t < T.fin) { const u = easeIO(seg(t, T.f4 + 0.25, T.fin - 0.35)); return { x: D4 * u, y: u < 1 ? 0.4 + 2.6 * Math.pow(Math.sin(Math.PI * clamp(u * 0.999)), 0.5) * (0.85 + 0.15 * Math.cos(u * 40)) : 0, p: 0.05 * Math.sin(u * 40), s: 1 }; }      // the fourth flight, sped up
+  return { x: D1, y: 0, p: 0, s: 0 };
+}
+function look(p, l, fov) { cam.position.copy(p); cam.fov = fov; cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const mix = (a, b, u) => a.clone().lerp(b, u);
+function frame(t) {
+  const F = flyerAt(t); flyer.position.set(F.x, F.y, 0); flyer.rotation.set(Math.sin(t * 2.1) * 0.02 * (F.y > 0.2 ? 1 : 0), 0, F.p);
+  props.forEach((p, i) => { p.rotation.x = (i ? -1 : 1) * t * 31 * F.s; p.userData.disc.visible = F.s > 0.5; });
+  // cameras
+  let focus = V(F.x, 0, 0), sr = 26;
+  if (t < T.kh) { const u = easeIO(seg(t, 0, T.kh)); look(mix(V(-6.5, 2.3, 23), V(-7.5, 2.1, 21), u), V(-14.4, 5.0, 0), 50); }
+  else if (t < TO + 0.25) { const u = easeIO(seg(t, T.kh, TO + 0.25)); look(mix(V(-45, 6.5, 16), V(-41, 5.4, 14), u), V(-8, 5.2, 0), 46); focus = V(-12, 0, 4); sr = 40; }
+  else if (t < T.c2) { look(V(F.x + 10, 4.4, 31), V(F.x + 0.6, 5.4, 0), 38); focus = V(F.x, 0, 4); }
+  else if (t < T.sum) { const u = easeIO(seg(t, T.c2, T.sum)); look(mix(V(63, 1.6, 23), V(64, 1.8, 24.5), u), V(33, 6.0, 0), 50); focus = V(34, 0, 3); sr = 34; }
+  else if (t < T.wind) { const u = easeIO(seg(t, T.sum, T.wind)); look(mix(V(-23, 7.4, 31), V(-22, 7, 30), u), V(22, 6.3, 3), 52); focus = V(19, 0, 4); sr = 44; }
+  else if (t < T.f4) { look(V(F.x + 17, 3.0, 25), V(F.x + 0.3, 5.9, 0), 42); focus = V(F.x, 0, 0); }
+  else if (t < T.fin) { const u = easeIO(seg(t, T.f4, T.fin)); look(mix(V(-46, 26, 33), V(-30, 30, 36), u), V(150, -6, -2), 44); focus = V(F.x, 0, 4); sr = 40; }
+  else { const u = easeIO(seg(t, T.fin, DUR)); look(mix(V(49, 2.2, 25), V(52, 2.6, 29), u), V(37.4, 6.0, 0), 48); focus = V(36, 0, 4); }
+  sun.target.position.copy(focus); sun.position.copy(focus).add(V(4, 50, 40)); sun.target.updateMatrixWorld(); Object.assign(sun.shadow.camera, { left: -sr, right: sr, top: sr, bottom: -sr, near: 1, far: 220 }); sun.shadow.camera.updateProjectionMatrix();
+  sky.position.copy(cam.position);
+  // blowing sand
+  const cx = t >= T.f4 && t < T.fin ? 120 : focus.x; streaks.forEach((s) => { const span = t >= T.f4 && t < T.fin ? 420 : 150; s.position.set(cx + span / 2 - ((t * s.userData.v + s.userData.o * span / 150) % span), 0.06, s.userData.z); });
+  // Wilbur: steadies the right wing down the rail, runs on a few strides, then stops and watches
+  const wu = wilbur.userData; wilbur.visible = t < T.sum || t >= T.fin;
+  if (t < T.roll) { wilbur.position.set(-15.2, 0, 6.6); wilbur.rotation.y = Math.PI / 2 + 0.5; wu.pose(t, 'stand'); wu.aL.rotation.x = -1.2; }
+  else if (t < TO + 2.6) { const x = t < TO ? flyerAt(t).x - 0.3 : lerp(-0.3, 5.6, easeOut(seg(t, TO, TO + 2.6))); wilbur.position.set(x, 0, 6.8); wilbur.rotation.y = Math.PI / 2; wu.pose(t * 10, 'run'); if (t < TO) wu.aL.rotation.x = -1.3; }
+  else if (t < T.fin) { wilbur.position.set(5.6, 0, 6.8); wilbur.rotation.y = Math.PI / 2 - 0.15; wu.pose(t, 'stand'); const s = smooth(seg(t, LAND - 0.2, LAND + 0.5)); wu.aL.rotation.x = wu.aR.rotation.x = -2.7 * s; wu.aL.rotation.z = -0.3 * s; wu.aR.rotation.z = 0.3 * s; }
+  else { wilbur.position.set(32.6, 0, 6.2); wilbur.rotation.y = 0.9; wu.pose(t, 'stand'); }
+  orvStand.visible = t >= T.fin; orvStand.position.set(34.2, 0, 7.0); orvStand.rotation.y = -0.5; orvStand.userData.pose(t + 1, 'stand');
+  crowd.forEach((p, i) => { p.visible = t < T.sum; p.userData.pose(t + i, 'stand'); const s = smooth(seg(t, TO + 0.3 + i * 0.2, TO + 0.9 + i * 0.2)) * (i % 2 ? 1 : 0.6); p.userData.aR.rotation.x = -2.6 * s; p.rotation.y = lerp([2.2, 2.3, 2.5, 2.6][i], 1.9, smooth(seg(t, TO, TO + 4))); });
+  daniels.visible = t < T.sum; daniels.userData.pose(t, 'stand'); daniels.userData.aR.rotation.x = -1.1;
+  // the jogger keeps pace with the replay
+  const jg = t >= T.jog && t < T.wind; jogger.visible = jg; if (jg) { jogger.position.set(F.x + 0.5, 0, 4.6); jogger.rotation.y = Math.PI / 2; jogger.userData.pose(t * 11, 'run'); }
+  // marks
+  const inSum = t >= T.sum && t < T.wind; track.visible = inSum; f0.visible = f1.visible = inSum; if (inSum) { const u = easeIO(seg(t, T.sum + 0.3, L[10] + 1.5)); dots.forEach((d, i) => { d.visible = i / 36 <= u; }); f1.visible = u > 0.98; }
+  const inF4 = t >= T.f4 && t < T.fin; long.visible = inF4; if (inF4) { const x = F.x; lf.forEach((f, i) => { f.visible = i === 0 || x >= f.position.x - 0.5; }); long.children[0].scale.x = Math.max(0.001, x / D4); long.children[0].position.x = x / 2; }
+  // the headwind
+  const inW = t >= T.wind && t < T.f4, wa = inW ? seg(t, L[17] + 0.2, L[17] + 0.7) : 0;
+  windA.forEach((a, i) => { a.visible = wa > 0; if (!a.visible) return; const span = 34, ph = ((t * 7.5 + i * span / 7) % span); a.position.set(F.x + 15 - ph, [4.6, 1.3, 3.2, 5.6, 0.9, 2.4, 4.0][i], [8.2, 8.6, -8.2, -8.8, 7.6, 9.0, -7.6][i]); a.userData.mat.opacity = wa * Math.min(seg(ph, 0, 3), 1 - seg(ph, span - 4, span)) * 0.95; });
+  lines.forEach((s) => { s.visible = wa > 0; if (!s.visible) return; const span = 30, ph = ((t * 13 + s.userData.o) % span); s.position.set(F.x + 13 - ph, s.userData.y, s.userData.z); s.material.opacity = 0.5 * wa * Math.min(seg(ph, 0, 2), 1 - seg(ph, span - 3, span)); });
+  gArrow.visible = false; if (gArrow.visible) { gArrow.position.set(F.x + 1.2, 0.5, 10.5); gArrow.userData.mat.opacity = seg(t, L[16] + 1.2, L[16] + 1.6); }
+  // sand kicked up on landing (and at the end of the long flight)
+  for (const [t0, x0] of [[LAND, D1], [T.fin - 0.35, D4]]) if (t >= t0 && t < t0 + 1.6 && (t0 === LAND ? t < T.sum : t < T.fin)) { const u = seg(t, t0, t0 + 1.6); dust.forEach((d, i) => { d.visible = true; d.position.set(x0 + 0.5 - u * (2 + i * 0.5) + (i % 3) * 0.8, 0.25 + u * (0.5 + (i % 4) * 0.35), -2.5 + i * 0.55); d.scale.setScalar(0.5 + u * 1.6); d.material.opacity = 0.55 * (1 - u); }); } else if (!(t >= LAND && t < LAND + 1.6) && !(t >= T.fin - 0.35 && t < T.fin)) dust.forEach(d => d.visible = false);
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function putLab(id, v, html, a, dy = 0) { const d = lab(id); if (a <= 0.001) { d.style.visibility = 'hidden'; return; } const [x, y] = proj(v, cam); if (x < 90 || x > 900 || y < 300 || y > 1500) { d.style.visibility = 'hidden'; return; } d.style.visibility = 'visible'; d.style.opacity = a; d.style.left = x + 'px'; d.style.top = (y + dy) + 'px'; if (d._h !== html) { d._h = html; d.innerHTML = html; } }
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b)), F = flyerAt(t);
+  const ta = t < T.kh - 0.05 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, L[2] - 0.4, L[2])) : 0;
+  O.set(O.title, 'The first flight<br>lasted <em>12 seconds</em>.<br><em>How fast</em> was<br>it really going?'); O.show(O.title, ta); O.title.style.top = '400px'; O.title.style.fontSize = '84px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0;
+  if (t >= T.kh && t < TO) { chip = '17 Dec 1903 · 10:35 am'; cha = win(T.kh + 0.3, TO); } else if (t >= TO && t < T.sum) { chip = 'The flight · real time'; cha = win(TO + 0.1, T.sum); }
+  else if (t >= T.rep && t < T.f4) { chip = 'Replay · real speed'; cha = win(T.rep + 0.1, T.f4); } else if (t >= T.f4 && t < T.fin) { chip = 'Flight 4 · replay sped up'; cha = win(T.f4 + 0.3, T.fin); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-150px'; O.chip.style.top = '300px'; O.chip.firstChild.style.fontSize = '25px'; O.chip.firstChild.style.letterSpacing = '3px';
+  // the sums, built line by line as they are spoken
+  let html = '', ca2 = 0;
+  if (t >= T.sum && t < T.wind) { ca2 = win(T.sum + 0.2, T.wind); html = '<div class="h">The sum</div>' + row(seg(t, L[11] + 0.4, L[11] + 0.7), 'Speed = <i>distance ÷ time</i>') + row(seg(t, L[12] + 0.4, L[12] + 0.7), '37 m ÷ 12 s') + row(seg(t, L[13] + 0.3, L[13] + 0.6), '≈ <b>3.1 m/s</b>') + row(seg(t, L[14] + 0.75, L[14] + 1.05), '× 3.6 ≈ <b>11 km/h</b>'); }
+  else if (t >= T.wind && t < T.f4) { ca2 = win(T.wind + 0.2, T.f4); html = '<div class="h">Through the air</div>' + row(seg(t, L[16] + 1.2, L[16] + 1.5), 'Over the ground: 11 km/h') + row(seg(t, L[18] + 0.4, L[18] + 0.7), 'Headwind: + 43 km/h') + row(seg(t, L[20] + 1.1, L[20] + 1.4), 'Airspeed ≈ <b>54 km/h</b>'); }
+  else if (t >= T.f4 && t < T.fin) { ca2 = win(T.f4 + 0.2, T.fin); html = '<div class="h">The same morning</div>' + row(seg(t, L[21] + 0.2, L[21] + 0.5), 'Flight 1: 12 s · 37 m') + row(seg(t, L[21] + 1.6, L[21] + 1.9), 'Flight 4: <b>59 s</b>' + (t >= L[22] + 0.5 ? ' · <b>260 m</b>' : '')); }
+  else if (t >= T.fin && t < T.end) { ca2 = win(T.fin + 0.1, T.end + 0.3); html = '<div class="h">The first flight, 1903</div>' + row(seg(t, L[23] + 0.2, L[23] + 0.5), 'Over the ground: <b>11 km/h</b>') + row(seg(t, L[23] + 1.4, L[23] + 1.7), 'Through the air: <b>≈ 54 km/h</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // the HUD: the place and time, the running clock of the flight, then each answer
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '760px'; const cnt = (a, b, t0, d) => lerp(a, b, easeOut(seg(t, t0, t0 + d)));
+  if (t < T.kh) { O.hudSet('First powered flight', '12 seconds', 'Kitty Hawk · 17 Dec 1903'); ha = win(L[0] + 0.6, T.kh); O.hud.style.top = '800px'; }
+  else if (t < TO) { O.hudSet('Kill Devil Hills, N.C.', '10:35 am', 'Orville flying · Wilbur at the wing\nWind about 43 km/h'); ha = win(T.kh + 0.3, TO); O.hud.style.top = '400px'; }
+  else if (t < T.sum) { const tt = Math.min(t - TO, FLIGHT); O.hudSet('Flight time', tt.toFixed(1) + ' s', 'Distance · ' + Math.round(F.x >= D1 ? 37 : F.x) + ' m' + (t >= LAND ? ' (120 ft)' : '')); ha = win(TO, T.sum); O.hud.style.top = '400px'; }
+  else if (t < T.wind) { const a = t >= L[13] + 0.3, b = t >= L[14] + 0.75; O.hudSet('Speed over the ground', b ? Math.round(cnt(0, 11, L[14] + 0.75, 0.5)) + ' km/h' : a ? '3.1 m/s' : '?', '37 metres in 12 seconds'); ha = win(T.sum + 0.5, T.wind); O.hud.style.top = '790px'; }
+  else if (t < T.f4) { const a = t >= L[18] + 0.4, b = t >= L[20] + 1.1; O.hudSet(b ? 'Speed through the air' : 'Headwind', b ? '≈ ' + Math.round(cnt(11, 54, L[20] + 1.1, 0.6)) + ' km/h' : a ? '43 km/h' : '?', b ? 'Ground 11 + headwind 43' : '27 mph · measured that morning'); ha = win(L[17] + 0.3, T.f4); O.hud.style.top = '720px'; }
+  else if (t < T.fin) { const u = seg(F.x, 0, D4); O.hudSet('Flight 4 · Wilbur', Math.round(59 * u) + ' s', 'Distance · ' + Math.round(F.x) + ' m' + (u >= 1 ? ' (852 ft)' : '')); ha = win(T.f4 + 0.3, T.fin); O.hud.style.top = '660px'; }
+  else if (t < T.end) { O.hudSet('17 December 1903', '4 flights', 'Longest: 59 seconds · 260 metres'); ha = win(T.fin + 0.3, T.end); O.hud.style.top = '680px'; }
+  O.show(O.hud, ha);
+  // labels pinned to things in the world
+  const inSum = t >= T.sum && t < T.wind, sa = inSum ? win(T.sum + 0.4, T.wind) : 0;
+  putLab('s0', V(0, 3.4, 7), 'Lift-off', sa * seg(t, T.sum + 0.4, T.sum + 0.7)); putLab('s1', V(D1, 3.4, 7), '<b>37 m</b>120 feet', sa * seg(t, L[10] + 1.4, L[10] + 1.7));
+  putLab('jg', V(flyerAt(t).x + 0.5, 0, 4.6), 'You, jogging', t >= T.jog + 0.4 && t < T.wind ? win(T.jog + 0.4, T.wind) : 0, 70);
+  const inW = t >= T.wind && t < T.f4;
+  const inF4 = t >= T.f4 && t < T.fin; putLab('l1', V(D1, 4.6, 9), 'Flight 1 · <b>37 m</b>', inF4 ? win(T.f4 + 0.4, T.fin) : 0); putLab('l4', V(D4, 4.6, 9), 'Flight 4 · <b>260 m</b>', inF4 && F.x >= D4 - 1 ? win(T.f4, T.fin) : 0);
+  let fl = 0; for (const [a, d, kk] of [[T.kh, 0.35, 0.8], [T.c2, 0.25, 0.5], [T.sum, 0.35, 0.8], [T.rep, 0.3, 0.5], [L[14] + 0.75, 0.25, 0.3], [T.wind, 0.35, 0.7], [T.f4, 0.35, 0.8], [T.fin, 0.35, 0.8]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

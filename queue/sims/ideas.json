@@ -296,10 +296,10 @@
    "title": "The Wright brothers' first flight, second by second",
    "kind": "second-by-second",
    "setting": "The dunes at Kitty Hawk, North Carolina, 17 December 1903",
-   "hook": "The first aeroplane flight lasted 12 seconds",
-   "the surprising true point": "The first powered flight covered about 37 metres, less than the wingspan of a modern jumbo jet, and the fourth flight that same day lasted almost a minute",
-   "status": "making",
-   "claimed_at": "2026-12-10T03:15:00+11:00"
+   "hook": "The very first powered flight lasted 12 seconds. So how fast was it really going? Work it out from the distance and the time",
+   "the surprising true point": "About 37 metres in 12 seconds is only 11 km/h over the ground, a jogging pace; it stayed up because it flew into a 43 km/h headwind, so through the air it was doing about 54 km/h. The fourth flight that day lasted 59 seconds and covered 260 metres",
+   "status": "made",
+   "file": "sim-49-wright.mp4"
   },
   {
    "title": "What if you dropped a hammer and a feather on the Moon?",

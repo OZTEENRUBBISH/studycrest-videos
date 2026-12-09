@@ -643,6 +643,18 @@
     "https://science.nasa.gov/moon/facts/",
     "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm"
    ]
+  },
+  {
+   "file": "sim-49-wright.mp4",
+   "title": "The Wright brothers' first flight, second by second",
+   "made": "2026-12-10",
+   "caption": "The very first powered flight lasted 12 seconds. So how fast was it really going? Work it out: speed is distance divided by time. On 17 December 1903 at Kitty Hawk, the Wright Flyer covered about 37 metres in 12 seconds: about 3 metres a second, or 11 km/h. You could have jogged beside it. It stayed up because it flew into a headwind of about 43 km/h, and wings only feel the air rushing past: through the air it was doing about 54 km/h. ✈️\n\nFollow for a new simulation every day.\n\n#simulation #science #physics #wrightbrothers #aviation #history #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): the first powered flight lasted 12 seconds, so how fast was it going? Facts from the U.S. National Park Service, Wright Brothers National Memorial (read 10 Dec 2026): 17 December 1903, 10:35 am, Orville at the controls ('At 10:35, he released the restraining wire'), Wilbur steadying the wing and running beside it, John Daniels of the lifesaving station at the camera; 'The first flight lasted 12 seconds and traveled 120 feet'; 'Into the 27-mph wind, the groundspeed had been 6.8 mph, for a total airspeed of 34 mph'; engine 12 hp, wingspan 40 ft 4 in, a 60-foot launching rail; the fourth flight, Wilbur's, 'was an impressive 852 feet in 59 seconds'; flights 2 and 3 were 175 and 200 feet. Sums (asserted in audio_wright.py and in the page): 120 ft x 0.3048 = 36.576 m ('about thirty-seven metres'); speed over the ground = distance / time = 36.576 / 12 = 3.05 m/s (37 / 12 = 3.08, shown as 3.1 m/s, said as 'about three metres a second') = 10.97 km/h ('eleven kilometres an hour', agreeing with the NPS 6.8 mph); headwind 27 mph x 1.609 = 43.45 km/h ('about forty-three'); speed through the air = ground speed + headwind = 11 + 43 = 54 km/h. The NPS pages differ on airspeed (34 mph = 54.7 km/h on one, 31 mph = 50 km/h on another), so it is shown as '≈ 54 km/h' and the wind as 'about'. 852 ft x 0.3048 = 259.7 m ('two hundred and sixty metres'). The 12-second flight is filmed in real time (the HUD clock runs from 0.0 to 12.0 s and the landing falls 12 s after lift-off). Simplified: the Flyer, the camp sheds and the people are a low-poly reconstruction; lift-off is drawn at the end of the rail; the height is drawn as 'a few metres' (NPS gives about 8 feet) with a gentle rise and fall; the replays are labelled ('Replay · real speed', 'Flight 4 · replay sped up'); the number of onlookers is not stated in the film. 'You could have jogged beside it' is a comparison of speed (11 km/h), not a claim about anyone doing so. Voice: Kokoro (huggingface.co not reachable from the workspace and no Gemini key in this run), every line passed the Whisper check.",
+   "sources": [
+    "https://www.nps.gov/wrbr/learn/historyculture/thefirstflight.htm",
+    "https://www.nps.gov/places/3-four-powered-flights.htm",
+    "https://www.nps.gov/articles/wrightflyer.htm"
+   ]
   }
  ]
 }
