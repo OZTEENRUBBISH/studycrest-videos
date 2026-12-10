@@ -536,5 +536,11 @@
    "buffer_post_id": "6b1abbb9385cff66ecc701a8"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "nursing-night-before",
+   "status": "making",
+   "claimed_at": "2026-12-11T03:25:00+11:00"
+  }
+ ]
 }
