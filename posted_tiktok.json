@@ -528,6 +528,12 @@
    "kind": "fix",
    "due_at": "2026-12-11T06:00:00+11:00",
    "buffer_post_id": "6b1ab3733980f4907909611d"
+  },
+  {
+   "file": "sim-50-straw",
+   "kind": "sim",
+   "due_at": "2026-12-11T18:00:00+11:00",
+   "buffer_post_id": "6b1abbb9385cff66ecc701a8"
   }
  ],
  "making": []
