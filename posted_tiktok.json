@@ -524,5 +524,11 @@
    "buffer_post_id": "6b19885d2af99b9ca12c79b7"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "physics-pressure",
+   "status": "making",
+   "claimed_at": "2026-12-11T01:20:00+11:00"
+  }
+ ]
 }
