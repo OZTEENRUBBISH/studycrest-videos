@@ -113,6 +113,15 @@ CH = {
     fix_say="Fix it, and you get half a mole.", fix_show="Fix it, and you get 0.5 mol.",
     result=["*0.5 mol*,", "not 500."],
     hook_caption="Your teacher would take marks here. Where?", hashtags="#chemistry #chemistrystudent #science #stem"),
+ # 4 + 8 + 9 + 11 = 32; four scores, 32 / 4 = 8. Wrong: 32 / 5 = 6.4 (divided by five, but there are four scores).
+ "statistics-mean": dict(tag="STATISTICS · MEAN", hook="one-slip",
+    q="A student scores 4, 8, 9 and 11 on four quizzes. Find the mean score.",
+    lines=["mean = sum ÷ count", "= 32 ÷ 5", "= 6.4"], wrong=1,
+    hint="There are 4 scores, so divide by 4", fix="= 32 ÷ 4", final="= 8",
+    why="There are four scores, not five.", why_show="There are 4 scores, not 5.",
+    fix_say="Fix it, and the mean is eight.", fix_show="Fix it, and the mean is 8.",
+    result=["*Mean = 8*,", "not 6.4."],
+    hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#statistics #stats #maths #datascience"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
