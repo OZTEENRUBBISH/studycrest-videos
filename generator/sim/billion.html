@@ -1,0 +1,210 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How long would it take to count to a billion?  Told as a problem being solved: the question, the seconds in one day (60 x 60 x 24 = 86,400, one day
+// going past the bedroom window), a million (1,000,000 / 86,400 = 11.57 days, twelve day tiles on a pull-down chart), a billion (a thousand millions:
+// 1,000,000,000 / 86,400 = 11,574 days, / 365.25 = 31.7 years, thirty-two year tiles), then what that means: start at 15, finish at 46.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, overlay, capAt, proj, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/45.0/*END*/;
+const L = /*L*/[0.35, 2.269, 4.451, 6.083, 9.517, 12.603, 14.376, 17.323, 19.857, 21.892, 23.657, 26.676, 28.806, 31.222, 33.246, 35.815, 38.809, 41.933]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.4, 6.02, "Start with the <em>seconds</em><br>in <em>one day</em>."], [6.03, 9.46, "<em>60 seconds</em> × <em>60 minutes</em><br>× <em>24 hours</em>."], [9.47, 12.19, "That's <em>86,400 seconds</em><br>a day."], [12.55, 14.32, "How long until you reach<br><em>one million</em>?"], [14.33, 17.26, "<em>A million</em> divided by<br><em>86,400</em>."], [17.27, 19.45, "About <em>eleven and a half days</em>.<br>Not bad!"], [19.81, 21.83, "Now <em>a billion</em>. That's<br>a <em>thousand millions</em>."], [21.84, 23.6, "That takes a<br><em>thousand times longer</em>."], [23.61, 26.62, "<em>11,574 days</em>."], [26.63, 28.26, "Divide by the<br><em>days in a year</em>."], [28.76, 30.41, "That's nearly<br><em>thirty-two years</em>!"], [31.17, 33.19, "Counting <em>day and night</em>,<br>without one break."], [33.2, 35.41, "And big numbers take<br><em>far longer</em> to say."], [35.77, 38.3, "Start at <em>fifteen</em>, and you<br>finish at <em>forty-six</em>."], [38.76, 41.42, "A million takes <em>days</em>.<br>A billion takes <em>decades</em>."]]/*END*/;
+const DAY_S = 60 * 60 * 24, MIL_D = 1e6 / DAY_S, BIL_D = 1e9 / DAY_S, BIL_Y = BIL_D / 365.25;
+if (DAY_S !== 86400 || MIL_D.toFixed(2) !== '11.57' || Math.round(BIL_D) !== 11574 || BIL_Y.toFixed(1) !== '31.7' || Math.floor(15 + BIL_Y) !== 46) throw new Error('sum is wrong');
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:640px;padding:24px 30px 22px;border-radius:26px;background:rgba(8,12,30,.8);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:8px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:47px;line-height:1.32;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.58);border-radius:26px;padding:14px 0 18px}
+  .lab{background:rgba(8,12,30,.7);border-radius:16px;padding:8px 18px 10px;text-align:center}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.78),rgba(8,12,30,.5) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html, cls) => { const d = document.createElement('div'); d.id = id; if (cls) d.className = cls; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', ''), ageLab = mk('age', '', 'lab');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// =====================================================  your bedroom: a desk, a window on the street, a counter that clicks over once a second
+const world = new THREE.Scene(); world.background = new THREE.Color(0x0a0f1e);
+const cam = new THREE.PerspectiveCamera(50, W / H, 0.05, 200);
+const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x8a6a44, 1.0); world.add(hemi);
+const key = new THREE.DirectionalLight(0xffe9cc, 1.5); key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; key.position.set(3.2, 6.5, 7.5); key.target.position.set(0, 1, -1.6); world.add(key); world.add(key.target);
+{ const r = 6.5; Object.assign(key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 40 }); key.shadow.camera.updateProjectionMatrix(); }
+const WX = 0.9, WY = 1.515, WW = 1.9, WH = 1.33, ZW = -3.0;                 // the window in the back wall
+const HX = -0.61, HZ = 1.4, SEAT = 0.8;                                 // where you sit
+const Rr = rng(77);
+{ // floor, walls, skirting, rug
+  const fl = box(9.4, 0.2, 11, 0xb98d5e, 0, -0.1, 2.2); fl.castShadow = false; world.add(fl);
+  for (let i = -7; i <= 7; i++) { const s = box(0.025, 0.004, 11, 0x8f6c45, i * 0.62 + 0.2, 0.003, 2.2); s.castShadow = false; world.add(s); }
+  const bw = box(9.4, 9.5, 0.2, 0x3f5f93, 0, 4.75, ZW - 0.1); bw.castShadow = false; world.add(bw);
+  for (const x of [-4.7, 4.7]) { const sw = box(0.2, 9.5, 11, 0x38568a, x, 4.75, 2.2); sw.castShadow = false; world.add(sw); }
+  const sk = box(9.4, 0.2, 0.06, 0xe9e6df, 0, 0.1, ZW + 0.03); sk.castShadow = false; world.add(sk);
+  const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.02, 40), mat(0xd9584b)); rug.position.set(0.3, 0.012, 1.3); rug.receiveShadow = true; world.add(rug);
+  const rug2 = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.02, 40), mat(0xf2c94c)); rug2.position.set(0.3, 0.02, 1.3); rug2.receiveShadow = true; world.add(rug2);
+  const rug3 = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.02, 40), mat(0xd9584b)); rug3.position.set(0.3, 0.028, 1.3); rug3.receiveShadow = true; world.add(rug3);
+}
+// ----- the window: a painted sky that goes through a whole day (sun, sunset, stars, moon, the street's roofs)
+const wc = document.createElement('canvas'); wc.width = 512; wc.height = 404; const wx = wc.getContext('2d'); const wtex = new THREE.CanvasTexture(wc); wtex.colorSpace = THREE.SRGBColorSpace;
+{ const pane = new THREE.Mesh(new THREE.PlaneGeometry(WW, WH), new THREE.MeshBasicMaterial({ map: wtex, toneMapped: false })); pane.position.set(WX, WY, ZW + 0.012); world.add(pane);
+  const F = 0xf3efe6; for (const [w, h, x, y] of [[WW + 0.2, 0.1, 0, WH / 2 + 0.05], [WW + 0.2, 0.1, 0, -WH / 2 - 0.05], [0.1, WH, -WW / 2 - 0.05, 0], [0.1, WH, WW / 2 + 0.05, 0], [0.05, WH, 0, 0], [WW, 0.05, 0, 0.12]]) { const b = box(w, h, 0.07, F, WX + x, WY + y, ZW + 0.04); b.castShadow = false; world.add(b); }
+  world.add(box(WW + 0.5, 0.07, 0.22, F, WX, WY - WH / 2 - 0.13, ZW + 0.11));
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const c = box(0.12, WH + 0.5, 0.06, k % 2 ? 0xe9b93c : 0xf2c94c, WX + s * (WW / 2 + 0.2 + k * 0.12), WY - 0.02, ZW + 0.06 + (k % 2) * 0.03); c.castShadow = false; world.add(c); } }
+const STARS = []; { const R = rng(5); for (let i = 0; i < 46; i++) STARS.push([R() * 512, R() * 250, 0.8 + R() * 1.6]); }
+const ROOFS = []; { const R = rng(12); let x = -10; while (x < 520) { const w = 34 + R() * 52, h = 50 + R() * 95; ROOFS.push([x, w, h, R()]); x += w + 2; } }
+const hex = (a, b, u) => { const c = new THREE.Color(a).lerp(new THREE.Color(b), clamp(u)); return '#' + c.getHexString(); };
+const sunAlt = (tod) => Math.cos((tod - 12.25) / 24 * Math.PI * 2);
+const dayOf = (tod) => smooth((sunAlt(tod) + 0.22) / 0.5);
+function drawWindow(tod) {
+  const alt = sunAlt(tod), d = dayOf(tod), g = Math.exp(-Math.pow((alt + 0.05) / 0.24, 2));
+  const gr = wx.createLinearGradient(0, 0, 0, 404); gr.addColorStop(0, hex(hex(0x071033, 0x2f7fe0, d), 0x6a3f95, 0.45 * g)); gr.addColorStop(0.62, hex(hex(0x16224f, 0x9fd0f7, d), 0xff8f4a, 0.8 * g)); gr.addColorStop(1, hex(hex(0x1f2c5e, 0xd4ecfb, d), 0xffb35a, 0.9 * g));
+  wx.fillStyle = gr; wx.fillRect(0, 0, 512, 404);
+  if (d < 0.6) { wx.fillStyle = `rgba(255,255,255,${(0.95 * (1 - d / 0.6)).toFixed(3)})`; for (const [x, y, r] of STARS) { wx.beginPath(); wx.arc(x, y, r, 0, 6.3); wx.fill(); } }
+  const ps = (tod - 6.25) / 12; if (ps > -0.05 && ps < 1.05) { const x = lerp(40, 472, ps), y = 380 - 300 * Math.sin(Math.PI * clamp(ps)); const rg = wx.createRadialGradient(x, y, 6, x, y, 90); rg.addColorStop(0, 'rgba(255,244,190,.95)'); rg.addColorStop(0.3, 'rgba(255,230,150,.45)'); rg.addColorStop(1, 'rgba(255,230,150,0)'); wx.fillStyle = rg; wx.fillRect(x - 90, y - 90, 180, 180); wx.fillStyle = '#fff6c8'; wx.beginPath(); wx.arc(x, y, 30, 0, 6.3); wx.fill(); }
+  const pm = ((tod - 18.6 + 48) % 24) / 11.4; if (pm > 0 && pm < 1) { const x = lerp(50, 462, pm), y = 360 - 285 * Math.sin(Math.PI * pm); wx.fillStyle = 'rgba(210,225,255,.16)'; wx.beginPath(); wx.arc(x, y, 46, 0, 6.3); wx.fill(); wx.fillStyle = '#eef2ff'; wx.beginPath(); wx.arc(x, y, 25, 0, 6.3); wx.fill(); wx.fillStyle = 'rgba(160,175,215,.55)'; for (const [a, b, r] of [[-8, -5, 6], [7, 6, 4.5], [3, -11, 3.5]]) { wx.beginPath(); wx.arc(x + a, y + b, r, 0, 6.3); wx.fill(); } }
+  for (const [x, w, h, s] of ROOFS) { wx.fillStyle = hex(hex(0x0a1126, 0x6b84a3, d), 0x3a2a4a, 0.5 * g); wx.fillRect(x, 404 - h, w, h); if (s > 0.6) { wx.beginPath(); wx.moveTo(x - 3, 404 - h); wx.lineTo(x + w / 2, 404 - h - 22); wx.lineTo(x + w + 3, 404 - h); wx.fill(); }
+    const lit = 1 - smooth(seg(d, 0.15, 0.6)); for (let i = 0; i < Math.floor(w / 15); i++) for (let j = 0; j < Math.floor(h / 22); j++) { const r = Math.sin(x * 12.9 + i * 78.2 + j * 37.7) * 43758.5; const f = r - Math.floor(r); wx.fillStyle = f < 0.42 ? `rgba(255,214,120,${(0.2 + 0.8 * lit).toFixed(3)})` : hex(hex(0x131b36, 0x8fb0d0, d), 0x2a2040, 0.4 * g); if (f < 0.42 && lit < 0.05) wx.fillStyle = hex(0x131b36, 0xb9d6ee, d); wx.fillRect(x + 4 + i * 15, 404 - h + 8 + j * 22, 8, 11); } }
+  wtex.needsUpdate = true; return [d, g];
+}
+// ----- the pull-down chart in front of the window: twelve day tiles, then thirty-two year tiles
+const CW = 2.14, CH = 1.56, CTOP = WY + WH / 2 + 0.2, ZC = ZW + 0.17;
+{ const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, CW + 0.16, 10).rotateZ(Math.PI / 2), mat(0x7a5a3c)); tube.position.set(WX, CTOP + 0.04, ZC); world.add(tube); for (const s of [-1, 1]) world.add(box(0.06, 0.2, 0.2, 0x59626e, WX + s * (CW / 2 + 0.1), CTOP + 0.06, ZC - 0.06)); }
+const sheet = box(CW, CH, 0.025, 0xf6f1e4, WX, CTOP - CH / 2, ZC); world.add(sheet); const bar = box(CW + 0.08, 0.06, 0.06, 0x7a5a3c, WX, CTOP - CH, ZC); world.add(bar);
+const head = box(CW, 0.2, 0.03, 0x2f56d6, WX, CTOP - 0.1, ZC + 0.005); head.castShadow = false; world.add(head);
+const OFF = new THREE.Color(0xc4c9d6), ON = new THREE.Color(0xffb720), HOT = new THREE.Color(0xfff0b0);
+function tiles(cols, rows, s, pitch, y0) { const a = []; for (let i = 0; i < cols * rows; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(s, s, 0.035), new THREE.MeshBasicMaterial({ color: OFF.clone() })); const c = i % cols, r = Math.floor(i / cols); m.userData = { x: WX + (c - (cols - 1) / 2) * pitch, y: y0 - r * pitch, s }; m.position.set(m.userData.x, m.userData.y, ZC + 0.03); world.add(m); a.push(m); } return a; }
+const dayT = tiles(6, 2, 0.25, 0.3, CTOP - 0.6), yearT = tiles(8, 4, 0.19, 0.235, CTOP - 0.46);
+function setTiles(arr, show, n, roll, t, pulse) { for (let i = 0; i < arr.length; i++) { const m = arr[i], u = m.userData; m.visible = show && (CTOP - u.y + u.s / 2 + 0.05) < CH * roll; if (!m.visible) continue;
+    const f = clamp(n - i); m.material.color.copy(OFF).lerp(ON, f > 0 ? 1 : 0); if (f > 0 && f < 1) { m.scale.set(Math.max(0.08, f), 1, 1.2); m.position.x = u.x - u.s * (1 - Math.max(0.08, f)) / 2; } else { m.scale.set(1, 1, f > 0 ? 1.2 : 1); m.position.x = u.x; }
+    if (f >= 1 && n - i < 1.6) m.material.color.lerp(HOT, 1 - (n - i - 1) / 0.6); if (f > 0 && pulse) m.material.color.lerp(HOT, pulse * (0.5 + 0.5 * Math.sin(t * 7 - i * 0.5))); } }
+// calendar pages that tear off and fly as the years go by
+const pages = []; for (let i = 0; i < 26; i++) { const p = box(0.22, 0.28, 0.008, i % 3 ? 0xffffff : 0xffe9a8); p.castShadow = false; p.userData = { r: Rr(), r2: Rr(), r3: Rr() }; world.add(p); pages.push(p); }
+// ----- desk, chair, lamp, the counter, books
+const DT = 1.05, DZ = 2.0;
+{ world.add(box(3.6, 0.08, 0.95, 0x8f5d38, -0.1, DT - 0.04, DZ)); world.add(box(3.46, DT - 0.1, 0.05, 0x7a4e2e, -0.1, (DT - 0.1) / 2, DZ + 0.42)); for (const x of [-1.8, 1.6]) world.add(box(0.09, DT - 0.08, 0.09, 0x6b4426, x, (DT - 0.08) / 2, DZ - 0.4));
+  world.add(box(0.62, 1.0, 0.08, 0x2a48b8, HX, SEAT + 0.5, HZ - 0.32)); world.add(box(0.62, 0.08, 0.6, 0x2a48b8, HX, SEAT - 0.04, HZ - 0.02)); world.add(box(0.1, SEAT - 0.08, 0.1, 0x59626e, HX, (SEAT - 0.08) / 2, HZ - 0.02));
+  const cols = [0xe2574c, 0x2bb673]; for (let k = 0; k < 2; k++) { const b = box(0.5 - k * 0.04, 0.045, 0.3, cols[k], 0.22, DT + 0.0225 + k * 0.045, DZ + 0.05); b.rotation.y = 0.06 - k * 0.1; world.add(b); }
+  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.13, 10), mat(0xf5f5f5)); mug.position.set(0.74, DT + 0.065, DZ + 0.1); mug.castShadow = true; world.add(mug);
+  for (let k = 0; k < 3; k++) { const pn = box(0.018, 0.17, 0.018, [0x2f56d6, 0xe2574c, 0x2bb673][k], 0.72 + k * 0.025, DT + 0.17, DZ + 0.1); pn.rotation.z = (k - 1) * 0.2; world.add(pn); } }
+// a floor lamp in the corner behind you
+const lampHead = V(-1.72, 2.0, -2.35);
+const shadeM = new THREE.MeshStandardMaterial({ color: 0xf2994a, flatShading: true, emissive: 0xffb45a, emissiveIntensity: 1, side: THREE.DoubleSide });
+{ const b = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.06, 12), mat(0x3a3f47)); b.position.set(lampHead.x, 0.03, lampHead.z); world.add(b); world.add(box(0.05, 1.9, 0.05, 0x3a3f47, lampHead.x, 0.95, lampHead.z));
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 0.42, 10, 1, true), shadeM); sh.position.copy(lampHead); world.add(sh); }
+const bulbM = new THREE.MeshBasicMaterial({ color: 0xfff0c0 }); { const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), bulbM); bulb.position.copy(lampHead).add(V(0, -0.05, 0)); world.add(bulb); }
+const lampL = new THREE.PointLight(0xffb86b, 10, 10, 1.7); lampL.position.copy(lampHead).add(V(0.25, -0.1, 0.45)); world.add(lampL);
+const fillL = new THREE.PointLight(0xffc98a, 4, 8, 1.6); fillL.position.set(-1.9, 2.3, 3.4); world.add(fillL);
+const winL = new THREE.PointLight(0xcfe4ff, 0, 10, 1.6); winL.position.set(WX, WY, ZW + 0.9); world.add(winL);
+// the counter: a chunky desk counter with a lit display
+const cc = document.createElement('canvas'); cc.width = 640; cc.height = 150; const cx = cc.getContext('2d'); const ctex = new THREE.CanvasTexture(cc); ctex.colorSpace = THREE.SRGBColorSpace;
+const counter = new THREE.Group(); { counter.add(box(0.6, 0.2, 0.16, 0x232a40, 0, 0.1, 0)); counter.add(box(0.64, 0.03, 0.2, 0x151a2c, 0, 0.015, 0));
+  const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.129), new THREE.MeshBasicMaterial({ map: ctex, toneMapped: false })); disp.position.set(0, 0.105, 0.082); counter.add(disp);
+  const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 12), mat(0xe2574c)); btn.position.set(0.22, 0.21, 0); counter.add(btn); counter.userData.btn = btn;
+  counter.position.set(0.22, DT + 0.09, DZ + 0.05); counter.rotation.x = -0.1; world.add(shadowAll(counter, true, false)); }
+if (new URLSearchParams(location.search).get('clean') === '1') counter.visible = false;      // the cover frame is filmed without the counter (the title sits there)
+let _cnt = '';
+function drawCounter(n) { const s = fmt(n); if (s === _cnt) return; _cnt = s; cx.fillStyle = '#0b1020'; cx.fillRect(0, 0, 640, 150); cx.fillStyle = 'rgba(255,214,74,.10)'; cx.font = '800 80px Inter, Arial'; cx.textAlign = 'right'; cx.textBaseline = 'middle'; cx.fillText('8,888,888,888', 622, 79); cx.fillStyle = '#ffd64a'; cx.shadowColor = 'rgba(255,200,60,.8)'; cx.shadowBlur = 14; cx.fillText(s, 622, 79); cx.shadowBlur = 0; ctex.needsUpdate = true; }
+// ----- the rest of the room: shelf, posters, string lights, bed, plant
+{ world.add(box(1.9, 0.07, 0.3, 0x8f5d38, -1.75, 3.25, ZW + 0.16)); const bc = [0xe2574c, 0xf2c94c, 0x2bb673, 0x9b59b6, 0xf2994a, 0x1abc9c, 0xe6e6e6, 0x2f56d6]; let x = -2.6; for (let k = 0; k < 9; k++) { const w = 0.07 + Rr() * 0.06, h = 0.3 + Rr() * 0.16; const b = box(w, h, 0.22, bc[k % 8], x + w / 2, 3.285 + h / 2, ZW + 0.16); if (k === 8) b.rotation.z = -0.3; world.add(b); x += w + 0.012; }
+  const gl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 1), mat(0x2f86c9)); gl.position.set(-1.2, 3.52, ZW + 0.16); gl.castShadow = true; world.add(gl); world.add(box(0.12, 0.07, 0.12, 0x3a3f47, -1.2, 3.32, ZW + 0.16));
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.05, 0.2, 8), mat(0xf2c94c, { metalness: 0.6, roughness: 0.35 })); tr.position.set(-0.98, 3.44, ZW + 0.16); world.add(tr); world.add(box(0.14, 0.06, 0.14, 0x3a3f47, -0.98, 3.31, ZW + 0.16));
+  // posters
+  const poster = (x, y, w, h, c1, c2, kind) => { const g = new THREE.Group(); const p = box(w, h, 0.02, c1, 0, 0, 0); p.castShadow = false; g.add(p); if (kind === 0) { const s = new THREE.Mesh(new THREE.CircleGeometry(w * 0.28, 20), new THREE.MeshLambertMaterial({ color: c2 })); s.position.z = 0.012; s.position.y = h * 0.08; g.add(s); const r = new THREE.Mesh(new THREE.RingGeometry(w * 0.36, w * 0.42, 24), new THREE.MeshLambertMaterial({ color: 0xffe9a8, side: THREE.DoubleSide })); r.position.z = 0.013; r.position.y = h * 0.08; r.scale.y = 0.35; r.rotation.z = 0.3; g.add(r); }
+    else { for (let k = 0; k < 3; k++) { const b = box(w * 0.7 - k * 0.12, h * 0.1, 0.01, k % 2 ? 0xffffff : c2, 0, h * 0.25 - k * h * 0.2, 0.012); b.castShadow = false; g.add(b); } } g.position.set(x, y, ZW + 0.012); world.add(g); };
+  poster(-2.85, 2.2, 0.95, 1.3, 0x1b2550, 0xf2994a, 0); poster(-1.75, 4.45, 1.2, 0.85, 0xe2574c, 0xf2c94c, 1); poster(3.25, 2.7, 0.9, 1.25, 0x2bb673, 0xf5f5f5, 1); poster(0.3, 4.85, 0.8, 0.6, 0xf2c94c, 0x2f56d6, 1);
+  // bed on the left, plant and a beanbag on the right
+  world.add(box(2.1, 0.45, 3.4, 0xe9e6df, -3.45, 0.42, -0.2)); world.add(box(2.16, 0.2, 3.46, 0x6b4426, -3.45, 0.12, -0.2)); world.add(box(2.14, 0.14, 2.3, 0x2f56d6, -3.45, 0.7, 0.35)); world.add(box(1.5, 0.18, 0.6, 0xffffff, -3.45, 0.74, -1.5)); world.add(box(2.16, 1.2, 0.12, 0x6b4426, -3.45, 0.7, -1.95));
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.42, 8), mat(0xc96a4a)); pot.position.set(2.45, 0.21, -2.4); pot.castShadow = true; world.add(pot); for (let k = 0; k < 5; k++) { const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3 + Rr() * 0.2, 0), mat([0x3fa35a, 0x2e8b4a, 0x58b868][k % 3])); lf.position.set(2.45 + (Rr() - 0.5) * 0.5, 0.75 + k * 0.24, -2.4 + (Rr() - 0.5) * 0.4); lf.castShadow = true; world.add(lf); }
+  const bb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 1), mat(0x9b59b6)); bb.scale.y = 0.6; bb.position.set(2.75, 0.34, -0.7); bb.castShadow = true; bb.receiveShadow = true; world.add(bb); }
+const fairy = []; { const cols = [0xffd98a, 0xff9ab0, 0x9fd6ff, 0xb8f0c0]; for (let i = 0; i <= 26; i++) { const u = i / 26, x = lerp(-4.4, 4.4, u), y = 4.1 - 0.42 * Math.sin(Math.PI * ((u * 3) % 1)) ; const m = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), new THREE.MeshBasicMaterial({ color: cols[i % 4] })); m.position.set(x, y, ZW + 0.08); world.add(m); fairy.push(m); if (i < 26) { const u2 = (i + 1) / 26, x2 = lerp(-4.4, 4.4, u2), y2 = 4.1 - 0.42 * Math.sin(Math.PI * ((u2 * 3) % 1)); const w = box(Math.hypot(x2 - x, y2 - y), 0.012, 0.012, 0x1a1f33, (x + x2) / 2, (y + y2) / 2 + 0.05, ZW + 0.05); w.rotation.z = Math.atan2(y2 - y, x2 - x); w.castShadow = false; world.add(w); } } }
+
+// you at fifteen, and you at forty-six
+const mkHero = (hair, sc) => { const p = person(rng(2), 'sit', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: false, skin: 0xe0ac7e, hair, shoe: 0xffffff }); p.scale.setScalar(sc); p.position.set(HX, SEAT - 0.1, HZ); p.rotation.y = 0.22; world.add(p); return p; };
+const hero = mkHero(0x2b1b12, 1.0), older = mkHero(0x9aa0a8, 1.07); { const h = older.userData.hips; h.add(box(0.17, 0.035, 0.03, 0x8a9098, 0, 0.745, 0.137)); }
+const post = makePost(renderer, world, cam, { bloom: 0.26, bloomThreshold: 0.88, warm: 0.035, sat: 1.14 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { day: L[2] - 0.3, mil: L[5] - 0.3, bil: L[8] - 0.3, rev: L[12] - 0.3, note: L[13] - 0.3, age: L[15] - 0.3, fin: L[16] - 0.3, end: L[17] - 0.25 };
+const D0 = L[3] + 0.2, D1 = L[4] + 2.5;                                   // the day that goes past the window while the day's sum is done
+const M0 = L[6] + 0.3, M1 = L[7] + 1.1, B0 = L[9] + 0.3, B1 = L[12] + 0.15, N0 = L[13] + 0.1, N1 = L[15] - 0.5, AGE = L[15] + 1.25;
+const EVE = 19.6;                                                          // the story starts in the evening
+function state(t) {
+  let tod = EVE, count, days = 0, years = 0;
+  if (t < D0) count = 1 + Math.floor(Math.max(0, t - L[0] + 0.02));
+  else if (t < T.mil + 0.3) { const du = seg(t, D0, D1); tod = EVE + 24 * du; count = Math.max(1 + Math.floor(D0 - L[0]), DAY_S * du); }
+  else if (t < T.bil + 0.3) { const u = easeIO(seg(t, M0, M1)); count = lerp(DAY_S, 1e6, u); days = count / DAY_S; }
+  else { const u = seg(t, B0, B1); count = lerp(1e6, 1e9, u); days = MIL_D; years = t < B0 ? 0 : count / DAY_S / 365.25; }
+  if (t >= T.note && t < T.age) tod = EVE + 24 * easeIO(seg(t, N0, N1));
+  return { tod, count, days, years };
+}
+function camPath(keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); }
+const _c = new THREE.Color(); let S = null;
+function frame(t) {
+  S = state(t); const [d, g] = drawWindow(S.tod); drawCounter(S.count);
+  // the chart rolls down for the million and the billion, and up again for the last day and night
+  const roll = t < T.mil ? 0 : (t < T.note ? easeOut(seg(t, T.mil + 0.05, T.mil + 0.7)) : 1 - easeIO(seg(t, T.note + 0.1, T.note + 0.8)));
+  const r = Math.max(roll, 0.02); sheet.scale.y = r; sheet.position.y = CTOP - CH * r / 2; bar.position.y = CTOP - CH * r; sheet.visible = bar.visible = head.visible = true; head.visible = roll > 0.14;
+  head.material = mat(t < T.bil ? 0x2f56d6 : 0xe2574c);
+  const swap = t >= T.bil ? easeOut(seg(t, T.bil, T.bil + 0.35)) : 0;
+  setTiles(dayT, t >= T.mil && t < T.bil, S.days, roll, t, 0); setTiles(yearT, t >= T.bil, S.years, roll * (t < T.note ? Math.max(swap, 0.001) : 1), t, t >= T.rev && t < T.note ? 0.6 : 0);
+  for (let i = 0; i < pages.length; i++) { const p = pages[i], ti = B0 + (B1 - B0 - 0.6) * i / pages.length, u = (t - ti) / 1.25; p.visible = u > 0 && u < 1 && t < T.rev + 0.9; if (!p.visible) continue; const q = p.userData;
+    p.position.set(WX - 0.4 + q.r * 0.8 + (q.r2 - 0.5) * 1.6 * u - 0.5 * u, CTOP - 0.7 - q.r3 * 0.5 + 0.9 * u - 2.6 * u * u, ZC + 0.1 + 1.9 * u * (0.5 + q.r)); p.rotation.set(u * 5 * (q.r + 0.4), u * 4 * q.r2, u * 6 * (q.r3 - 0.5)); p.scale.setScalar(u > 0.8 ? (1 - u) / 0.2 : 1); }
+  // light: the lamp at night, the window by day
+  const night = 1 - d; hemi.intensity = 0.42 + 0.95 * d; hemi.color.set(0x8fa2e8).lerp(_c.set(0xe6f0ff), d); key.intensity = 0.55 + 1.75 * d; key.color.set(0x8ea4ff).lerp(_c.set(0xffe9cc), d).lerp(_c.set(0xffb070), 0.5 * g);
+  lampL.intensity = 14 * night; fillL.intensity = 2.2 + 5 * night; shadeM.emissiveIntensity = 0.15 + 1.6 * night; bulbM.color.set(0x8a8a80).lerp(_c.set(0xfff0c0), night); winL.intensity = (9 * d + 3 * g) * (1 - 0.8 * roll); winL.color.set(0xcfe4ff).lerp(_c.set(0xffa060), g);
+  for (let i = 0; i < fairy.length; i++) fairy[i].scale.setScalar(1 + 0.25 * Math.sin(t * 2.2 + i * 1.7));
+  counter.userData.btn.position.y = 0.21 - 0.01 * Math.max(0, Math.sin(t * Math.PI * 2 - 0.4));
+  // you, counting on your fingers once a second
+  const old = t >= AGE && t < T.end + 1; hero.visible = !old; older.visible = old;
+  for (const p of [hero, older]) { const u = p.userData; u.pose(0, 'sit'); u.lL.rotation.x = u.lR.rotation.x = -1.15; u.aL.rotation.x = -0.75; u.aL.rotation.z = 0.25; u.aR.rotation.x = -2.25 + 0.28 * Math.sin(t * Math.PI * 2); u.aR.rotation.z = 0.18; u.hips.rotation.y = 0.06 * Math.sin(t * 0.9);
+    if (t < T.day) { const s = smooth(seg(t, L[1] + 0.4, L[1] + 0.8)) * (1 - smooth(seg(t, T.day - 0.5, T.day - 0.1))); u.aL.rotation.x = lerp(-0.75, -1.2, s); u.aL.rotation.z = lerp(0.25, -0.8, s); u.aR.rotation.z = lerp(0.18, 0.8, s); u.aR.rotation.x = lerp(u.aR.rotation.x, -1.2, s); }      // a shrug at "take a guess"
+    if (t >= T.rev && t < T.note) { u.aL.rotation.x = u.aR.rotation.x = -2.75; u.aL.rotation.z = -0.4; u.aR.rotation.z = 0.4; }                                             // hands up at the answer
+    if (t >= T.note && t < T.age) { const sl = smooth(seg(S.tod - EVE, 4, 7)) * (1 - smooth(seg(S.tod - EVE, 11, 13))); u.hips.rotation.x = -0.12 + 0.22 * sl; u.aR.rotation.x = lerp(u.aR.rotation.x, -0.9, sl); }
+    if (t >= T.age && t < T.fin) { u.aR.rotation.x = -0.75; u.aR.rotation.z = -0.25; u.hips.rotation.y = 0; } }
+  // camera
+  const LK = V(0.06, 1.72, ZW);
+  if (t < T.day) camPath([[0, V(0.12, 1.86, 5.9), LK, 50], [L[1], V(0.08, 1.8, 5.3), LK, 50], [T.day, V(0.06, 1.77, 5.1), LK, 50]], t);
+  else if (t < T.mil) camPath([[T.day, V(0.06, 1.75, 5.0), LK, 50], [T.mil, V(0.06, 1.75, 4.75), LK, 50]], t);
+  else if (t < T.bil) camPath([[T.mil, V(0.0, 1.75, 5.05), LK, 50], [T.bil, V(0.08, 1.75, 4.8), LK, 50]], t);
+  else if (t < T.rev) camPath([[T.bil, V(0.14, 1.75, 5.1), LK, 50], [T.rev, V(0.06, 1.75, 4.8), LK, 50]], t);
+  else if (t < T.note) camPath([[T.rev, V(0.08, 1.75, 4.85), LK, 50], [T.note, V(0.08, 1.75, 4.6), LK, 50]], t);
+  else if (t < T.age) camPath([[T.note, V(0.3, 2.15, 6.7), V(-0.1, 1.55, ZW), 50], [T.age, V(0.05, 1.95, 5.7), V(-0.1, 1.6, ZW), 50]], t);
+  else if (t < T.fin) camPath([[T.age, V(-0.32, 1.72, 3.8), V(-0.52, 1.56, HZ), 46], [T.fin, V(-0.36, 1.72, 3.62), V(-0.52, 1.56, HZ), 46]], t);
+  else camPath([[T.fin, V(0.06, 1.76, 5.0), LK, 50], [L[17], V(0.1, 1.86, 5.7), LK, 50], [DUR, V(0.1, 1.9, 5.95), LK, 50]], t);
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const ta = t < T.day - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.day - 0.5, T.day - 0.1)) : 0;
+  O.set(O.title, 'How long would it<br>take to <em>count</em><br>to a <em>billion</em>?'); O.show(O.title, ta); O.title.style.top = '400px'; O.title.style.fontSize = '84px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  if (t >= T.mil + 0.5 && t < T.bil) { chip = 'One tile = one day'; cha = win(T.mil + 0.5, T.bil); } else if (t >= T.bil + 0.4 && t < T.note) { chip = 'One tile = one year'; cha = win(T.bil + 0.4, T.note); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '322px';
+  // the sum, built line by line as it is spoken: one card for each step of the problem
+  let html = '', ca2 = 0;
+  if (t >= T.day && t < T.mil) { ca2 = win(T.day, T.mil); html = '<div class="h">Step 1 · one day</div>' + row(seg(t, L[3] + 0.2, L[3] + 0.5), '60 s × 60 min × 24 h') + row(seg(t, L[4] + 0.5, L[4] + 0.8), '= <b>86,400</b> seconds'); }
+  else if (t >= T.mil && t < T.bil) { ca2 = win(T.mil, T.bil); html = '<div class="h">Step 2 · a million</div>' + row(seg(t, L[6] + 0.3, L[6] + 0.6), '1,000,000 ÷ 86,400') + row(seg(t, L[7] + 0.3, L[7] + 0.6), '= <b>11.57</b> days'); }
+  else if (t >= T.bil && t < T.note) { ca2 = win(T.bil, T.note); html = '<div class="h">Step 3 · a billion</div>' + row(seg(t, L[9] + 0.3, L[9] + 0.6), '1,000,000,000 ÷ 86,400') + row(seg(t, L[10] + 0.3, L[10] + 0.6), '= <b>11,574</b> days') + row(seg(t, L[11] + 0.4, L[11] + 0.7), '÷ 365.25' + `<span style="opacity:${seg(t, L[12] + 0.15, L[12] + 0.4).toFixed(3)}"> = <b>31.7 years</b></span>`); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '720px';
+  if (t >= L[0] + 0.5 && t < T.day) { O.hudSet('Counting out loud', String(Math.round(S.count)), 'One number\nevery second'); ha = win(L[0] + 0.5, T.day); O.hud.style.top = '730px'; }
+  else if (t >= L[3] && t < T.mil) { const du = seg(t, D0, D1); O.hudSet('Seconds counted today', fmt(DAY_S * du), 'Hour ' + Math.min(24, Math.floor(du * 24)) + ' of 24\none number a second'); ha = win(L[3], T.mil); O.hud.style.top = '664px'; }
+  else if (t >= L[6] && t < T.bil) { O.hudSet('Counting to a million', fmt(S.count), 'Day ' + Math.min(12, Math.floor(S.days) + 1) + '\n86,400 numbers a day'); ha = win(L[6], T.bil); O.hud.style.top = '664px'; }
+  else if (t >= L[9] && t < T.rev) { O.hudSet('Counting to a billion', fmt(S.count), 'Year ' + Math.min(32, Math.floor(S.years) + 1) + '\n11,574 days in all'); ha = win(L[9], T.rev); O.hud.style.top = '728px'; }
+  else if (t >= T.rev + 0.2 && t < T.note) { O.hudSet('Counting to a billion', '31.7 years', 'One number a second\nwith no stops at all'); ha = win(T.rev + 0.2, T.note); O.hud.style.top = '728px'; }
+  else if (t >= T.note + 0.3 && t < T.age) { O.hudSet('Counting to a billion', '31.7 years', 'Day and night\nno sleep, no meals'); ha = win(T.note + 0.3, T.age); O.hud.style.top = '420px'; }
+  else if (t >= T.age + 0.3 && t < T.fin) { O.hudSet('Start at 15', t < AGE ? '+ 31.7 years' : 'Finish at 46', '15 + 31.7 years = 46.7'); ha = win(T.age + 0.3, T.fin); O.hud.style.top = '420px'; }
+  else if (t >= T.fin + 0.3 && t < T.end) { O.hudSet('One number a second', '≈ 32 years', 'A million: 11.6 days\nA billion: 31.7 years'); ha = win(T.fin + 0.3, T.end); O.hud.style.top = '420px'; }
+  O.show(O.hud, ha);
+  // the age tag above your head in the close shot
+  let aa = 0; if (t >= T.age + 0.25 && t < T.fin) { aa = win(T.age + 0.25, T.fin); const old = t >= AGE, p = (old ? older : hero), q = proj(V(HX, p.position.y + (old ? 1.42 : 1.3), HZ), cam); ageLab.innerHTML = 'Age<b>' + (old ? '46' : '15') + '</b>'; ageLab.style.left = Math.round(clamp(q[0] - 75, 50, 760)) + 'px'; ageLab.style.top = Math.round(Math.max(600, q[1] - 118)) + 'px'; ageLab.style.width = '150px'; }
+  O.show(ageLab, aa);
+  let fl = 0; for (const [a, dd, k] of [[T.day, 0.3, 0.5], [T.mil, 0.3, 0.5], [T.bil, 0.3, 0.5], [T.rev, 0.25, 0.35], [T.note, 0.3, 0.5], [T.age, 0.3, 0.5], [AGE, 0.35, 0.6], [T.fin, 0.3, 0.5]]) if (t >= a - 0.06 && t < a + dd) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + dd)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

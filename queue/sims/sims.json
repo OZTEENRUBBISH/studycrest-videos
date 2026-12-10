@@ -667,6 +667,17 @@
     "https://britannica.com/science/standard-atmosphere-unit-of-measurement",
     "https://www.grundfos.com/au/learn/research-and-insights/suction-lift"
    ]
+  },
+  {
+   "file": "sim-51-billion.mp4",
+   "title": "How long would it take to count to a billion?",
+   "made": "2026-12-11",
+   "caption": "You start counting out loud, one number a second, and never stop. How long until you reach a billion? Work it out: a day has 60 × 60 × 24 = 86,400 seconds. A million ÷ 86,400 is about 11.6 days. A billion is a thousand millions, so it takes a thousand times longer: 11,574 days, and ÷ 365.25 that's nearly 32 years, counting day and night without one break. Start at 15, finish at 46. A million takes days. A billion takes decades. 🔢\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #maths #billion #numbers #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): counting out loud at one number a second, how long to reach a billion? The rate of one number a second is the film's stated assumption, not a measured figure. Seconds in a day: 60 × 60 × 24 = 86,400 (the day of 86,400 SI seconds; IAU: 'the astronomical unit of time is 1 day (d) of 86,400 SI seconds (s)'). A million: 1,000,000 ÷ 86,400 = 11.574 days (said 'about eleven and a half days', shown 11.57; the end card rounds it to 11.6). A billion is a thousand millions (10^9 = 1,000 × 10^6, the short-scale billion used in English today), so 1,000,000,000 ÷ 86,400 = 11,574.07 days ('eleven thousand, five hundred and seventy-four days'). Years: ÷ 365.25 days (the Julian year; IAU: 'a Julian year of 365.25 days (31.5576 million seconds)'; Britannica: 'an interval of 365.25 d, or 31,557,600 s'; average Gregorian year 365.2425 d) = 31.69 years, said 'nearly thirty-two years', shown 31.7; with 365 or 365.2425 days it is still 31.7. Age: 15 + 31.69 = 46.69, so 'start at fifteen, and you finish at forty-six' (shown 15 + 31.7 = 46.7). 'Big numbers take far longer to say' is stated without a figure: most numbers near a billion have many more syllables than can be said in a second, so the real time would be longer still. Sums asserted in audio_billion.py and billion.html. On screen: twelve day tiles (the twelfth filled to 0.57) and thirty-two year tiles (the last filled to 0.69) on a pull-down chart, labelled 'one tile = one day' and 'one tile = one year'; the window shows one whole day going past while 86,400 is worked out. Voice: Kokoro (huggingface.co and the Gemini key not available in this run), every line checked by Whisper; DUR 45.0 s, 128 words. Sources read 11 Dec 2026.",
+   "sources": [
+    "https://iauarchive.eso.org/public/themes/measuring/",
+    "https://www.britannica.com/science/time/Lengths-of-years-and-months"
+   ]
   }
  ]
 }
