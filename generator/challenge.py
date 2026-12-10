@@ -104,6 +104,15 @@ CH = {
     fix_say="Fix it, and it's one hundred and twenty kilometres an hour.", fix_show="Fix it, and it's 120 km/h.",
     result=["*120 km/h*,", "not 2."],
     hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#physics #physicsstudent #science #stem"),
+ # 250 mL = 0.250 L; n = 2 x 0.250 = 0.5 mol. Wrong: 2 x 250 = 500 mol (millilitres used as litres).
+ "chemistry-concentration": dict(tag="CHEMISTRY · MOLES", hook="teacher",
+    q="A flask holds 250 mL of a 2 mol/L salt solution. How many moles of salt are in it?",
+    lines=["n = c × V", "= 2 × 250", "= 500 mol"], wrong=1,
+    hint="250 mL is 0.250 L, not 250 L", fix="= 2 × 0.250", final="= 0.5 mol",
+    why="The volume's in millilitres, not litres.", why_show="The volume's in millilitres, not litres.",
+    fix_say="Fix it, and you get half a mole.", fix_show="Fix it, and you get 0.5 mol.",
+    result=["*0.5 mol*,", "not 500."],
+    hook_caption="Your teacher would take marks here. Where?", hashtags="#chemistry #chemistrystudent #science #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
