@@ -540,6 +540,12 @@
    "kind": "fix",
    "due_at": "2026-12-11T12:00:00+11:00",
    "buffer_post_id": "6b1ad356800fdb40647eb760"
+  },
+  {
+   "file": "sim-51-billion",
+   "kind": "sim",
+   "due_at": "2026-12-12T00:00:00+11:00",
+   "buffer_post_id": "6b1ad85cea86e2047b018ee7"
   }
  ],
  "making": []
