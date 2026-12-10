@@ -258,7 +258,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `economics-gdp-per-person` (not knowing why an answer is wrong: a trillion taken as a thousand million in GDP per person, $60 where the answer is $60,000, the hint asks how big a trillion is; 9 Dec 2026),
 `accounting-markup` (silly slips: a 40% markup used as the whole number 40, $3,280 for an $80 jacket where the answer is $112, the hint asks what 40% is as a decimal; 9 Dec 2026),
 `maths-night-before` (leaving study to the night before: exam in the morning and rushing, the depth of a tank left in centimetres, 240 m³ where the answer is 2.4 m³; 10 Dec 2026),
-`chemistry-percent-yield` (not knowing why an answer is wrong: the two masses the wrong way round in a percentage yield, 125% where the answer is 80%, the hint asks which mass is the actual yield; 10 Dec 2026).
+`chemistry-percent-yield` (not knowing why an answer is wrong: the two masses the wrong way round in a percentage yield, 125% where the answer is 80%, the hint asks which mass is the actual yield; 10 Dec 2026),
+`physics-pressure` (silly slips: the area left in square centimetres in P = F ÷ A, 2 Pa where the answer is 20,000 Pa, the hint asks whether the area is in square metres; 11 Dec 2026).
 
 ## Challenge reels (`challenge.py`): every new Instagram reel from 9 Dec 2026
 

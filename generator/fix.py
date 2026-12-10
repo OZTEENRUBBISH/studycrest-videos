@@ -485,6 +485,28 @@ FIX = {
             ("The real answer? Eighty percent!", "reveal", "final", "The real answer? 80%!"),
             ("Now you know exactly which line was wrong.", "explain", "result")] + OFFER,
     hook_caption="Wrong answer, but you can't see why? 🤔", hashtags="#chemistry #percentageyield #chemistrystudent"),
+ # problem: silly slips losing marks. subject: physics. Pressure = force ÷ area: 300 cm² = 300 ÷ 10,000 = 0.03 m², so 600 ÷ 0.03 = 20,000 Pa.
+ # wrong: the area left in square centimetres, 600 ÷ 300 = 2 Pa (ten thousand times too small).
+ "physics-pressure": dict(tag="PHYSICS · PRESSURE", problem="silly slips losing marks", subject="physics",
+    q="A student weighing 600 N stands on the floor. Their shoes cover an area of 300 cm². Find the pressure on the floor in pascals.",
+    lines=["P = F ÷ A", "= 600 ÷ 300", "= 2 Pa"], wrong=1,
+    hint="Hint: is the area in square metres?", fix="= 600 ÷ 0.03", final="= 20,000 Pa",
+    hook=Q3("Forgot to", "convert.", "Marks gone?"), cover=("Forgot to", "convert.", "Marks gone?"),
+    heads=dict(problem=("You knew the formula.", "So why is it so tiny?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right answer:", "20,000 Pa, not 2.")),
+    script=[("Forgot to convert, and the marks are gone?", "hook", "hook"),
+            ("Six hundred newtons, on three hundred square centimetres.", "explain", "q", "600 newtons, on 300 square centimetres."),
+            ("Pressure is force over area, so you divide.", "explain", "w0"),
+            ("And you get two pascals.", "explain", "w2", "And you get 2 pascals."),
+            ("Only two? From a whole person?", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is the area in square metres?", "explain", "hint"),
+            ("In square metres, that's zero point zero three.", "explain", "fix", "In square metres, that's 0.03."),
+            ("The real answer? Twenty thousand pascals!", "reveal", "final", "The real answer? 20,000 pascals!"),
+            ("Caught on the line where it happened.", "explain", "result")] + OFFER,
+    hook_caption="Forgot to convert, and the marks are gone? 😩", hashtags="#physics #pressure #physicsstudent"),
  # ── StudyCrest Business (@studycrestbusiness): keys start with "biz-", script ends with OFFER_BIZ, biz=True ──
  # problem: a ratio worked upside down. subject: economics. Price 20 -> 25 = +25%; quantity 400 -> 320 = -20%.
  # wrong: 25 / -20 = -1.25 (reads as elastic); right: -20 / 25 = -0.8 (inelastic).
