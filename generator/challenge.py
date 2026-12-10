@@ -95,6 +95,15 @@ CH = {
     fix_say="Fix it, and the answer is eight.", fix_show="Fix it, and the answer is 8.",
     result=["*x = 8*,", "not x = 2."],
     hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#maths #math #algebra #mathstudent"),
+ # 45 min = 0.75 h; 90 / 0.75 = 120 km/h. Wrong: 90 / 45 = 2 km/h (minutes used as hours).
+ "physics-speed": dict(tag="PHYSICS · AVERAGE SPEED", hook="one-line",
+    q="A car travels 90 km in 45 minutes. Find its average speed in km/h.",
+    lines=["speed = distance ÷ time", "= 90 ÷ 45", "= 2 km/h"], wrong=1,
+    hint="45 minutes is 0.75 h, not 45 h", fix="= 90 ÷ 0.75", final="= 120 km/h",
+    why="The time's in minutes, not hours.", why_show="The time's in minutes, not hours.",
+    fix_say="Fix it, and it's one hundred and twenty kilometres an hour.", fix_show="Fix it, and it's 120 km/h.",
+    result=["*120 km/h*,", "not 2."],
+    hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#physics #physicsstudent #science #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
