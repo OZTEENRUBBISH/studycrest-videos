@@ -534,13 +534,13 @@
    "kind": "sim",
    "due_at": "2026-12-11T18:00:00+11:00",
    "buffer_post_id": "6b1abbb9385cff66ecc701a8"
+  },
+  {
+   "file": "studycrest-63-fix-nursing-night-before",
+   "kind": "fix",
+   "due_at": "2026-12-11T12:00:00+11:00",
+   "buffer_post_id": "6b1ad356800fdb40647eb760"
   }
  ],
- "making": [
-  {
-   "key": "nursing-night-before",
-   "status": "making",
-   "claimed_at": "2026-12-11T03:25:00+11:00"
-  }
- ]
+ "making": []
 }
