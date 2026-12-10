@@ -554,8 +554,31 @@
    "hook": "You stand on a balcony with a very long straw in a glass on the ground. How long can the straw be before nothing comes up? Work it out from the weight of the air",
    "setting": "A block of flats with a person leaning over each balcony, a clear straw running down the wall to a glass on the footpath, with the water column and a height scale",
    "the surprising true point": "You do not pull water up a straw; the air pushes it. Normal air pressure can hold up a column of water only about ten metres tall, so even a perfect vacuum at the top cannot lift it past roughly the third floor",
-   "status": "making",
-   "claimed_at": "2026-12-11T01:20:00+11:00"
+   "status": "made"
+  },
+  {
+   "title": "How long would it take to count to a billion?",
+   "kind": "what-if",
+   "hook": "You start counting out loud, one number a second, and never stop. How long until you reach a billion? Work it out from the seconds in a day",
+   "setting": "A bedroom desk with a counter clicking over, then a calendar whose pages fly off as birthdays pass",
+   "the surprising true point": "A million seconds is under twelve days, but a billion seconds is nearly thirty-two years: you would start at school and finish in middle age, and the big numbers take longer than a second to say",
+   "status": "planned"
+  },
+  {
+   "title": "How high could one chocolate bar lift you?",
+   "kind": "what-if",
+   "hook": "You eat one chocolate bar. If every bit of its energy went into climbing, how high could it lift you? Work it out from the label and your weight",
+   "setting": "A kitchen bench with a chocolate bar and its nutrition label, then a staircase winding up the outside of a very tall tower",
+   "the surprising true point": "The energy on the label is enough to lift a person well over a kilometre straight up, because food stores far more energy than lifting needs; your muscles waste most of it as heat, so the real climb is a few hundred metres",
+   "status": "planned"
+  },
+  {
+   "title": "Eratosthenes measures the Earth, step by step",
+   "kind": "second-by-second",
+   "hook": "More than two thousand years ago, a librarian measured the whole Earth with a stick and a shadow. How? Work it out with one angle",
+   "setting": "Noon at midsummer in ancient Egypt: a well in Syene with the Sun straight overhead, and a pillar casting a short shadow in Alexandria",
+   "the surprising true point": "The shadow angle in Alexandria was about a fiftieth of a full circle, so the distance between the two cities was a fiftieth of the way round the Earth, and his answer came out close to the real size",
+   "status": "planned"
   }
  ]
 }

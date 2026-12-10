@@ -1,0 +1,171 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How long a straw could you drink through?  Told as a problem being solved: a block of flats with a person on every balcony, each with a
+// straw down to a glass on the footpath. You do not pull water up a straw: you take air out and the outside air (standard atmosphere,
+// 101,325 Pa) pushes the water up until the column's own pressure (density x g x height) matches it: h = 101,325 / (1,000 x 9.80665) = 10.33 m
+// (said and shown as 101,000 / 9,800 = 10.3 m). Balconies are 2.8 m apart with mouths 1.55 m above each floor (4.35, 7.15, 9.95, 12.75, 15.55 m),
+// so the third balcony is the last one the water can reach, and only with a perfect vacuum. Mercury (13,595 kg/m3, 13.6 times denser): 76 cm.
+// The straws are drawn far thicker than real ones (labelled) and the close-up is not to scale (labelled).
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, cloud, skyDome, arrow, tower, lamp, overlay, capAt, proj, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/47.8/*END*/;
+const L = /*L*/[0.35, 2.036, 3.939, 6.009, 7.923, 9.215, 11.334, 14.832, 17.656, 21.385, 25.187, 26.988, 28.854, 31.038, 33.257, 36.11, 38.656, 41.824, 44.656]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[3.89, 5.65, "Let's <em>work it out</em>,<br>step by step."], [5.96, 7.86, "First, you <em>don't pull</em><br>water up a straw."], [7.87, 9.15, "You take the <em>air out</em> of it."], [9.16, 11.27, "Then the air outside<br><em>pushes the water up</em>."], [11.28, 14.47, "That push is about<br><em>101,000 pascals</em>."], [14.78, 17.6, "The water climbs until its<br><em>weight pushes back</em> as hard."], [17.61, 21.33, "A water column presses with<br><em>density × gravity × height</em>."], [21.34, 24.79, "<em>101,000</em> over <em>9,800</em>."], [25.14, 26.78, "The limit?<br>About <em>ten metres</em>!"], [26.94, 28.74, "That's a balcony<br><em>three floors up</em>."], [28.8, 30.93, "Higher than that,<br>the water <em>simply stops</em>."], [30.99, 33.2, "Even a <em>perfect vacuum</em><br>can't lift it further."], [33.21, 35.7, "And your mouth can't make one,<br>so you'd <em>stop sooner</em>."], [36.06, 38.6, "Swap the water for <em>mercury</em>,<br>which is far denser."], [38.61, 41.36, "Now the air holds up just<br><em>76 centimetres</em>."], [41.77, 44.15, "You never suck a drink up.<br><em>The air pushes it.</em>"]]/*END*/;
+const P = 101325, G = 9.80665, HW = P / (1000 * G), HM = P / (13595.1 * G), FL = 2.8, MOUTH = [1, 2, 3, 4, 5].map(k => FL * k + 1.55);
+if (Math.round(HW * 100) !== 1033 || Math.round(101000 / 9800 * 10) !== 103 || Math.round(HM * 100) !== 76 || !(MOUTH[2] < HW && HW < MOUTH[3]) || Math.round(13595.1 / 1000 * 10) !== 136 || Math.round(HW / 13.5951 * 100) !== 76) throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:44px;top:330px;width:486px;padding:22px 26px 20px;border-radius:26px;background:rgba(8,12,30,.78);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:22px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:8px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:37px;line-height:1.38;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.55);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.74),rgba(8,12,30,.5) 70%,rgba(8,12,30,0));padding:14px 60px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{transform:translate(-50%,-50%);text-align:center;font-size:26px;background:rgba(8,12,30,.6);padding:8px 16px 10px;border-radius:16px} .lab.l{transform:translate(-100%,-50%);text-align:right} .lab.r{transform:translate(0,-50%);text-align:left}
+  .lab.y{color:#ffd64a} .lab b{font-size:42px}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const labs = {}; const lab = (id, html, cls = '') => { const d = document.createElement('div'); d.className = 'lab ' + cls; d.innerHTML = html; O.labels.appendChild(d); labs[id] = d; return d; };
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xbfd9f2, 120, 700);
+const cam = new THREE.PerspectiveCamera(44, W / H, 0.05, 3000);
+const sky = skyDome(0x2f7fd8, 0x9fd0f5, 0xd9ecfa); world.add(sky); const hemi = new THREE.HemisphereLight(0xdcecff, 0x8a8370, 1.15); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+{ const r = 32; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); }
+const cyl = (r0, r1, h, col, n = 12, opt) => new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), mat(col, opt));
+const basic = (col, o = {}) => new THREE.MeshBasicMaterial({ color: col, fog: false, ...o });
+const WATER = 0x2f9bff, MERC = 0xc9ced6;
+const SX = [0, 600]; const sets = SX.map((x) => { const g = new THREE.Group(); g.position.x = x; world.add(g); return g; });
+
+// =====================================================  0: the street and the block of flats (front wall at z = 0, 6 storeys of 2.8 m)
+const ZS = 1.66;                                   // the straws hang just outside the balcony rails
+const SXK = [-1.4, -0.7, 0, 0.7, 1.4];             // where each balcony's drinker and straw stand
+const folk = [], straws = [];
+{ const g = sets[0], R = rng(1033), BW = 12, BH = FL * 6, BD = 10;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), mat(0x7fae6a)); ground.position.y = -0.05; ground.receiveShadow = true; g.add(ground);
+  g.add(box(400, 0.12, 5.6, 0xcfc9bd, 0, 0.0, 2.8)); g.add(box(400, 0.06, 9, 0x4a4f58, 0, 0.0, 10.1)); g.add(box(400, 0.12, 5, 0xcfc9bd, 0, 0.0, 17.1));
+  for (let i = -20; i < 20; i++) g.add(box(2.2, 0.07, 0.16, 0xf2f2f2, i * 5, 0.0, 10.1));
+  for (let i = -30; i < 30; i++) g.add(box(0.05, 0.13, 5.6, 0xb5afa3, i * 2.4, 0.0, 2.8));
+  g.add(box(BW, BH, BD, 0xe3d6bf, 0, BH / 2, -BD / 2)); g.add(box(BW + 0.5, 0.5, BD + 0.5, 0xb9ab92, 0, BH + 0.25, -BD / 2)); g.add(box(3, 1.6, 3, 0xcdbfa6, 2.5, BH + 1.3, -5)); g.add(box(BW, 0.5, 0.2, 0xb9ab92, 0, 0.25, 0.1));
+  for (let k = 0; k < 6; k++) { const y = FL * k;
+    for (const sx of [-4.4, 4.4]) { g.add(box(2.0, 1.45, 0.12, R() < 0.3 ? 0xfff0c4 : 0x7fa9cc, sx, y + 1.55, 0.02)); g.add(box(2.2, 0.12, 0.22, 0xf5efe2, sx, y + 0.78, 0.06)); g.add(box(0.08, 1.45, 0.16, 0xf5efe2, sx, y + 1.55, 0.05)); if (R() < 0.5) g.add(box(1.6, 0.22, 0.3, [0xe2574c, 0xf2c94c, 0x2bb673][k % 3], sx, y + 0.95, 0.2)); }
+    if (k === 0) { g.add(box(2.2, 2.3, 0.14, 0x3a4250, 0, 1.15, 0.03)); g.add(box(1.0, 2.1, 0.16, 0x7fa9cc, -0.52, 1.1, 0.05)); g.add(box(1.0, 2.1, 0.16, 0x7fa9cc, 0.52, 1.1, 0.05)); continue; }
+    g.add(box(4.6, 0.18, 1.5, 0xf5efe2, 0, y - 0.09, 0.75)); g.add(box(4.6, 0.07, 0.07, 0x3a4250, 0, y + 1.02, 1.46)); for (let i = 0; i <= 12; i++) g.add(box(0.045, 1.0, 0.045, 0x3a4250, -2.28 + i * 0.38, y + 0.5, 1.46));
+    for (const sx of [-2.28, 2.28]) { g.add(box(0.07, 0.07, 1.46, 0x3a4250, sx, y + 1.02, 0.73)); g.add(box(0.045, 1.0, 0.045, 0x3a4250, sx, y + 0.5, 0.75)); }
+    g.add(box(1.7, 2.15, 0.1, 0x55708c, -1.2, y + 1.08, 0.02)); g.add(box(0.5, 0.45, 0.5, 0xb5651d, 1.85, y + 0.22, 0.45)); { const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), mat(0x3fa35a)); pl.position.set(1.85, y + 0.75, 0.45); g.add(pl); }
+    // the drinker and the straw (clear tube, water inside)
+    const p = person(rng(40 + k), 'stand', { shorts: k % 2 === 0 }); p.scale.setScalar(1.0); p.position.set(SXK[k - 1], y, 1.12); g.add(p); folk.push(p);
+    const m = MOUTH[k - 1], len = m - 0.1, tube = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, len, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false })); tube.position.set(SXK[k - 1], 0.1 + len / 2, ZS); g.add(tube);
+    const el = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.4, 10).rotateX(Math.PI / 2), tube.material); el.position.set(SXK[k - 1], m, ZS - 0.2); g.add(el);
+    const wt = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 1, 10).translate(0, 0.5, 0), basic(0x1478ff)); wt.position.set(SXK[k - 1], 0.1, ZS); g.add(wt); straws.push({ wt, m });
+    const gl = cyl(0.17, 0.14, 0.34, WATER, 14, { transparent: true, opacity: 0.85 }); gl.position.set(SXK[k - 1], 0.23, ZS); g.add(gl); }
+  // the ruler beside the balconies, a metre to a tick
+  g.add(box(0.07, BH, 0.07, 0xffffff, -2.9, BH / 2, ZS)); for (let i = 0; i <= 16; i++) g.add(box(i % 5 === 0 ? 0.6 : 0.3, 0.05, 0.05, 0xffffff, -2.9 + (i % 5 === 0 ? 0.3 : 0.15), i, ZS));
+  // the street: trees, lamps, parked cars, people, the neighbours
+  const tree = (x, z, s) => { const t = new THREE.Group(); const tr = cyl(0.16, 0.22, 2.2, 0x7a5a3c, 7); tr.position.y = 1.1; t.add(tr); for (let i = 0; i < 3; i++) { const f = new THREE.Mesh(new THREE.IcosahedronGeometry(1.3 - i * 0.25, 0), mat(i % 2 ? 0x3fa35a : 0x2e8b4a)); f.position.set((R() - 0.5) * 0.6, 2.7 + i * 0.9, (R() - 0.5) * 0.6); t.add(f); } t.position.set(x, 0, z); t.scale.setScalar(s); g.add(t); };
+  for (const x of [-14, -9.5, 9.5, 15, 21, -20]) tree(x, 4.2 + R(), 0.9 + R() * 0.4); for (let i = 0; i < 14; i++) { const x = -60 + i * 9 + R() * 3, sc = 1 + R() * 0.5; if (x > -17 && x < 9) continue; tree(x, 17.5, sc); }
+  for (const x of [-11.5, 12]) { const l = lamp(); l.position.set(x, 0, 5.2); l.rotation.y = -Math.PI / 2; g.add(l); }
+  const car = (x, col) => { const c = new THREE.Group(); c.add(box(4.2, 0.75, 1.8, col, 0, 0.62, 0)); c.add(box(2.3, 0.65, 1.6, 0x9fc3e8, -0.2, 1.3, 0)); for (const [wx, wz] of [[-1.3, 0.9], [1.3, 0.9], [-1.3, -0.9], [1.3, -0.9]]) { const w = cyl(0.34, 0.34, 0.25, 0x1a1a1a, 10); w.rotation.x = Math.PI / 2; w.position.set(wx, 0.34, wz); c.add(w); } c.position.set(x, 0.03, 7.0); g.add(c); };
+  car(-9, 0xe2574c); car(8.5, 0x2f56d6); car(15, 0xf2c94c);
+  for (let i = 0; i < 5; i++) { const p = person(R, 'walk'); p.position.set([-8, -5.5, 5.2, 7.5, 10.5][i], 0.06, 3.4 + R() * 1.6); p.rotation.y = i % 2 ? Math.PI / 2 : -Math.PI / 2; p.userData.walker = i; g.add(p); folk.push(p); }
+  const tw = (x, z, w, h, d) => { const t = tower(R, w, h, d); t.position.set(x, 0, z); g.add(t); };
+  tw(-17, -8, 11, 22, 12); tw(-31, -6, 12, 34, 12); tw(18, -8, 12, 28, 12); tw(33, -10, 14, 44, 14); tw(-8, -34, 16, 52, 14); tw(12, -40, 14, 38, 14); tw(-46, -20, 14, 26, 14); tw(-28, -44, 16, 60, 16);
+  for (let i = 0; i < 9; i++) { const c = cloud(R); c.position.set(-160 + i * 42 + R() * 20, 70 + R() * 50, -220 - R() * 120); c.scale.setScalar(1.2 + R()); g.add(c); }
+  shadowAll(g); g.traverse(o => { if (o.isMesh && (o.material.type === 'MeshBasicMaterial' || o.material.transparent)) { o.castShadow = false; o.receiveShadow = false; } }); }
+// the limit line across the straws, and the mercury tube on the footpath
+const limit = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.13, 0.13), basic(0xffd21f)); limit.position.set(-0.25, HW, ZS + 0.12); sets[0].add(limit);
+const mercG = new THREE.Group(); { const d = cyl(0.3, 0.3, 0.1, 0x8a8f99, 16, { metalness: 0.6, roughness: 0.3 }); d.position.y = 0.11; mercG.add(d); const pool = cyl(0.26, 0.26, 0.04, MERC, 16, { metalness: 0.9, roughness: 0.15 }); pool.position.y = 0.17; mercG.add(pool);
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.1, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false })); tube.position.y = 0.17 + 0.55; mercG.add(tube);
+  const hg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 10).translate(0, 0.5, 0), basic(MERC)); hg.position.y = 0.17; mercG.add(hg); mercG.userData.hg = hg;
+  mercG.add(box(0.05, 1.2, 0.05, 0xffffff, 0.42, 0.72, 0)); for (let i = 0; i <= 4; i++) mercG.add(box(i % 2 ? 0.14 : 0.24, 0.03, 0.03, 0xffffff, 0.42 - (i % 2 ? 0.07 : 0.12), 0.17 + i * 0.25, 0)); mercG.position.set(2.25, 0.06, ZS + 0.5); sets[0].add(mercG); }
+
+// =====================================================  1: the close-up (not to scale): a glass, a straw, and the air
+const CU = { top: 5.3, lvl: 1.75 }; const cuWater = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 1, 14).translate(0, 0.5, 0), basic(0x1478ff)); const airDots = [], cuArrows = [];
+{ const g = sets[1], R = rng(7);
+  const bench = box(60, 0.5, 14, 0xc79a63, 0, -0.25, 0); g.add(bench); g.add(box(60, 30, 0.5, 0xdfeee9, 0, 15, -7)); for (let i = -12; i < 12; i++) g.add(box(0.06, 30, 0.1, 0xc5d9d3, i * 2.5, 15, -6.7)); for (let j = 1; j < 10; j++) g.add(box(60, 0.06, 0.1, 0xc5d9d3, 0, j * 2.5, -6.7));
+  const water = cyl(1.12, 0.92, CU.lvl - 0.15, WATER, 24, { transparent: true, opacity: 0.86 }); water.position.y = 0.15 + (CU.lvl - 0.15) / 2; g.add(water);
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.98, 2.5, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide })); glass.position.y = 1.25; g.add(glass); g.add(cyl(0.98, 0.98, 0.15, 0xdfeaf2, 24));
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, CU.top - 0.3, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide })); tube.position.y = 0.3 + (CU.top - 0.3) / 2; g.add(tube);
+  for (const y of [2.7, 4.75]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.16, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xe2574c, transparent: true, opacity: 0.85, side: THREE.DoubleSide })); s.position.y = y; g.add(s); }
+  cuWater.position.y = 0.3; g.add(cuWater);
+  for (let i = 0; i < 16; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, fog: false })); g.add(d); airDots.push(d); }
+  for (let i = 0; i < 6; i++) { const a = arrow(1.5, 0xffd64a, 0.07); a.rotation.z = Math.PI; const an = i / 6 * Math.PI * 2 + 0.4; a.userData.xz = [Math.cos(an) * 0.72, Math.sin(an) * 0.5]; g.add(a); cuArrows.push(a); }
+  // a jug, a plant and a lemon to fill the bench
+  const jug = cyl(0.9, 0.8, 2.4, 0x9fd0f5, 16, { transparent: true, opacity: 0.55 }); jug.position.set(-3.6, 1.2, -2.5); g.add(jug); g.add(box(0.9, 0.9, 0.9, 0xb5651d, 3.6, 0.45, -3)); { const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(1.0, 0), mat(0x3fa35a)); pl.position.set(3.6, 1.6, -3); g.add(pl); const le = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 1), mat(0xf2c94c)); le.position.set(-2.2, 0.4, 1.4); le.scale.x = 1.3; g.add(le); }
+  shadowAll(g); g.traverse(o => { if (o.isMesh && (o.material.type === 'MeshBasicMaterial' || o.material.transparent)) { o.castShadow = false; o.receiveShadow = false; } }); }
+const post = makePost(renderer, world, cam, { bloom: 0.2, bloomThreshold: 0.92, warm: 0.02, sat: 1.14 });
+// labels
+lab('m5', '5 m', 'l'); lab('m10', '10 m', 'l'); lab('m15', '15 m', 'l'); lab('lim', '<b>10.3 m</b>the limit', 'l y');
+lab('out', 'Air taken out', 'r'); lab('push', 'Outside air<b>pushes down</b>', 'y'); lab('hg', '<b>76 cm</b>mercury', 'y'); lab('wa', 'Water climbs to<b>10.3 m</b>', 'r');
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { close: L[3] - 0.3, build: L[7] - 0.3, rev: L[10], merc: L[15] - 0.3, home: L[17] - 0.3, end: L[18] - 0.25 };
+const RISE = [L[7] + 0.3, L[10] + 0.95];
+const level = (t) => t < T.build ? 0.3 : lerp(0.3, HW, easeIO(seg(t, RISE[0], RISE[1])));
+function camPath(keys, t, ox) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); cam.position.x += ox; const l = a[2].clone().lerp(b[2], u); l.x += ox; cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const CX = -3.67;       // the camera sits left of centre so the balconies stand at x = 760 px, clear of the panels
+function frame(t) {
+  const k = t >= T.close && t < T.build ? 1 : 0, ox = SX[k];
+  sets[0].visible = k === 0; sets[1].visible = k === 1;
+  sun.target.position.set(ox, 6, 0); sun.position.set(ox + (k ? 8 : 22), k ? 22 : 46, k ? 18 : 38); sun.target.updateMatrixWorld(); hemi.intensity = k ? 1.35 : 1.15; world.fog.near = k ? 400 : 120;
+  if (t < T.close) camPath([[0, V(-1.2, 1.5, 12), V(0.3, 7.2, 1.5), 62], [L[1] + 0.2, V(-2.2, 4.5, 24), V(-1.8, 8.0, 1.5), 52], [T.close, V(CX, 7.5, 38), V(CX, 7.6, 0), 44]], t, ox);
+  else if (k === 1) camPath([[T.close, V(-0.4, 2.5, 13.6), V(-0.4, 2.5, 0), 44], [T.build, V(-0.4, 2.5, 12.6), V(-0.4, 2.5, 0), 44]], t, ox);
+  else if (t < T.merc) camPath([[T.build, V(CX, 7.5, 41), V(CX, 7.5, 0), 44], [T.merc, V(CX, 7.5, 39), V(CX, 7.5, 0), 44]], t, ox);
+  else if (t < T.home) camPath([[T.merc, V(1.3, 2.0, ZS + 11.6), V(1.3, 1.9, ZS), 44], [T.home, V(1.3, 1.95, ZS + 10.6), V(1.3, 1.9, ZS), 44]], t, ox);
+  else camPath([[T.home, V(CX, 7.5, 39), V(CX, 7.5, 0), 44], [DUR, V(CX, 7.6, 42), V(CX, 7.5, 0), 44]], t, ox);
+  sky.position.copy(cam.position);
+  // the water climbs every straw to the same height, and stops at 10.33 m whoever is drinking
+  const lv = level(t); straws.forEach((s, i) => { const top = Math.min(lv, s.m); s.wt.scale.y = Math.max(0.02, top - 0.1 + (top < s.m && lv < HW ? 0.03 * Math.sin(t * 9 + i) : 0)); });
+  limit.visible = k === 0 && t >= T.rev + 0.85; limit.scale.x = easeOut(seg(t, T.rev + 0.85, T.rev + 1.3));
+  mercG.visible = k === 0 && t >= T.merc; mercG.userData.hg.scale.y = lerp(0.02, HM, easeIO(seg(t, L[16] + 0.2, L[16] + 1.5)));
+  folk.forEach((p, i) => { const u = p.userData;
+    if (p.userData.walker !== undefined) { p.visible = !(t >= T.merc && t < T.home); const j = p.userData.walker, dir = j % 2 ? 1 : -1, x0 = [-8, -5.5, 5.2, 7.5, 10.5][j]; p.position.x = x0 + dir * ((t * 1.3 + j * 3) % 14 - 7) * (j < 2 ? 0.5 : 1); if (j < 2 && p.position.x > -4.4) p.position.x = -4.4 - (p.position.x + 4.4); u.pose(t * 6 + j, 'walk'); return; }
+    const got = lv >= MOUTH[i] - 0.02, after = t >= T.rev + 1.0; u.pose(t * 1.3 + i, 'stand'); u.aR.rotation.x = -1.35; u.aR.rotation.z = -0.25; p.rotation.y = 0;
+    if (got) { u.hips.position.y = 0.82 + 0.035 * Math.abs(Math.sin(t * 5 + i)); u.aL.rotation.x = -2.9 * smooth(seg(t % 100, 0, 0.3)); u.aL.rotation.z = -0.3; }
+    else if (after) { const s = 0.5 + 0.5 * Math.sin(t * 2.2 + i * 2); u.aL.rotation.z = -0.75 * s; u.aL.rotation.x = -0.4 * s; u.hips.rotation.x = 0.1; } });
+  // the close-up: air leaves the top of the straw, then the outside air pushes the water up it
+  if (k === 1) { const rise = easeIO(seg(t, L[5] + 0.3, L[5] + 2.0)); cuWater.scale.y = lerp(CU.lvl - 0.3, CU.top - 0.35, rise);
+    airDots.forEach((d, i) => { const on = seg(t, L[4] + 0.1, L[4] + 0.4) * (1 - seg(t, L[5] + 1.2, L[5] + 2.0)), ph = ((t - L[4]) * 0.9 + i / 16) % 1, y0 = 0.3 + cuWater.scale.y + 0.15; d.position.set(Math.sin(i * 2.4) * 0.09, lerp(y0, CU.top + 1.3, ph), Math.cos(i * 1.7) * 0.09); if (d.position.y > CU.top) d.position.x += (d.position.y - CU.top) * (0.5 + 0.4 * Math.sin(i)); d.material.opacity = on * (1 - ph * 0.6); d.visible = on > 0.01 && t >= L[4]; });
+    cuArrows.forEach((a, i) => { const on = seg(t, L[5] - 0.1 + i * 0.06, L[5] + 0.25 + i * 0.06), bob = 0.14 * Math.sin(t * 5 + i); a.visible = on > 0.01; a.position.set(a.userData.xz[0], CU.lvl + 1.75 + bob, a.userData.xz[1] + 0.2); a.userData.mat.opacity = on; }); }
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const put = (id, v, a, dx = 0, dy = 0) => { const d = labs[id]; if (a <= 0.001) { O.show(d, 0); return; } const [x, y] = proj(v, cam); d.style.left = (x + dx) + 'px'; d.style.top = (y + dy) + 'px'; O.show(d, a); };
+function overlayFrame(t) {
+  const k = t >= T.close && t < T.build ? 1 : 0, ox = SX[k], win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.close - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, L[2] - 0.4, L[2])) : 0;
+  O.set(O.title, 'How long a <em>straw</em><br>could you<br><em>drink through</em>?'); O.show(O.title, ta); O.title.style.top = '330px'; O.title.style.fontSize = '84px'; O.title.style.left = '40px'; O.title.style.width = '890px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1392px'; O.cap.style.left = '40px'; O.cap.style.width = '900px'; O.cap.style.fontSize = '52px';
+  let chip = '', cha = 0; if (k === 1) { chip = 'Close-up · not to scale'; cha = win(T.close + 0.3, T.build); } else if (t >= T.build) { chip = 'Straws drawn thick'; cha = win(T.build + 0.3, T.end); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-200px'; O.chip.style.top = '1296px'; O.chip.firstChild.style.fontSize = '23px'; O.chip.firstChild.style.letterSpacing = '3px'; O.chip.firstChild.style.padding = '10px 22px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (k === 1) { ca2 = win(L[4] - 0.1, T.build); html = '<div class="h">The push</div>' + row(seg(t, L[4] + 0.2, L[4] + 0.5), 'Air <i>out</i> of the straw') + row(seg(t, L[5] + 0.3, L[5] + 0.6), 'Outside air <i>pushes</i>') + row(seg(t, L[6] + 1.0, L[6] + 1.3), '≈ <b>101,000 pascals</b>'); }
+  else if (t >= T.build && t < T.rev + 1.6) { ca2 = win(T.build + 0.2, T.rev + 1.6); html = '<div class="h">The sum</div>' + row(seg(t, L[8] + 0.6, L[8] + 0.9), 'Push = <i>density × g × h</i>') + row(seg(t, L[9] + 0.3, L[9] + 0.6), 'h = 101,000 ÷ (1,000 × 9.8)') + row(seg(t, L[9] + 1.9, L[9] + 2.2), '= 101,000 ÷ 9,800') + row(seg(t, L[10] + 0.85, L[10] + 1.1), '= <b>10.3 metres</b>'); }
+  else if (t >= T.rev + 1.6 && t < T.merc) { ca2 = win(T.rev + 1.6, T.merc); html = '<div class="h">The limit</div>' + row(1, 'Water: <b>10.3 m</b>') + row(seg(t, L[11] + 0.5, L[11] + 0.8), 'About <b>3 floors</b> up') + row(seg(t, L[13] + 0.5, L[13] + 0.8), 'Perfect vacuum: <b>10.3 m</b>') + row(seg(t, L[14] + 0.9, L[14] + 1.2), 'Your mouth: <i>less</i>'); }
+  else if (t >= T.merc && t < T.home) { ca2 = win(T.merc + 0.2, T.home); html = '<div class="h">Mercury</div>' + row(seg(t, L[15] + 1.4, L[15] + 1.7), '<i>13.6 times</i> denser') + row(seg(t, L[16] + 0.3, L[16] + 0.6), '10.3 m ÷ 13.6') + row(seg(t, L[16] + 1.5, L[16] + 1.8), '= <b>76 centimetres</b>'); }
+  else if (t >= T.home && t < T.end) { ca2 = win(T.home + 0.1, T.end + 0.3); html = '<div class="h">Drinking through a straw</div>' + row(seg(t, L[17] + 0.2, L[17] + 0.5), 'The air pushes: 101,000 Pa') + row(seg(t, L[17] + 0.8, L[17] + 1.1), 'Water climbs <b>10.3 m</b>') + row(seg(t, L[17] + 1.4, L[17] + 1.7), 'Mercury: <b>76 cm</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // the HUD: the height of the water in the straw
+  let ha = 0; O.hud.style.left = '44px'; O.hud.style.top = '1010px'; const lv = level(t);
+  if (t < T.close) { O.hudSet('Longest straw', '? m', 'How far can\nwater climb?'); ha = win(L[0] + 0.6, T.close); O.hud.style.top = '760px'; }
+  else if (k === 1) { O.hudSet('Air pressure', t >= L[6] + 0.9 ? '101,325 Pa' : '?', 'Standard atmosphere\nat sea level'); ha = win(L[5] + 0.4, T.build); O.hud.style.top = '690px'; }
+  else if (t < T.merc) { const done = t >= RISE[1]; O.hudSet('Water in the straw', (done ? 10.3 : lv).toFixed(1) + ' m', done ? 'The limit, even with\na perfect vacuum' : 'Climbing as the\nair pushes'); ha = win(T.build + 0.3, T.merc); }
+  else if (t < T.home) { O.hudSet('Mercury column', Math.round(lerp(0, 76, easeIO(seg(t, L[16] + 0.2, L[16] + 1.5)))) + ' cm', 'Same air, a liquid\n13.6 times denser'); ha = win(T.merc + 0.3, T.home); O.hud.style.top = '700px'; }
+  else if (t < T.end) { O.hudSet('Longest straw', '10.3 m', 'Water · sea level\nperfect vacuum'); ha = win(T.home + 0.3, T.end); }
+  O.show(O.hud, ha);
+  // labels pinned to the world
+  const wide = k === 0 && ((t >= T.build && t < T.merc) || (t >= T.home && t < T.end)) ? (t < T.merc ? win(T.build + 0.4, T.merc) : win(T.home + 0.4, T.end)) : 0;
+  const la = seg(t, T.rev + 1.0, T.rev + 1.3); put('m5', V(-3.25, 5, ZS), wide); put('m10', V(-3.25, 10, ZS), wide * (1 - la)); put('m15', V(-3.25, 15, ZS), 0);
+  put('lim', V(-3.25, HW, ZS), wide * la);
+  put('out', V(ox + 0.45, CU.top + 0.2, 0), k === 1 ? win(L[4] + 0.3, T.build) : 0); put('push', V(ox, 3.95, 0.2), k === 1 ? win(L[5] + 0.4, T.build) : 0);
+  const ma = k === 0 && t >= T.merc && t < T.home ? win(L[16] + 1.3, T.home) : 0; put('hg', V(2.25, 1.6, ZS + 0.5), ma); put('wa', V(1.75, 3.0, ZS), k === 0 && t >= T.merc && t < T.home ? win(T.merc + 0.5, T.home) : 0);
+  let fl = 0; for (const [a, d, kk] of [[T.close, 0.35, 0.8], [T.build, 0.35, 0.8], [T.rev + 0.85, 0.25, 0.3], [T.merc, 0.35, 0.8], [T.home, 0.35, 0.8]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

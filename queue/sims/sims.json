@@ -655,6 +655,18 @@
     "https://www.nps.gov/places/3-four-powered-flights.htm",
     "https://www.nps.gov/articles/wrightflyer.htm"
    ]
+  },
+  {
+   "file": "sim-50-straw.mp4",
+   "title": "How long a straw could you drink through?",
+   "made": "2026-12-11",
+   "caption": "How long a straw could you drink through? Work it out: you don't pull water up a straw. You take the air out, and the air outside pushes the water up with about 101,000 pascals. The water climbs until its own weight pushes back just as hard: 101,000 ÷ (1,000 × 9.8) is about 10 metres, a balcony three floors up. Higher than that it simply stops, even with a perfect vacuum. Swap the water for mercury and the air holds up just 76 cm. 🥤\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #pressure #straw #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): how long a straw could you drink through? You do not pull a liquid up a straw: lowering the pressure at the top lets the outside air push it up. Air pressure: the standard atmosphere is defined as 101,325 Pa (said as 'about one hundred and one thousand pascals'; the HUD shows 101,325 Pa). A column of liquid presses with density × g × height, so the tallest column the air can hold up is h = P ÷ (density × g). Water (1,000 kg/m³): 101,325 ÷ (1,000 × 9.80665) = 10.33 m; said and shown as 101,000 ÷ (1,000 × 9.8) = 101,000 ÷ 9,800 = 10.3 m ('about ten metres'). This agrees with the pump maker Grundfos: 'In theory, it should be possible to suck water from a depth of 10.33 m, however, this would require an absolute vacuum.' Mercury: the conventional density is 13,595.1 kg/m³ (13.6 times water) and 101,325 ÷ (13,595.1 × 9.80665) = 0.760 m, the 760 mm of a mercury barometer (Britannica: the standard atmosphere 'corresponds to the pressure exerted by a vertical column of mercury (as in a barometer) 760 mm'); shown as 10.3 m ÷ 13.6 = 76 cm. All sums are asserted in audio_straw.py and in the page. The block of flats is an assumption drawn to scale: storeys 2.8 m apart with each drinker's mouth 1.55 m above the balcony floor (4.35, 7.15, 9.95, 12.75 and 15.55 m), so the third balcony is the last one below 10.33 m ('a balcony three floors up'); the water is drawn stopping at 10.33 m in every straw. 'Your mouth can't make one, so you'd stop sooner' is the logical consequence of the limit needing a perfect vacuum; no figure is given for what a person can manage. Simplified: sea-level air and cool water (near its boiling point at low pressure the real limit is lower, which is why the film says 'about'); the straws are drawn far thicker than real ones (labelled 'Straws drawn thick') and the glass close-up is labelled 'not to scale'; the mercury tube and its ruler are to scale. Sources read 11 Dec 2026. Voice: Kokoro (huggingface.co not reachable from the workspace and no Gemini key in this run), every line passed the Whisper check.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Standard_atmosphere_(unit)",
+    "https://britannica.com/science/standard-atmosphere-unit-of-measurement",
+    "https://www.grundfos.com/au/learn/research-and-insights/suction-lift"
+   ]
   }
  ]
 }
