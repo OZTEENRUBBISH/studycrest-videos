@@ -564,6 +564,12 @@
    "kind": "fix",
    "due_at": "2026-12-12T12:00:00+11:00",
    "buffer_post_id": "6b1c22618f298016c64e1eab"
+  },
+  {
+   "file": "sim-53-cloud",
+   "kind": "sim",
+   "due_at": "2026-12-13T00:00:00+11:00",
+   "buffer_post_id": "6b1c2a42493a6639d48455d8"
   }
  ],
  "making": []
