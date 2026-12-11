@@ -67,6 +67,7 @@
   "studycrest-64-challenge-chemistry-concentration": "challenge",
   "studycrest-65-challenge-statistics-mean": "challenge",
   "studycrest-66-challenge-finance-interest-months": "challenge",
-  "studycrest-67-fix-engineering-power": "fix"
+  "studycrest-67-fix-engineering-power": "fix",
+  "studycrest-68-fix-finance-dividend-yield": "fix"
  }
 }
