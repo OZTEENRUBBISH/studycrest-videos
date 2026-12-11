@@ -140,6 +140,15 @@ CH = {
     fix_say="Fix it, and the real rate is four percent.", fix_show="Fix it, and the real rate is 4%.",
     result=["*4%*,", "not 10%."],
     hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#economics #economicsstudent #business #commerce"),
+ # 500 g = 0.5 kg; F = m x a = 0.5 x 4 = 2 N. Wrong: 500 x 4 = 2000 N (grams used as kilograms).
+ "physics-force-grams": dict(tag="PHYSICS · FORCE", hook="teacher",
+    q="A 500 g ball accelerates at 4 m/s². Find the net force on the ball.",
+    lines=["F = m × a", "= 500 × 4", "= 2000 N"], wrong=1,
+    hint="500 g is 0.5 kg, not 500", fix="= 0.5 × 4", final="= 2 N",
+    why="Five hundred grams is half a kilogram.", why_show="500 g is half a kilogram.",
+    fix_say="Fix it, and the force is only two.", fix_show="Fix it, and the force is only 2 N.",
+    result=["*2 N*,", "not 2000 N."],
+    hook_caption="Your teacher would take marks here. Where?", hashtags="#physics #physicsstudent #science #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
