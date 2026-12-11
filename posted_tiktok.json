@@ -560,5 +560,11 @@
    "buffer_post_id": "6b1c0d684ecfa2391e1d675f"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "finance-dividend-yield",
+   "status": "making",
+   "claimed_at": "2026-12-12T03:20:00+11:00"
+  }
+ ]
 }
