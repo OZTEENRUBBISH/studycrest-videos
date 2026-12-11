@@ -558,13 +558,13 @@
    "kind": "sim",
    "due_at": "2026-12-12T18:00:00+11:00",
    "buffer_post_id": "6b1c0d684ecfa2391e1d675f"
+  },
+  {
+   "file": "studycrest-68-fix-finance-dividend-yield",
+   "kind": "fix",
+   "due_at": "2026-12-12T12:00:00+11:00",
+   "buffer_post_id": "6b1c22618f298016c64e1eab"
   }
  ],
- "making": [
-  {
-   "key": "finance-dividend-yield",
-   "status": "making",
-   "claimed_at": "2026-12-12T03:20:00+11:00"
-  }
- ]
+ "making": []
 }
