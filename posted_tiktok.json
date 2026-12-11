@@ -546,13 +546,13 @@
    "kind": "sim",
    "due_at": "2026-12-12T00:00:00+11:00",
    "buffer_post_id": "6b1ad85cea86e2047b018ee7"
+  },
+  {
+   "file": "studycrest-67-fix-engineering-power",
+   "kind": "fix",
+   "due_at": "2026-12-12T06:00:00+11:00",
+   "buffer_post_id": "6b1c055feadb57b0699dde5a"
   }
  ],
- "making": [
-  {
-   "key": "engineering-power",
-   "status": "making",
-   "claimed_at": "2026-12-12T01:20:00+11:00"
-  }
- ]
+ "making": []
 }
