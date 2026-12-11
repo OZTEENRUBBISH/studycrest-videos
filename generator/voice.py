@@ -226,7 +226,7 @@ def _num(n):
     if n < 1000: return _ONES[n // 100] + " hundred" + ("" if n % 100 == 0 else " and " + _num(n % 100))
     if n < 1000000: return _num(n // 1000) + " thousand" + ("" if n % 1000 == 0 else " " + _num(n % 1000))
     return _num(n // 1000000) + " million" + ("" if n % 1000000 == 0 else " " + _num(n % 1000000))
-_SAME = {"studycrest": "study crest", "crust": "crest", "cress": "crest", "studycress": "study crest", "seawater": "sea water", "ok": "okay", "percent": "per cent", "centre": "center", "metres": "meters", "metre": "meter", "litres": "liters", "litre": "liter", "kilometres": "kilometers", "centimetres": "centimeters", "centimetre": "centimeter", "millimetres": "millimeters", "millilitres": "milliliters", "kg": "kilograms", "millilitre": "milliliter", "kilometre": "kilometers", "kilometer": "kilometers", "dollars": "dollar",
+_SAME = {"studycrest": "study crest", "crust": "crest", "cress": "crest", "studycress": "study crest", "seawater": "sea water", "ok": "okay", "percent": "per cent", "centre": "center", "metres": "meters", "metre": "meter", "litres": "liters", "litre": "liter", "kilometres": "kilometers", "centimetres": "centimeters", "centimetre": "centimeter", "millimetres": "millimeters", "millilitres": "milliliters", "kg": "kilograms", "millilitre": "milliliter", "kilometre": "kilometers", "kilometer": "kilometers", "dollars": "dollar", "tonnes": "tons", "tonne": "ton", "millimetre": "millimeter",
          "its": "it's", "youre": "you're", "dont": "don't", "cant": "can't", "thats": "that's", "heres": "here's", "whats": "what's", "theres": "there's"}
 def _year(m):
     n = int(m.group(0)); a, b = n // 100, n % 100

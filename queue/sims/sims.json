@@ -692,6 +692,21 @@
     "https://openoregon.pressbooks.pub/bodyphysics2ed/chapter/locomotive-efficiency/",
     "https://phys.libretexts.org/Bookshelves/Conceptual_Physics/Body_Physics_-_Motion_to_Metabolism_(Davis)/10%3A_Powering_the_Body/10.09%3A_Efficiency_of_the_Human_Body"
    ]
+  },
+  {
+   "file": "sim-53-cloud.mp4",
+   "title": "How much does a cloud weigh?",
+   "made": "2026-12-12",
+   "caption": "That fluffy white cloud over your street: how much does it weigh? Work it out: a fair-weather cumulus is about 1 km long, wide and tall, which is 1,000,000,000 cubic metres. Each cubic metre holds only about half a gram of tiny water droplets. 1,000,000,000 × 0.5 g = 500 tonnes: as heavy as a hundred 5-tonne elephants. It stays up because each droplet is about 0.02 mm across, sinks only about a centimetre a second, and rising warm air carries it back up. The air in the same space weighs about a million tonnes, so the water is one part in two thousand. ☁️\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #weather #clouds #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): how much does one fluffy cloud weigh? Size: the film's cloud is a fair-weather cumulus about 1 km long, wide and tall, measured from its shadow, the method the Library of Congress describes ('about 1,000 meters long and about equal in height and width'); 1,000 × 1,000 × 1,000 = 1,000,000,000 m³ (USGS: 'A 1 cubic kilometer (km3) cloud contains 1 billion cubic meters'). Water: about 0.5 g in each cubic metre (USGS: 'a density of about 0.5 gram per cubic meter'; Library of Congress: 'calculated as .5 gram'), said as 'only about half a gram'. Sum: 1,000,000,000 × 0.5 g = 500,000,000 g = 500,000 kg = 500 tonnes (USGS: 'about 500,000 kilograms or 1.1 million pounds'). Elephants: Britannica gives the African bush elephant as 'between 4,500 kg and 6,100 kg', so the film states 5 tonnes each on screen and 500 ÷ 5 = 100. Why it stays up: the average cloud droplet has 'an average diameter of about 20 micrometers' = 0.02 mm (University of Hawaii, Atmospheric Processes and Phenomena, ch. 7), so 50 in a row span 50 × 0.02 = 1 mm; its fall speed from that book's formula (1.19 × 10^8 × r², r = 10 µm) is 1.19 cm/s and from Stokes' law 1.21 cm/s, said as 'about a centimetre every second'; 'tiny upward air currents will keep cloud droplets suspended' (same chapter) and 'updrafts ... contribute to the floating appearance of clouds' (Scientific American, D. Wesley). Air: 'the total mass of the air in that same cubic kilometer is about 1 billion kilograms' (Scientific American) = 1,000,000 tonnes, i.e. about 1 kg per m³ (the standard atmosphere gives 1.11 kg/m³ at 1 km and 1.01 at 2 km); 500 ÷ 1,000,000 = 1 part in 2,000. The USGS page's own explanation (moist air being less dense than dry air) is not used; the film gives the droplet-size and updraught explanation. The cloud, its height (base 1 km up), the houses, the person and the elephants are drawn to true scale (1 unit = 10 m); the droplets inside the cloud and in close-up are labelled not to scale / hugely magnified. All sums are asserted in audio_cloud.py and in the page. Voice: Kokoro (huggingface.co not reachable and no Gemini key in this run); every line passed the Whisper check.",
+   "sources": [
+    "https://www.usgs.gov/water-science-school/science/how-much-does-a-cloud-weigh",
+    "https://www.loc.gov/everyday-mysteries/meteorology-climatology/item/how-much-does-a-cloud-weigh/",
+    "https://www.scientificamerican.com/article/why-do-clouds-float-when/",
+    "https://pressbooks-dev.oer.hawaii.edu/atmo/chapter/chapter-7-precipitation-processes/",
+    "https://www.britannica.com/animal/African-bush-elephant",
+    "https://britannica.com/science/How-Much-Does-an-Elephant-Weigh"
+   ]
   }
  ]
 }

@@ -1,0 +1,229 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How much does a cloud weigh?  Told as a problem being solved: the question from your street, the size of the cloud (about 1 km long, wide and
+// tall = 1,000,000,000 cubic metres), the water in each cubic metre (about 0.5 g), the sum (1,000,000,000 x 0.5 g = 500 tonnes, as heavy as
+// one hundred 5-tonne elephants), then why it stays up: each droplet is about 0.02 mm across (fifty in a row make a millimetre), sinks about a
+// centimetre a second and is carried by rising warm air; the air in the same cubic kilometre weighs about 1,000,000 tonnes, so the water is one
+// part in 2,000.  World scene: 1 unit = 10 m (true scale: the cloud is a 100-unit cube with its base 1 km up).
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, cloud, skyDome, arrow, tower, lamp, overlay, capAt, proj, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/46.6/*END*/;
+const L = /*L*/[0.35, 2.102, 4.3, 6.226, 8.613, 11.522, 13.397, 16.126, 18.876, 22.671, 25.41, 27.203, 29.755, 32.265, 35.086, 37.702, 40.871, 43.46]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.25, 6.12, "First, measure the cloud<br>by its <em>shadow</em>."], [6.18, 8.55, "It's about <em>one kilometre</em><br>long, wide and tall."], [8.56, 10.91, "That's <em>one billion</em><br>cubic metres of cloud."], [11.47, 13.29, "Now, how much <em>water</em><br>is in each one?"], [13.35, 15.72, "Only about <em>half a gram</em><br>of tiny droplets."], [16.08, 18.28, "So multiply <em>a billion</em><br>by <em>half a gram</em>."], [18.83, 21.76, "<em>Five hundred tonnes</em> of water,<br>floating over your street!"], [22.62, 24.7, "That's as heavy as<br><em>a hundred elephants</em>!"], [25.36, 26.99, "So why doesn't it<br><em>fall on you</em>?"], [27.15, 29.55, "<em>Fifty</em> droplets in a row<br>make a millimetre."], [29.7, 32.05, "It sinks about<br><em>a centimetre</em> every second."], [32.22, 34.38, "And <em>rising warm air</em><br>pushes it back up."], [35.04, 37.59, "The air inside that cloud<br>weighs <em>a million tonnes</em>."], [37.65, 40.16, "The water is just<br><em>one part in two thousand</em>."], [40.82, 42.95, "Clouds aren't light.<br>They're just <em>spread out</em>."]]/*END*/;
+const VOL = 1000 * 1000 * 1000, WATER_T = VOL * 0.5 / 1e6, ELE = WATER_T / 5, AIR_T = VOL * 1 / 1000;
+if (VOL !== 1e9 || WATER_T !== 500 || ELE !== 100 || AIR_T !== 1e6 || AIR_T / WATER_T !== 2000 || Math.abs(50 * 0.02 - 1) > 1e-12) throw new Error('sum is wrong');
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const CLEAN = new URLSearchParams(location.search).get('clean') === '1';
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:800px;padding:24px 30px 22px;border-radius:26px;background:rgba(8,12,30,.8);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:8px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:45px;line-height:1.32;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.58);border-radius:26px;padding:14px 0 18px}
+  #title{background:rgba(8,12,30,.5);border-radius:30px;padding:18px 0 26px}
+  .lab{background:rgba(8,12,30,.72);border-radius:16px;padding:8px 18px 10px;text-align:center}
+  #split{position:absolute;left:56px;top:400px;width:820px;padding:22px 26px 24px;border-radius:26px;background:rgba(8,12,30,.8);border:1.5px solid rgba(255,255,255,.22)}
+  #split .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #split .r{font-family:Lora,serif;font-weight:500;font-size:43px;line-height:1.3;white-space:nowrap} #split .r b{color:#ffd64a;font-weight:600} #split .r u{text-decoration:none;color:#9cc0ff}
+  #split .bar{display:flex;height:64px;border-radius:14px;overflow:hidden;font-weight:800;font-size:27px;letter-spacing:1px;margin:14px 0 6px}
+  #split .bar div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+  #split .a{background:#3a63e6;color:#fff} #split .b{background:#ffd64a;color:#1a1f33}
+  #split .k{font-weight:700;font-size:23px;letter-spacing:2px;text-transform:uppercase;color:#ffd64a;text-align:right}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.78),rgba(8,12,30,.5) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html, cls) => { const d = document.createElement('div'); d.id = id; if (cls) d.className = cls; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', ''), split = mk('split', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const HERO = { skin: 0xe0ac7e, shirt: 0xe2574c, pants: 0x1e3aa8, hair: 0x2b1b12, shorts: true, shoe: 0xf5f5f5 };
+
+// =====================================================  scene W: the suburb and the cloud (1 unit = 10 m)
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xcfe4f5, 420, 1700);
+const camW = new THREE.PerspectiveCamera(50, W / H, 0.05, 2500);
+world.add(skyDome(0x1f66d0, 0xcfe6f7, 0xbfd3e2)); world.add(new THREE.HemisphereLight(0xdcecff, 0x9fb58a, 1.3));
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.9); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); world.add(sun); world.add(sun.target);
+const SUND = V(-0.5, 1, 0.15).normalize();
+function sunFit(c, r) { sun.target.position.copy(c); sun.position.copy(c).addScaledVector(SUND, 420); Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 900 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = r * 0.0035; }
+const CB = 100, CS = 100, RZ = 298.5, PX = 80, PZ = 150;                 // cloud base and size; the road on your street; the park
+const cloudG = new THREE.Group(); world.add(cloudG);
+{ const R = rng(7), cm = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, emissive: 0xd6e4f5, emissiveIntensity: 0.6 });
+  const N = [18, 13, 9, 4], SP = [1, 0.82, 0.6, 0.32], RR = [20, 19, 17, 15], YC = [12, 38, 62, 80];
+  for (let l = 0; l < 4; l++) for (let i = 0; i < N[l]; i++) { const r = RR[l] * (0.8 + 0.4 * R()), sy = l === 0 ? 0.6 : 0.78, m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), cm);
+    const x = (R() - 0.5) * (CS - 2 * r) * SP[l], z = (R() - 0.5) * (CS - 2 * r) * SP[l], y = Math.min(CB + CS - r * sy, Math.max(CB + r * sy * 0.92, CB + YC[l] + (R() - 0.5) * 8));
+    m.position.set(x, y, z); m.scale.y = sy; m.rotation.y = R() * 6; m.castShadow = true; m.receiveShadow = false; cloudG.add(m); } }
+const wire = new THREE.Group(); world.add(wire);
+{ const wm = new THREE.MeshBasicMaterial({ color: 0xffd64a }), t = 0.7, h = CS / 2, e = (w, hh, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), wm); m.position.set(x, y, z); wire.add(m); };
+  for (const a of [-h, h]) for (const b of [0, CS]) { e(CS + t, t, t, 0, CB + b, a); e(t, t, CS + t, a, CB + b, 0); } for (const a of [-h, h]) for (const b of [-h, h]) e(t, CS + t, t, a, CB + CS / 2, b); }
+const far = []; { const R = rng(52); for (let i = 0; i < 22; i++) { const c = cloud(R); const s = 0.8 + R() * 1.2; c.scale.setScalar(s); const a = Math.PI * (1.08 + 0.84 * R()), d = 520 + R() * 500; c.position.set(Math.cos(a) * d, 110 + R() * 120, Math.sin(a) * d - 60); c.userData = { x: c.position.x, v: 0.5 + R() * 0.9 }; world.add(c); far.push(c); } }
+// the ground: lawns, a grid of streets and thousands of houses and trees (instanced)
+{ const R = rng(31);
+  const gr = new THREE.Mesh(new THREE.CircleGeometry(1900, 48).rotateX(-Math.PI / 2), mat(0x86b06f)); gr.receiveShadow = true; world.add(gr);
+  const roadM = mat(0x6f7782);
+  for (let k = -100; k <= 26; k++) { const rd = new THREE.Mesh(new THREE.BoxGeometry(900, 0.02, 0.7), roadM); rd.position.set(0, 0.012, RZ + k * 5.2); rd.receiveShadow = true; world.add(rd); }
+  for (let k = -16; k <= 16; k++) { const rd = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.02, 900), roadM); rd.position.set(k * 27 + 13, 0.013, 100); rd.receiveShadow = true; world.add(rd); }
+  const spots = [], trees = [];
+  for (let k = -100; k <= 26; k++) for (const s of [-1.5, 1.5]) { const z = RZ + k * 5.2 + s;
+    for (let x = -330; x <= 330; x += 1.7 + R() * 0.5) { if (Math.hypot(x, z - 100) > 330) continue; if (Math.abs(((x - 13) % 27 + 27) % 27) < 1.2 || Math.abs(((x - 13) % 27 + 27) % 27) > 25.8) continue;
+      if (Math.abs(x - PX) < 12 && Math.abs(z - PZ) < 9.5) { if (R() < 0.22) trees.push([x, z + (R() - 0.5), 1.3]); continue; }
+      if (Math.abs(x) < 17 && Math.abs(z - RZ) < 4) continue;
+      if (R() < 0.9) spots.push([x, z, s]); if (R() < 0.7) trees.push([x + 0.8, z - s * (0.55 + R() * 0.3), 0.8 + R() * 0.6]); } }
+  const hg = new THREE.BoxGeometry(1, 0.42, 0.8); hg.translate(0, 0.21, 0); const rg = new THREE.ConeGeometry(0.8, 0.34, 4); rg.rotateY(Math.PI / 4); rg.translate(0, 0.59, 0);
+  const hm = new THREE.InstancedMesh(hg, new THREE.MeshLambertMaterial({ flatShading: true }), spots.length), rm = new THREE.InstancedMesh(rg, new THREE.MeshLambertMaterial({ flatShading: true }), spots.length), M = new THREE.Matrix4(), C = new THREE.Color();
+  const WALL = [0xf7efdc, 0xf0dcb8, 0xe3ecf4, 0xfbf7ee, 0xdbe4d0, 0xf2d2b8], ROOF = [0xc2553c, 0x5f6b7c, 0xa34a36, 0x46515f, 0xd0694a, 0x8a6f58];
+  spots.forEach(([x, z], i) => { M.makeScale(1.15 + R() * 0.45, 1.2 + R() * 0.7, 1.3); M.setPosition(x, 0, z); hm.setMatrixAt(i, M); rm.setMatrixAt(i, M); hm.setColorAt(i, C.set(WALL[Math.floor(R() * 6)])); rm.setColorAt(i, C.set(ROOF[Math.floor(R() * 6)])); });
+  for (const m of [hm, rm]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; world.add(m); }
+  const tm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3, 0), new THREE.MeshLambertMaterial({ flatShading: true }), trees.length);
+  trees.forEach(([x, z, s], i) => { M.makeScale(s, s * 1.25, s); M.setPosition(x, 0.3 * s * 1.25 + 0.12, z); tm.setMatrixAt(i, M); tm.setColorAt(i, C.set([0x3fa35a, 0x2e8b4a, 0x58b868, 0x3b9a52][i % 4])); }); tm.castShadow = true; tm.receiveShadow = true; tm.frustumCulled = false; world.add(tm);
+  // the park, a lake and a town centre in the distance
+  const pk = new THREE.Mesh(new THREE.BoxGeometry(23, 0.02, 18), mat(0x9cc97f)); pk.position.set(PX, 0.011, PZ); pk.receiveShadow = true; world.add(pk);
+  const lk = new THREE.Mesh(new THREE.CircleGeometry(26, 24).rotateX(-Math.PI / 2), mat(0x4f97d6)); lk.position.set(-150, 0.03, 40); lk.scale.z = 0.6; world.add(lk);
+  for (let i = 0; i < 16; i++) { const tw = tower(R, 3 + R() * 2.5, 6 + R() * R() * 16, 3 + R() * 2.5); tw.position.set(-190 + (R() - 0.5) * 60, 0, -210 + (R() - 0.5) * 50); world.add(tw); }
+  // your street, in detail: houses across the road, fences, cars, trees and lamp posts
+  const fp = new THREE.Mesh(new THREE.BoxGeometry(34, 0.02, 0.22), mat(0xd9d3c7)); fp.position.set(0, 0.014, RZ + 0.62); fp.receiveShadow = true; world.add(fp); const fp2 = fp.clone(); fp2.position.z = RZ - 0.62; world.add(fp2);
+  for (let x = -16; x < 16; x += 0.5) { const d = box(0.2, 0.004, 0.025, 0xf3efe6, x, 0.024, RZ); d.castShadow = false; world.add(d); }
+  let hi = 0; for (let x = -15.4; x <= 15.5; x += 1.62, hi++) { const g = new THREE.Group(), wc = WALL[hi % 6], rc = ROOF[(hi * 5 + 1) % 6], two = hi % 3 === 1, bh = two ? 0.62 : 0.4;
+    g.add(box(1.0, bh, 0.8, wc, 0, bh / 2, 0)); const rf = new THREE.Mesh(new THREE.ConeGeometry(0.82, 0.34, 4).rotateY(Math.PI / 4), mat(rc)); rf.position.y = bh + 0.17; rf.castShadow = true; g.add(rf);
+    g.add(box(0.13, 0.24, 0.02, 0x6b4a32, -0.18, 0.12, 0.405)); g.add(box(0.04, 0.03, 0.03, 0xffd64a, -0.14, 0.12, 0.415));
+    for (const wx of [0.2, 0.36]) g.add(box(0.12, 0.13, 0.02, 0x8fc1ea, wx, 0.24, 0.405)); if (two) for (const wx of [-0.3, 0, 0.3]) g.add(box(0.13, 0.13, 0.02, 0x8fc1ea, wx, 0.47, 0.405));
+    g.add(box(0.1, 0.2, 0.1, 0x9a6b54, 0.28, bh + 0.24, -0.1)); g.add(box(0.3, 0.01, 0.75, 0xcfc8bb, -0.18, 0.016, 0.78));
+    for (let f = -0.5; f <= 0.76; f += 0.09) if (Math.abs(f + 0.18) > 0.17) g.add(box(0.02, 0.09, 0.02, 0xffffff, f, 0.045, 1.1)); g.add(box(1.3, 0.015, 0.015, 0xffffff, 0.13, 0.075, 1.1));
+    const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 0), mat(0x3fa35a)); bush.position.set(0.3, 0.1, 0.55); g.add(bush);
+    if (hi % 2) { const car = new THREE.Group(), cc = [0xe2574c, 0x2f56d6, 0xf2c94c, 0xf5f5f5, 0x34495e][hi % 5]; car.add(box(0.2, 0.07, 0.44, cc, 0, 0.075, 0)); car.add(box(0.18, 0.06, 0.22, 0xbfd9ee, 0, 0.14, -0.02)); for (const [a, b] of [[-0.1, 0.14], [0.1, 0.14], [-0.1, -0.14], [0.1, -0.14]]) car.add(box(0.03, 0.06, 0.07, 0x1a1a1a, a, 0.03, b)); car.position.set(-0.18, 0, 0.8); g.add(car); }
+    const tr = new THREE.Group(); tr.add(box(0.05, 0.3, 0.05, 0x7a5a3c, 0, 0.15, 0)); const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2 + (hi % 3) * 0.04, 0), mat(hi % 2 ? 0x3fa35a : 0x2e8b4a)); lf.position.y = 0.42; tr.add(lf); tr.position.set(0.62, 0, 0.95); g.add(tr);
+    g.position.set(x, 0, RZ - 1.95); world.add(shadowAll(g)); }
+  for (let x = -14.5; x < 15; x += 3.24) { const lp = lamp(); lp.scale.setScalar(0.1); lp.rotation.y = -Math.PI / 2; lp.position.set(x, 0, RZ - 0.5); world.add(lp); }
+  // behind the houses: taller trees
+  for (let x = -16; x < 16; x += 0.9) { const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3 + R() * 0.2, 0), mat([0x3fa35a, 0x2e8b4a, 0x58b868][Math.floor(R() * 3)])); lf.position.set(x + R() * 0.4, 0.5 + R() * 0.25, RZ - 2.9 - R() * 0.5); lf.castShadow = true; world.add(lf); }
+}
+// one hundred elephants in the park (each about 3.2 m at the shoulder; built in metres, then scaled to the world)
+function elephant() { const g = new THREE.Group(), c = 0xa9abb3, d = 0x94969e;
+  g.add(box(1.7, 1.9, 3.1, c, 0, 2.25, 0)); g.add(box(1.25, 1.35, 1.1, c, 0, 2.6, 1.95)); g.add(box(0.42, 1.7, 0.42, d, 0, 1.4, 2.6)); g.add(box(0.36, 0.36, 0.5, d, 0, 0.55, 2.78));
+  for (const s of [-1, 1]) { g.add(box(0.14, 1.25, 1.0, d, s * 0.78, 2.55, 1.55)); g.add(box(0.12, 0.12, 0.7, 0xf5f0e0, s * 0.36, 1.85, 2.72)); for (const z of [-1.05, 1.05]) g.add(box(0.56, 1.35, 0.56, d, s * 0.52, 0.675, z)); }
+  g.add(box(0.1, 1.0, 0.1, d, 0, 2.5, -1.6)); g.scale.setScalar(0.1); return shadowAll(g); }
+const herd = []; for (let r = 0; r < 10; r++) for (let q = 0; q < 10; q++) { const e = elephant(); e.position.set(PX - 2.5 + q * 0.56 + (r % 2) * 0.12, 0, PZ - 2.3 + r * 0.52); e.rotation.y = 0.5; e.userData = { k: r * 10 + q, s: 0.1 }; world.add(e); herd.push(e); }
+const heroW = person(rng(4), 'stand', HERO); heroW.scale.setScalar(0.17); world.add(heroW);
+const postW = makePost(renderer, world, camW, { bloom: 0.12, bloomThreshold: 0.96, warm: 0.03, sat: 1.18 });
+
+// =====================================================  scene M: inside the cloud, one cubic metre (metres); droplets are drawn far too big
+const mac = new THREE.Scene(); mac.fog = new THREE.Fog(0x9db9d6, 7, 30);
+const camM = new THREE.PerspectiveCamera(42, W / H, 0.05, 2000);
+mac.add(skyDome(0x4f79ad, 0x9db9d6, 0xc3d6e8)); mac.add(new THREE.HemisphereLight(0xffffff, 0xa9c0d8, 1.5)); { const k = new THREE.DirectionalLight(0xfff4e0, 1.4); k.position.set(3, 6, 4); mac.add(k); }
+const cube = new THREE.Group(); mac.add(cube);
+{ const wm = new THREE.MeshBasicMaterial({ color: 0xffd64a }), t = 0.018, e = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wm); m.position.set(x, y, z); cube.add(m); };
+  for (const a of [-0.5, 0.5]) for (const b of [0, 1]) { e(1 + t, t, t, 0, b, a); e(t, t, 1 + t, a, b, 0); } for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) e(t, 1 + t, t, a, 0.5, b);
+  const gl = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.13, depthWrite: false })); gl.position.y = 0.5; cube.add(gl);
+  for (let k = 0; k <= 10; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.008, k % 5 ? 0.05 : 0.09, 0.008), new THREE.MeshBasicMaterial({ color: 0x10152c })); m.position.set(-0.5 + k * 0.1, -0.06, 0.52); cube.add(m); }
+  const rl = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.012, 0.03), new THREE.MeshBasicMaterial({ color: 0x10152c })); rl.position.set(0, -0.02, 0.52); cube.add(rl); cube.position.y = 0.5; }
+const NDM = 2600, dropsM = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xffffff, size: 0.02, sizeAttenuation: true, transparent: true, opacity: 0.95, fog: true })); const dmB = new Float32Array(NDM * 4);
+{ const R = rng(88); for (let i = 0; i < NDM; i++) { dmB[i * 4] = (R() - 0.5) * 9; dmB[i * 4 + 1] = -1.5 + R() * 5; dmB[i * 4 + 2] = -6 + R() * 9; dmB[i * 4 + 3] = R() * 6.3; } dropsM.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NDM * 3), 3)); dropsM.frustumCulled = false; mac.add(dropsM); }
+{ const R = rng(19); for (let i = 0; i < 9; i++) { const c = cloud(R); c.scale.setScalar(0.3 + R() * 0.25); c.position.set((R() - 0.5) * 44, -6 + R() * 16, -20 - R() * 8); c.traverse(o => { if (o.isMesh) o.castShadow = false; }); mac.add(c); } }
+const postM = makePost(renderer, mac, camM, { bloom: 0.2, bloomThreshold: 0.9, sat: 1.1 });
+
+// =====================================================  scene D: droplets up close (1 unit = 0.01 mm, so a droplet is 2 units across)
+const drp = new THREE.Scene(); drp.fog = new THREE.Fog(0xa9c4de, 120, 700);
+const camD = new THREE.PerspectiveCamera(40, W / H, 0.5, 3000);
+drp.add(skyDome(0x5f8fc4, 0xa9c4de, 0xd3e2f0)); drp.add(new THREE.HemisphereLight(0xffffff, 0x7fa3c8, 1.25)); { const k = new THREE.DirectionalLight(0xffffff, 2.0); k.position.set(40, 80, 90); drp.add(k); }
+const dropMat = new THREE.MeshStandardMaterial({ color: 0xd6ecff, roughness: 0.18, metalness: 0.0, emissive: 0x3f7fc4, emissiveIntensity: 0.28 }), dropGeo = new THREE.SphereGeometry(1, 28, 20);
+const rowD = new THREE.Group(); drp.add(rowD); for (let i = 0; i < 50; i++) { const m = new THREE.Mesh(dropGeo, dropMat); m.position.set(-49 + i * 2, 0, 0); rowD.add(m); }
+{ const bm = new THREE.MeshBasicMaterial({ color: 0x10152c }), ym = new THREE.MeshBasicMaterial({ color: 0xffd64a }); const b = new THREE.Mesh(new THREE.BoxGeometry(100, 0.5, 0.5), ym); b.position.set(0, -3.2, 0); rowD.add(b);
+  for (const x of [-50, 50]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.4, 0.5), ym); e.position.set(x, -3.2, 0); rowD.add(e); } for (let k = 1; k < 10; k++) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.3, k === 5 ? 2.2 : 1.3, 0.3), ym); e.position.set(-50 + k * 10, -3.2, 0); rowD.add(e); } }
+const one = new THREE.Mesh(dropGeo, dropMat); drp.add(one);
+const bgD = []; { const R = rng(41); for (let i = 0; i < 90; i++) { const m = new THREE.Mesh(dropGeo, dropMat); const s = 0.7 + R() * 0.6; m.scale.setScalar(s); m.userData = { x: (R() - 0.5) * 150, y: (R() - 0.5) * 260, z: -18 - R() * 170, p: R() * 6.3 }; drp.add(m); bgD.push(m); } }
+const arrDn = arrow(5.2, 0xff5a4a, 0.28); arrDn.rotation.z = Math.PI; drp.add(arrDn);
+const ups = []; for (let i = 0; i < 7; i++) { const a = arrow(7, 0xffa53a, 0.3); a.userData.x = [-9.5, -6.5, -3.6, 3.6, 6.5, 9.5, 0][i]; a.userData.z = [-3, 2, -1, 1, -2, 3, -6][i]; a.userData.p = i * 0.37; drp.add(a); ups.push(a); }
+const postD = makePost(renderer, drp, camD, { bloom: 0.22, bloomThreshold: 0.9, sat: 1.12 });
+
+// =====================================================  timeline
+const T = { meas: L[2] - 0.3, wat: L[5] - 0.3, mul: L[7] - 0.3, ele: L[9] - 0.3, why: L[10] - 0.3, drop: L[11] - 0.3, sink: L[12] - 0.3, air: L[14] - 0.3, fin: L[16] - 0.3, end: L[17] - 0.25 };
+function camPath(cam, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); }
+const nf = (cam, n, f) => { cam.near = n; cam.far = f; };
+const HP = V(-0.06, 0, RZ + 0.95);                           // where you stand, on the footpath
+const CC = V(0, CB + CS / 2, 0);
+let S = { tons: 0, ne: 0 };
+function frame(t) {
+  if ((t >= T.wat && t < T.mul)) {                              // ---------- one cubic metre, inside the cloud
+    const p = dropsM.geometry.attributes.position; for (let i = 0; i < NDM; i++) { const ph = dmB[i * 4 + 3]; p.setXYZ(i, dmB[i * 4] + 0.05 * Math.sin(t * 0.7 + ph), dmB[i * 4 + 1] + 0.04 * Math.sin(t * 0.5 + ph * 1.7) + 0.02 * t, dmB[i * 4 + 2] + 0.05 * Math.cos(t * 0.6 + ph)); } p.needsUpdate = true;
+    cube.rotation.y = 0.5 + 0.12 * (t - T.wat);
+    camPath(camM, [[T.wat, V(1.5, 1.75, 4.9), V(0.0, 1.05, 0), 42], [L[6], V(1.1, 1.6, 4.3), V(0.0, 1.05, 0), 42], [T.mul, V(0.8, 1.5, 3.9), V(0.0, 1.05, 0), 42]], t); postM.render(); return;
+  }
+  if (t >= T.drop && t < T.air) {                              // ---------- droplets up close
+    const row = t < T.sink; rowD.visible = row; one.visible = !row;
+    const rise = t >= L[13] ? easeOut(seg(t, L[13] + 0.2, L[13] + 1.4)) : 0, dy = t < T.sink ? 0 : -2.2 * (t - T.sink) + rise * 3.2 * (t - L[13]);
+    one.position.set(0, clamp(3 + dy * 0.55, -3.5, 4), 0);
+    for (const m of bgD) { const q = m.userData; let y = q.y + (row ? 0.4 * Math.sin(t + q.p) : dy * 2.2); y = ((y + 130) % 260 + 260) % 260 - 130; m.position.set(q.x + 0.8 * Math.sin(t * 0.6 + q.p), y, q.z); }
+    const da = !row && !CLEAN ? Math.min(seg(t, L[12] + 0.3, L[12] + 0.6), 1 - 0.75 * rise) : 0; arrDn.visible = da > 0.01; arrDn.userData.mat.opacity = da; arrDn.position.set(0, one.position.y - 1.6 - 0.4 * Math.abs(Math.sin(t * 3)), 0);
+    for (const a of ups) { const ua = t >= L[13] && !CLEAN ? seg(t, L[13] + 0.1, L[13] + 0.5) : 0, lf = ((t - L[13]) * 0.55 + a.userData.p) % 1; a.visible = ua > 0.01; a.userData.mat.opacity = ua * Math.sin(Math.PI * lf) * 0.95; a.position.set(a.userData.x, -17 + lf * 22, a.userData.z); }
+    if (row) camPath(camD, [[T.drop, V(-44, 2.2, 13), V(-44, 0, 0), 40], [L[11] + 0.5, V(-42, 2.2, 15), V(-42, 0, 0), 40], [L[11] + 2.1, V(0, -1, 262), V(0, -10, 0), 40], [T.sink, V(0, -1, 258), V(0, -10, 0), 40]], t);
+    else camPath(camD, [[T.sink, V(3, 1.5, 44), V(1.2, -1.5, 0), 40], [T.air, V(-1, 1.0, 40), V(1.2, -1.5, 0), 40]], t);
+    postD.render(); return;
+  }
+  // ---------- the suburb and the cloud
+  for (const c of far) c.position.x = c.userData.x + c.userData.v * t;
+  const street = t < T.meas || (t >= T.why && t < T.drop) || t >= T.fin, park = t >= T.ele && t < T.why, u = heroW.userData;
+  wire.visible = !CLEAN && ((t >= L[3] - 0.4 && t < T.wat) || (t >= T.mul && t < T.ele) || (t >= T.air && t < T.fin));
+  const sc = t >= L[3] - 0.4 && t < T.wat ? easeOut(seg(t, L[3] - 0.4, L[3] + 0.5)) : 1; wire.scale.set(1, sc, 1); wire.position.y = (CB) * (1 - sc);
+  let ne = 0; for (const e of herd) { const a = easeOut(seg(t, L[9] + 0.2 + e.userData.k * 0.013, L[9] + 0.5 + e.userData.k * 0.013)); e.visible = park && a > 0.001; e.scale.setScalar(0.1 * a); if (a > 0.5) ne++; const hd = e.children[1]; hd.rotation.x = 0; e.rotation.y = 0.5 + 0.06 * Math.sin(t * 1.4 + e.userData.k); } S.ne = ne;
+  if (street) { heroW.visible = true; heroW.position.copy(HP); heroW.rotation.y = Math.PI + 0.25; u.pose(t * 2, 'stand'); u.aR.rotation.x = -2.75; u.aR.rotation.z = 0.3; u.hips.rotation.x = -0.14; if (t >= T.why && t < T.drop) { u.aL.rotation.z = -0.9; u.aR.rotation.z = 0.9; u.aL.rotation.x = u.aR.rotation.x = -0.3; }
+    sunFit(V(0, 0, RZ - 1), 9); nf(camW, 0.05, 2200);
+    if (t < T.meas) camPath(camW, [[0, V(0.12, 0.125, RZ + 1.92), V(-0.5, 5.3, RZ - 18), 64], [T.meas, V(0.06, 0.14, RZ + 1.78), V(-0.5, 5.5, RZ - 18), 64]], t);
+    else if (t < T.drop) camPath(camW, [[T.why, V(0.14, 0.11, RZ + 1.8), V(-0.9, 4.9, RZ - 14), 62], [T.drop, V(0.1, 0.12, RZ + 1.7), V(-0.9, 5.1, RZ - 14), 62]], t);
+    else camPath(camW, [[T.fin, V(0.12, 0.14, RZ + 1.85), V(-0.5, 5.4, RZ - 18), 64], [DUR, V(0.3, 0.42, RZ + 2.5), V(-0.5, 6.4, RZ - 18), 64]], t);
+  } else if (park) { heroW.visible = true; heroW.position.set(PX + 3.6, 0, PZ + 3.2); heroW.rotation.y = -2.2; u.pose(t * 2, 'stand'); u.aL.rotation.z = -0.5; u.aR.rotation.z = 0.5;
+    sunFit(V(PX, 0, PZ), 11); nf(camW, 0.2, 2200);
+    camPath(camW, [[T.ele, V(PX + 4.6, 2.5, PZ + 6.6), V(PX + 0.2, 0.1, PZ + 0.5), 50], [T.why, V(PX + 3.9, 3.0, PZ + 7.0), V(PX + 0.2, 0.1, PZ + 0.5), 50]], t);
+  } else { heroW.visible = false; sunFit(V(35, 0, 0), 200); nf(camW, 5, 2600);
+    if (t < T.wat) camPath(camW, [[T.meas, V(330, 150, 300), V(40, 40, 0), 46], [L[3] - 0.5, V(322, 152, 306), V(40, 42, 0), 46], [L[3] + 0.5, V(250, 110, 345), V(0, 92, 0), 40], [T.wat, V(215, 130, 365), V(0, 96, 0), 40]], t);
+    else if (t < T.ele) camPath(camW, [[T.mul, V(-215, 135, 360), V(0, 96, 0), 40], [T.ele, V(-160, 122, 388), V(0, 96, 0), 40]], t);
+    else camPath(camW, [[T.air, V(150, 175, 395), V(0, 104, 0), 40], [T.fin, V(205, 160, 365), V(0, 104, 0), 40]], t);
+  }
+  S.tons = t < L[7] ? 0 : 500 * easeIO(seg(t, L[7] + 0.3, L[8] + 0.3));
+  postW.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.meas - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.meas - 0.5, T.meas - 0.1)) : 0;
+  O.set(O.title, 'How much does<br>one <em>fluffy cloud</em><br>weigh?'); O.show(O.title, ta); O.title.style.top = '770px'; O.title.style.fontSize = '82px'; O.title.style.left = '70px'; O.title.style.width = '840px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0;
+  if (t >= T.wat + 0.3 && t < T.mul) { chip = 'Inside the cloud · droplets not to scale'; cha = win(T.wat + 0.3, T.mul); }
+  else if (t >= T.drop + 0.3 && t < T.air) { chip = 'Cloud droplets, hugely magnified'; cha = win(T.drop + 0.3, T.air); }
+  else if (t >= T.ele + 0.3 && t < T.why) { chip = '100 elephants × 5 tonnes each'; cha = win(T.ele + 0.3, T.why); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '27px'; O.chip.firstChild.style.letterSpacing = '2.5px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (t >= L[3] - 0.1 && t < T.wat) { ca2 = win(L[3] - 0.1, T.wat); html = '<div class="h">Step 1 · the size of the cloud</div>' + row(seg(t, L[3] + 0.5, L[3] + 0.8), '1,000 m × 1,000 m × 1,000 m') + row(seg(t, L[4] + 0.4, L[4] + 0.7), '= <b>1,000,000,000 m³</b>'); }
+  else if (t >= T.wat + 0.2 && t < T.mul) { ca2 = win(T.wat + 0.2, T.mul); html = '<div class="h">Step 2 · water in one cubic metre</div>' + row(seg(t, L[5] + 0.5, L[5] + 0.8), '1 m³ of cloud holds') + row(seg(t, L[6] + 0.5, L[6] + 0.8), 'about <b>0.5 g</b> of water'); }
+  else if (t >= T.mul + 0.2 && t < T.ele) { ca2 = win(T.mul + 0.2, T.ele); html = '<div class="h">Step 3 · multiply</div>' + row(seg(t, L[7] + 0.4, L[7] + 0.7), '1,000,000,000 m³ × 0.5 g') + row(seg(t, L[7] + 1.6, L[7] + 1.9), '= 500,000,000 g') + row(seg(t, L[8] + 0.2, L[8] + 0.45), '= <b>500 tonnes</b> of water'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // the air in the same cubic kilometre
+  let sa = 0; if (t >= T.air + 0.3 && t < T.fin) { sa = win(T.air + 0.3, T.fin); const q = easeOut(seg(t, L[14] + 0.6, L[14] + 1.6)), w2 = t >= L[15] + 0.2;
+    split.innerHTML = '<div class="h">The same cubic kilometre</div>' + row(seg(t, L[14] + 0.5, L[14] + 0.8), '<u>Air</u> ≈ <b>1,000,000 tonnes</b>') + '<div class="bar"><div class="a" style="width:' + (q * 99.2).toFixed(1) + '%">' + (q > 0.6 ? 'AIR · about 1 kg in each m³' : '') + '</div><div class="b" style="width:' + (w2 ? 0.8 : 0) + '%"></div></div>' + `<div class="k" style="opacity:${seg(t, L[15] + 0.2, L[15] + 0.5).toFixed(3)}">water ▲</div>` + row(seg(t, L[15] + 0.3, L[15] + 0.6), '<u>Water</u> = 500 t = <b>1 part in 2,000</b>'); }
+  O.show(split, sa);
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '720px';
+  if (t >= L[3] + 0.3 && t < T.wat) { O.hudSet('Volume of the cloud', t < L[4] + 0.4 ? '1 km³' : '1 billion m³', '1 km long · 1 km wide\n1 km tall'); ha = win(L[3] + 0.3, T.wat); O.hud.style.top = '700px'; }
+  else if (t >= L[6] + 0.2 && t < T.mul) { O.hudSet('Water in 1 m³ of cloud', (0.5 * easeOut(seg(t, L[6] + 0.3, L[6] + 1.2))).toFixed(1) + ' g', 'tiny droplets\nfloating in the air'); ha = win(L[6] + 0.2, T.mul); O.hud.style.top = '690px'; }
+  else if (t >= L[7] + 0.3 && t < T.ele) { O.hudSet('Water in the cloud', fmt(S.tons) + ' t', '1 tonne = 1,000 kg\n= 1,000,000 g'); ha = win(L[7] + 0.3, T.ele); O.hud.style.top = '760px'; }
+  else if (t >= T.ele + 0.3 && t < T.why) { O.hudSet('As heavy as', S.ne + ' elephants', '500 tonnes ÷ 5 tonnes\n= 100'); ha = win(T.ele + 0.3, T.why); O.hud.style.top = '430px'; }
+  else if (t >= T.why + 0.2 && t < T.drop) { O.hudSet('Over your street', '500 tonnes', 'So why doesn’t it fall?'); ha = win(T.why + 0.2, T.drop); O.hud.style.top = '800px'; }
+  else if (t >= T.drop + 0.3 && t < T.sink) { O.hudSet('One cloud droplet', '0.02 mm', '50 in a row = 1 mm'); ha = win(T.drop + 0.3, T.sink); O.hud.style.top = '430px'; }
+  else if (t >= T.sink + 0.3 && t < T.air) { O.hudSet(t < L[13] ? 'Sinking speed' : 'Rising warm air', t < L[13] ? '≈ 1 cm/s' : 'Back up', t < L[13] ? 'about one centimetre\nevery second' : 'updraughts carry\nthe droplets'); ha = win(T.sink + 0.3, T.air); O.hud.style.top = '430px'; }
+  else if (t >= T.fin + 0.3 && t < T.end) { O.hudSet('One small cloud', '≈ 500 tonnes', 'of water, spread through\na cubic kilometre of air'); ha = win(T.fin + 0.3, T.end); O.hud.style.top = '800px'; }
+  O.show(O.hud, ha);
+  // labels pinned to things in the world
+  let lab = ''; const Lb = (v, cam, dx, dy, a, html, w, ymin = 300, ymax = 1280) => { const q = proj(v, cam); const x = clamp(q[0] + dx, 40, 930 - w), y = clamp(q[1] + dy, ymin, ymax); return `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;width:${w}px;opacity:${clamp(a).toFixed(3)}">${html}</div>`; };
+  if (t >= L[3] + 0.2 && t < T.wat) { const a = win(L[3] + 0.2, T.wat); lab += Lb(V(0, CB, 50), camW, -70, 14, a * seg(t, L[3] + 0.3, L[3] + 0.5), '<b>1 km</b>', 140, 300, 1290) + Lb(V(50, CB, 0), camW, -30, 14, a * seg(t, L[3] + 0.8, L[3] + 1.0), '<b>1 km</b>', 140, 300, 1290) + Lb(V(50, CB + 28, 50), camW, 16, -30, a * seg(t, L[3] + 1.3, L[3] + 1.5), '<b>1 km</b>', 140); }
+  if (t >= L[2] + 0.2 && t < L[3] - 0.3) { const a = win(L[2] + 0.2, L[3] - 0.3); const sp = CC.clone().addScaledVector(SUND, -150 / SUND.y); lab += Lb(sp, camW, -200, -190, a, 'Its shadow<b>about 1 km across</b>', 400, 300, 1250); }
+  if (t >= T.wat + 0.5 && t < T.mul) { const a = win(T.wat + 0.5, T.mul); lab += Lb(V(0.62, 1.0, 0.62).applyAxisAngle(V(0, 1, 0), cube.rotation.y), camM, 10, -30, a, '<b>1 m</b>', 110) + Lb(V(0, 0.44, 0.62).applyAxisAngle(V(0, 1, 0), cube.rotation.y), camM, -60, 20, a, '<b>1 m</b>', 110); }
+  if (t >= L[11] + 1.9 && t < T.sink) { const a = win(L[11] + 1.9, T.sink); lab += Lb(V(0, -5, 0), camD, -210, 20, a, '50 droplets<b>1 millimetre</b>', 420); }
+  if (t >= L[12] + 0.4 && t < L[13]) { const a = win(L[12] + 0.4, L[13]); lab += Lb(V(2.5, one.position.y - 4, 0), camD, 20, -30, a, 'Sinking<b>≈ 1 cm each second</b>', 420); }
+  if (t >= L[13] + 0.4 && t < T.air) { const a = win(L[13] + 0.4, T.air); lab += Lb(V(0, -9, 0), camD, -200, 40, a, 'Rising<b>warm air</b>', 400); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, dd, k] of [[T.meas, 0.3, 0.5], [T.wat, 0.3, 0.5], [T.mul, 0.3, 0.5], [L[8] + 0.3, 0.25, 0.35], [T.ele, 0.3, 0.5], [T.why, 0.3, 0.5], [T.drop, 0.3, 0.5], [T.sink, 0.3, 0.4], [T.air, 0.3, 0.5], [T.fin, 0.3, 0.4]]) if (t >= a - 0.06 && t < a + dd) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + dd)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>
