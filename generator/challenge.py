@@ -131,6 +131,15 @@ CH = {
     fix_say="Fix it, and it's three hundred dollars.", fix_show="Fix it, and it's $300.",
     result=["*$300*,", "not $3,600."],
     hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#finance #financestudent #business #commerce"),
+ # Real rate = nominal − inflation = 7 − 3 = 4%. Wrong: 7 + 3 = 10% (inflation added instead of subtracted).
+ "economics-real-interest": dict(tag="ECONOMICS · REAL INTEREST RATE", hook="one-line",
+    q="A bank pays 7% interest a year and inflation is 3%. Estimate the real interest rate.",
+    lines=["real = nominal − inflation", "= 7 + 3", "= 10%"], wrong=1,
+    hint="Take inflation off: 7 − 3, not 7 + 3", fix="= 7 − 3", final="= 4%",
+    why="You subtract inflation, you don't add it.", why_show="You subtract inflation, you don't add it.",
+    fix_say="Fix it, and the real rate is four percent.", fix_show="Fix it, and the real rate is 4%.",
+    result=["*4%*,", "not 10%."],
+    hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#economics #economicsstudent #business #commerce"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
