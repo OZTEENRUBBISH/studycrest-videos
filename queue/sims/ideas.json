@@ -570,7 +570,8 @@
    "hook": "You eat one chocolate bar. If every bit of its energy went into climbing, how high could it lift you? Work it out from the label and your weight",
    "setting": "A kitchen bench with a chocolate bar and its nutrition label, then a staircase winding up the outside of a very tall tower",
    "the surprising true point": "The energy on the label is enough to lift a person well over a kilometre straight up, because food stores far more energy than lifting needs; your muscles waste most of it as heat, so the real climb is a few hundred metres",
-   "status": "planned"
+   "status": "making",
+   "claimed_at": "2026-12-12T01:20:00+11:00"
   },
   {
    "title": "Eratosthenes measures the Earth, step by step",
