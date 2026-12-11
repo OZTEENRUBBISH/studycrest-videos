@@ -1,0 +1,207 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How high could one chocolate bar lift you?  Told as a problem being solved: the question at the foot of a staircase that runs up into the clouds,
+// the label (a 45 g bar of milk chocolate holds about 1,000 kJ = 1,000,000 J), what climbing costs (60 kg x 9.8 = 588 N, so 588 J for each metre),
+// the sum (1,000,000 / 588 = 1,701 m, about twice the 828 m of the world's tallest building), then the true part: muscles turn only about a
+// quarter of food energy into lifting, so the real climb is about 425 m, still halfway up that building.  City scene: 1 unit = 10 m.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, cloud, skyDome, arrow, tower, overlay, capAt, proj, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/46.4/*END*/;
+const L = /*L*/[0.35, 2.313, 5.213, 6.838, 9.523, 11.752, 13.765, 15.551, 18.1, 21.807, 25.168, 28.608, 31.319, 33.378, 35.419, 37.896, 40.679, 43.326]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[5.16, 6.78, "First, read the <em>label</em><br>on the wrapper."], [6.79, 9.46, "One bar holds about<br><em>1,000 kilojoules</em>."], [9.47, 11.34, "That's <em>one million joules</em><br>of energy."], [11.7, 13.71, "So how much energy<br>does <em>climbing</em> cost?"], [13.71, 15.49, "Let's say you weigh<br><em>sixty kilograms</em>."], [15.5, 18.04, "Your weight is<br><em>588 newtons</em>."], [18.05, 21.4, "So each metre up<br>costs <em>588 joules</em>."], [21.76, 24.62, "Now divide <em>a million</em><br>by <em>588</em>."], [25.12, 27.9, "About <em>1,700 metres</em>,<br>straight up!"], [28.56, 30.81, "That's about <em>twice</em> the<br>world's tallest building!"], [31.27, 33.32, "But your muscles waste<br>most of it as <em>heat</em>."], [33.33, 35.21, "Only about <em>a quarter</em><br>does the lifting."], [35.37, 37.84, "So the real climb is about<br><em>four hundred metres</em>."], [37.85, 40.17, "Still <em>halfway up</em> the tallest<br>building on Earth!"], [40.63, 42.82, "Food packs <em>far more energy</em><br>than you'd think."]]/*END*/;
+const E_J = 1000000, WGT = 60 * 9.8, HGT = E_J / WGT, REAL = 0.25 * HGT, TALL = 828;
+if (Math.abs(WGT - 588) > 1e-9 || Math.round(HGT) !== 1701 || Math.round(REAL) !== 425 || HGT / TALL < 1.95 || HGT / TALL > 2.1 || REAL / TALL < 0.48 || REAL / TALL > 0.53) throw new Error('sum is wrong');
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const CLEAN = new URLSearchParams(location.search).get('clean') === '1';
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:640px;padding:24px 30px 22px;border-radius:26px;background:rgba(8,12,30,.8);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:8px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:47px;line-height:1.32;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.58);border-radius:26px;padding:14px 0 18px}
+  .lab{background:rgba(8,12,30,.72);border-radius:16px;padding:8px 18px 10px;text-align:center}
+  #split{position:absolute;left:56px;top:400px;width:820px;padding:22px 26px 24px;border-radius:26px;background:rgba(8,12,30,.8);border:1.5px solid rgba(255,255,255,.22)}
+  #split .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:14px}
+  #split .bar{display:flex;height:74px;border-radius:16px;overflow:hidden;font-weight:800;font-size:30px;letter-spacing:1px}
+  #split .bar div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+  #split .a{background:#e2574c;color:#fff} #split .b{background:#ffd64a;color:#1a1f33}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.78),rgba(8,12,30,.5) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html, cls) => { const d = document.createElement('div'); d.id = id; if (cls) d.className = cls; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', ''), split = mk('split', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const HERO = { skin: 0xe0ac7e, shirt: 0xf2c94c, pants: 0x1e3aa8, hair: 0x2b1b12, shorts: false, shoe: 0xf5f5f5 };
+
+// the chocolate bar: a wrapper with a label on the front, half peeled to show the squares
+function barTex() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 480; const x = c.getContext('2d');
+  x.fillStyle = '#5a3320'; x.fillRect(0, 0, 1024, 480);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const X = 676 + i * 116, Y = 12 + j * 156; x.fillStyle = '#6b3d26'; x.fillRect(X, Y, 104, 144); x.fillStyle = '#7c4a2f'; x.fillRect(X + 10, Y + 10, 84, 124); x.fillStyle = 'rgba(255,255,255,.10)'; x.fillRect(X + 10, Y + 10, 84, 14); }
+  const g = x.createLinearGradient(0, 0, 0, 480); g.addColorStop(0, '#2b49c8'); g.addColorStop(1, '#1a2f8f'); x.fillStyle = g; x.fillRect(0, 0, 640, 480);
+  x.fillStyle = '#e9c765'; x.beginPath(); x.moveTo(640, 0); for (let k = 0; k <= 12; k++) x.lineTo(640 + (k % 2 ? 30 : 6), k * 40); x.lineTo(640, 480); x.fill();
+  x.fillStyle = '#ffd64a'; x.fillRect(0, 0, 640, 16); x.fillRect(0, 464, 640, 16);
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '800 78px Inter, Arial'; x.fillText('MILK', 320, 112); x.fillText('CHOCOLATE', 320, 192); x.font = '700 34px Inter, Arial'; x.fillStyle = '#cfe0ff'; x.fillText('ONE BAR · 45 g', 320, 240);
+  x.fillStyle = '#fff'; x.fillRect(70, 272, 500, 164); x.fillStyle = '#10152c'; x.fillRect(70, 272, 500, 44); x.fillStyle = '#fff'; x.font = '800 27px Inter, Arial'; x.fillText('NUTRITION · PER BAR', 320, 304);
+  x.fillStyle = '#10152c'; x.textAlign = 'left'; x.font = '700 40px Inter, Arial'; x.fillText('Energy', 92, 368); x.textAlign = 'right'; x.font = '800 52px Inter, Arial'; x.fillText('1,000 kJ', 550, 374);
+  x.fillStyle = '#5b647e'; x.textAlign = 'left'; x.font = '600 25px Inter, Arial'; x.fillText('about 2,250 kJ in every 100 g', 92, 416);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const BT = barTex();
+function mkBar(w) { const g = new THREE.Group(), h = w * 480 / 1024, d = w * 0.06; g.add(box(w, h, d, 0x5a3320, 0, 0, 0)); const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: BT, toneMapped: false })); f.position.z = d / 2 + 0.002 * w; g.add(f); const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ color: 0x1a2f8f })); b.rotation.y = Math.PI; b.position.z = -d / 2 - 0.002 * w; g.add(b); return g; }
+
+// =====================================================  scene K: your kitchen (true scale, metres)
+const kit = new THREE.Scene(); kit.background = new THREE.Color(0xdfeaf2);
+const camK = new THREE.PerspectiveCamera(50, W / H, 0.05, 100);
+kit.add(new THREE.HemisphereLight(0xf2f6ff, 0xb89a78, 1.25));
+{ const k = new THREE.DirectionalLight(0xfff0d8, 1.7); k.castShadow = true; k.shadow.mapSize.set(4096, 4096); k.shadow.bias = -0.0004; k.shadow.normalBias = 0.03; k.position.set(2.6, 5.5, 5.5); k.target.position.set(0, 1, -1); kit.add(k); kit.add(k.target); const r = 5; Object.assign(k.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 30 }); k.shadow.camera.updateProjectionMatrix(); }
+const ZB = -2.0, BH = 0.92, HXK = -0.85, HZK = -0.35;
+const lift = new THREE.Group(); kit.add(lift);                         // the bathroom scale that carries you one metre up
+{ const R = rng(9);
+  const fl = box(9, 0.2, 9, 0xe8dcc6, 0, -0.1, 1.5); fl.castShadow = false; kit.add(fl);
+  for (let i = -7; i <= 7; i++) for (let j = -3; j <= 9; j++) if ((i + j) % 2 === 0) { const s = box(0.6, 0.006, 0.6, 0xcdbfa6, i * 0.6, 0.003, j * 0.6 - 1.7); s.castShadow = false; kit.add(s); }
+  const bw = box(9, 7, 0.2, 0xf4efe4, 0, 3.5, ZB - 0.1); bw.castShadow = false; kit.add(bw);
+  for (let i = 0; i < 15; i++) for (let j = 0; j < 3; j++) { const s = box(0.56, 0.26, 0.02, (i + j) % 2 ? 0x9fd3c7 : 0xbfe5dc, -4.2 + i * 0.6, BH + 0.17 + j * 0.3, ZB + 0.012); s.castShadow = false; kit.add(s); }
+  kit.add(box(6.4, BH - 0.06, 0.78, 0x2f56d6, 0.4, (BH - 0.06) / 2, ZB + 0.4)); kit.add(box(6.6, 0.07, 0.86, 0xf3efe6, 0.4, BH - 0.035, ZB + 0.42));
+  for (let i = 0; i < 6; i++) { kit.add(box(0.98, BH - 0.2, 0.03, 0x3a63e6, -2.25 + i * 1.06, (BH - 0.06) / 2, ZB + 0.8)); kit.add(box(0.2, 0.03, 0.04, 0xf2c94c, -2.25 + i * 1.06, BH - 0.22, ZB + 0.83)); }
+  for (let i = 0; i < 2; i++) { kit.add(box(1.5, 0.95, 0.42, 0xf3efe6, -2.2 + i * 1.56, 2.75, ZB + 0.22)); kit.add(box(0.05, 0.3, 0.04, 0x2f56d6, -1.6 + i * 0.36, 2.6, ZB + 0.45)); }
+  // window over the bench with a painted sky, and the fridge
+  const wc = document.createElement('canvas'); wc.width = 256; wc.height = 256; const wx = wc.getContext('2d'); const g = wx.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#3f8fe6'); g.addColorStop(1, '#d6edfb'); wx.fillStyle = g; wx.fillRect(0, 0, 256, 256); wx.fillStyle = '#fff'; for (const [a, b, r] of [[60, 90, 26], [92, 80, 34], [128, 94, 24], [180, 150, 22], [206, 142, 28]]) { wx.beginPath(); wx.arc(a, b, r, 0, 6.3); wx.fill(); } wx.fillStyle = '#5d8a54'; wx.fillRect(0, 226, 256, 30);
+  const wt = new THREE.CanvasTexture(wc); wt.colorSpace = THREE.SRGBColorSpace; const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.3), new THREE.MeshBasicMaterial({ map: wt, toneMapped: false })); pane.position.set(1.75, 2.55, ZB + 0.012); kit.add(pane);
+  for (const [w, h, x, y] of [[1.9, 0.1, 0, 0.7], [1.9, 0.1, 0, -0.7], [0.1, 1.3, -0.9, 0], [0.1, 1.3, 0.9, 0], [0.05, 1.3, 0, 0]]) { const b = box(w, h, 0.07, 0xffffff, 1.75 + x, 2.55 + y, ZB + 0.04); b.castShadow = false; kit.add(b); }
+  kit.add(box(1.05, 2.25, 0.8, 0xdfe3e8, -3.35, 1.125, ZB + 0.42)); kit.add(box(0.04, 0.6, 0.05, 0x8a9098, -2.92, 1.5, ZB + 0.84)); kit.add(box(1.05, 0.02, 0.81, 0xaab0b8, -3.35, 0.85, ZB + 0.425));
+  // on the bench: kettle, fruit bowl, mugs, a plant
+  const ket = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.26, 10), mat(0xe2574c)); ket.position.set(-1.7, BH + 0.13, ZB + 0.4); ket.castShadow = true; kit.add(ket); kit.add(box(0.05, 0.16, 0.03, 0x232a40, -1.53, BH + 0.16, ZB + 0.4));
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.11, 0.1, 12), mat(0xffffff)); bowl.position.set(2.2, BH + 0.05, ZB + 0.42); bowl.castShadow = true; kit.add(bowl);
+  for (const [a, b, c] of [[2.12, 0.07, 0xe2574c], [2.27, 0.0, 0xf2994a], [2.2, -0.08, 0x2bb673]]) { const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.075, 1), mat(c)); f.position.set(a, BH + 0.14, ZB + 0.42 + b); f.castShadow = true; kit.add(f); }
+  for (let k = 0; k < 2; k++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.11, 10), mat(k ? 0xf2c94c : 0x9b59b6)); m.position.set(-1.1 + k * 0.16, BH + 0.055, ZB + 0.3 + k * 0.1); m.castShadow = true; kit.add(m); }
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.34, 8), mat(0xc96a4a)); pot.position.set(3.2, 0.17, ZB + 1.0); pot.castShadow = true; kit.add(pot); for (let k = 0; k < 5; k++) { const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22 + R() * 0.14, 0), mat([0x3fa35a, 0x2e8b4a, 0x58b868][k % 3])); lf.position.set(3.2 + (R() - 0.5) * 0.36, 0.6 + k * 0.2, ZB + 1.0 + (R() - 0.5) * 0.3); lf.castShadow = true; kit.add(lf); }
+  const rug = box(2.2, 0.02, 1.3, 0xe2574c, HXK + 0.2, 0.012, HZK + 0.1); rug.castShadow = false; kit.add(rug); const rug2 = box(1.9, 0.022, 1.0, 0xf2c94c, HXK + 0.2, 0.014, HZK + 0.1); rug2.castShadow = false; kit.add(rug2);
+  lift.add(box(0.5, 0.06, 0.44, 0xf5f5f5, 0, 0.03, 0)); lift.add(box(0.2, 0.012, 0.1, 0x232a40, 0, 0.062, 0.13)); lift.position.set(HXK, 0, HZK); }
+const pole = new THREE.Group(); { pole.add(box(0.06, 1.0, 0.06, 0x232a40, 0, 0.5, 0)); for (let k = 0; k <= 10; k++) pole.add(box(k % 5 ? 0.12 : 0.2, 0.012, 0.03, 0xffd64a, 0.08, k * 0.1, 0.02)); pole.position.set(HXK - 0.95, 0.0, HZK); kit.add(pole); }
+const liftCol = box(0.16, 1, 0.16, 0x9aa3ad, HXK, 0.5, HZK); kit.add(liftCol);
+const barK = mkBar(0.92); barK.position.set(0.55, BH + 0.26, ZB + 0.5); barK.rotation.x = -0.16; kit.add(shadowAll(barK, true, false));
+kit.add(box(0.5, 0.05, 0.16, 0x8f5d38, 0.55, BH + 0.025, ZB + 0.46));
+const heroK = person(rng(4), 'stand', HERO); heroK.scale.setScalar(1.0); lift.add(heroK); heroK.position.set(0, 0.06, 0);
+const arrK = arrow(0.95, 0xff5a4a, 0.05); arrK.rotation.z = Math.PI; kit.add(arrK);
+const postK = makePost(renderer, kit, camK, { bloom: 0.16, bloomThreshold: 0.93, warm: 0.03, sat: 1.14 });
+
+// =====================================================  scene C: the staircase in the sky (1 unit = 10 m; the climber is not to scale)
+const city = new THREE.Scene(); city.fog = new THREE.Fog(0xcfe4f5, 260, 1500);
+const camC = new THREE.PerspectiveCamera(50, W / H, 0.5, 2500);
+city.add(skyDome(0x1f66d0, 0xcfe6f7, 0xbfd3e2)); city.add(new THREE.HemisphereLight(0xdcecff, 0x9fb58a, 1.3));
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.9); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.2; city.add(sun); city.add(sun.target);
+{ const r = 46; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 400 }); sun.shadow.camera.updateProjectionMatrix(); }
+const TOP = HGT / 10, RTOP = REAL / 10, TB = TALL / 10, FH = 5, SZ = 2.9, BX = 17, BZ = -5;
+{ const R = rng(31);
+  const gr = new THREE.Mesh(new THREE.CircleGeometry(1600, 48).rotateX(-Math.PI / 2), mat(0x8fb37a)); gr.receiveShadow = true; city.add(gr);
+  const pl = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 0.12, 40), mat(0xd9d3c7)); pl.position.y = 0.06; pl.receiveShadow = true; city.add(pl);
+  for (let k = 0; k < 6; k++) { const rd = box(k < 3 ? 900 : 5, 0.05, k < 3 ? 5 : 900, 0x6f7782, k < 3 ? 0 : (k - 4) * 62, 0.03, k < 3 ? (k - 1) * 62 - 28 : 0); rd.castShadow = false; city.add(rd); }
+  for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, tr = new THREE.Group(); tr.add(box(0.22, 1.1, 0.22, 0x7a5a3c, 0, 0.55, 0)); const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95 + R() * 0.4, 0), mat(i % 2 ? 0x3fa35a : 0x2e8b4a)); lf.position.y = 1.8; lf.castShadow = true; tr.add(lf); tr.position.set(Math.cos(a) * 13.4, 0.1, Math.sin(a) * 13.4); if (Math.abs(a - Math.PI / 2) > 0.5) city.add(tr); }
+  let n = 0; for (let i = 0; i < 400 && n < 74; i++) { const x = (R() - 0.5) * 420, z = (R() - 0.72) * 420, d = Math.hypot(x, z); if (d < 26 || Math.hypot(x - BX, z - BZ) < 14 || (z > 8 && Math.abs(x) < 34)) continue; const h = 4 + R() * R() * 34 * clamp(1.25 - d / 300, 0.3, 1), w = 5 + R() * 6; const tw = tower(R, w, h * 3.4 / 3.4, 5 + R() * 6); tw.position.set(x, 0, z); tw.rotation.y = Math.floor(R() * 2) * Math.PI / 2; city.add(tw); n++; }
+  // the staircase tower: a white core with a blue band every 100 m and a zig-zag stair up the front
+  const core = box(4.4, TOP, 4.4, 0xe9e6df, 0, TOP / 2, 0); city.add(core);
+  for (let k = 1; k * 10 < TOP; k++) { const b = box(4.6, k % 5 ? 0.35 : 0.9, 4.6, k % 5 ? 0x7fa3c4 : 0x2f56d6, 0, k * 10, 0); b.castShadow = false; city.add(b); }
+  const fl = Math.ceil(TOP / FH), ang = Math.atan2(FH, 3.4), len = Math.hypot(3.4, FH);
+  for (let k = 0; k < fl; k++) { const hh = Math.min(FH, TOP - k * FH), f = hh / FH, s = box(len * f, 0.22, 1.1, 0xf2994a, (k % 2 ? 1 : -1) * 1.7 * (1 - f), k * FH + hh / 2, SZ); s.rotation.z = (k % 2 ? -1 : 1) * ang; city.add(s); const ld = box(1.3, 0.2, 1.3, 0xd97f2f, k % 2 ? 1.9 : -1.9, k * FH + 0.02, SZ); city.add(ld); }
+  city.add(box(8, 0.5, 8.6, 0x2f56d6, 0, TOP + 0.02, 1.0)); for (const sx of [-3.8, 3.8]) city.add(box(0.2, 1.2, 8.4, 0xf3efe6, sx, TOP + 0.85, 1.0)); city.add(box(7.8, 1.2, 0.2, 0xf3efe6, 0, TOP + 0.85, -3.1));
+  city.add(box(0.14, 5, 0.14, 0xdddddd, 3.3, TOP + 2.7, -2.6)); const flag = box(2.0, 1.1, 0.06, 0xffd64a, 2.25, TOP + 4.6, -2.6); city.add(flag);
+  // the world's tallest building, 828 m: a slim silver spire of stepped tiers
+  const tiers = [[0, 0.30, 3.3], [0.30, 0.52, 2.6], [0.52, 0.70, 1.9], [0.70, 0.83, 1.25], [0.83, 0.93, 0.6], [0.93, 1.0, 0.16]];
+  for (const [a, b, r] of tiers) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.86, r, (b - a) * TB, 3 + 3), new THREE.MeshStandardMaterial({ color: 0xa9c6e6, roughness: 0.3, metalness: 0.35, flatShading: true })); m.position.set(BX, (a + b) / 2 * TB, BZ); m.castShadow = true; m.receiveShadow = true; city.add(m);
+    for (let j = 1; j < 5 && r > 1; j++) { const rg = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r * 0.97, 0.18, 6), mat(0x5f7f9f)); rg.position.set(BX, (a + (b - a) * j / 5) * TB, BZ); city.add(rg); } }
+}
+const clouds = []; { const R = rng(52); for (let i = 0; i < 26; i++) { const c = cloud(R); const s = 0.55 + R() * 0.7; c.scale.setScalar(s); const a = R() * Math.PI * 2, d = 45 + R() * 240; c.position.set(Math.cos(a) * d, 55 + R() * 130, -Math.abs(Math.sin(a) * d) - 12 + (i % 5 === 0 ? 30 : 0)); c.userData = { x: c.position.x, v: 0.4 + R() * 0.9 }; city.add(c); clouds.push(c); } }
+const halfLine = box(BX + 6, 0.16, 0.16, 0xffd64a, (BX + 2) / 2, RTOP, SZ); halfLine.castShadow = false; city.add(halfLine);
+const heroC = person(rng(4), 'walk', HERO); heroC.scale.setScalar(2.1); city.add(heroC);
+const barC = mkBar(3.4); city.add(barC);
+const heat = []; { const R = rng(77); for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2 + R() * 0.16, 0), new THREE.MeshBasicMaterial({ color: i % 3 ? 0xff6a3a : 0xffb347, transparent: true })); m.userData = { a: R() * 6.3, r: 0.5 + R() * 1.3, p: R(), v: 0.5 + R() * 0.6 }; city.add(m); heat.push(m); } }
+const postC = makePost(renderer, city, camC, { bloom: 0.14, bloomThreshold: 0.95, warm: 0.03, sat: 1.18 });
+
+// =====================================================  timeline
+const T = { lab: L[2] - 0.3, wt: L[5] - 0.3, climb: L[9] - 0.3, rev: L[10] - 0.3, cmp: L[11] - 0.3, heat: L[12] - 0.3, real: L[14] - 0.3, fin: L[16] - 0.3, end: L[17] - 0.25 };
+const C0 = L[9] + 0.35, C1 = L[10] + 0.45, D0 = L[14] + 0.2, D1 = L[14] + 2.2;                 // the climb; the slide back down to the real height
+function camPath(cam, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); }
+const stairX = (h) => { const u = h / FH, k = Math.floor(u), f = u - k; return [k % 2 ? lerp(1.7, -1.7, f) : lerp(-1.7, 1.7, f), k % 2 ? -1 : 1]; };
+let S = { h: 0, p: 0 };
+function frame(t) {
+  if (t >= T.lab && t < T.climb) {                       // ---------- the kitchen
+    const up = easeIO(seg(t, L[8] + 0.5, L[8] + 2.2)); lift.position.y = up * 1.0; liftCol.scale.y = Math.max(0.001, up); liftCol.position.y = up * 0.5; liftCol.visible = up > 0.01;
+    const u = heroK.userData; u.pose(t * 2.2, 'stand'); heroK.rotation.y = 0.25;
+    if (t < T.wt) { heroK.rotation.y = 0.6; }
+    else if (t >= L[8] + 0.5) { u.aL.rotation.z = -0.5 * up; u.aR.rotation.z = 0.5 * up; }
+    const wa = t >= L[7] - 0.1 && t < T.climb ? seg(t, L[7] - 0.1, L[7] + 0.25) : 0; arrK.visible = wa > 0 && !CLEAN; arrK.userData.mat.opacity = wa; arrK.position.set(HXK - 0.52, lift.position.y + 1.45 - 0.08 * Math.abs(Math.sin(t * 3.2)), HZK + 0.1);
+    pole.visible = t >= L[8] - 0.2; barK.rotation.y = 0.05 * Math.sin(t * 1.3);
+    if (t < T.wt) camPath(camK, [[T.lab, V(0.35, 1.7, 2.3), V(0.4, 1.5, ZB), 50], [L[3], V(0.5, 1.5, 0.8), V(0.53, 1.42, ZB), 50], [T.wt, V(0.52, 1.48, 0.6), V(0.53, 1.41, ZB), 50]], t);
+    else camPath(camK, [[T.wt, V(-1.5, 1.75, 5.0), V(-1.62, 1.75, ZB), 50], [L[8], V(-1.52, 1.8, 4.8), V(-1.65, 1.8, ZB), 50], [T.climb, V(-1.52, 2.15, 5.0), V(-1.65, 2.2, ZB), 50]], t);
+    postK.render(); S = { h: 0, p: 0 }; return;
+  }
+  // ---------- the staircase
+  let h = 0; const p = easeIO(seg(t, C0, C1));
+  if (t >= T.climb) h = TOP * p; if (t >= D0) h = lerp(TOP, RTOP, easeIO(seg(t, D0, D1)));
+  S = { h, p };
+  const moving = (t > C0 && t < C1) || (t > D0 && t < D1), top = t >= C1 && t < D0, u = heroC.userData;
+  const [sx, dir] = stairX(Math.min(h, TOP - 0.001));
+  if (t < T.lab) { heroC.position.set(-0.9, 0.12, 15.5); heroC.rotation.y = 0.3; u.pose(t * 2, 'stand'); u.aR.rotation.x = -2.6; u.aR.rotation.z = 0.25; u.hips.rotation.x = -0.12; }
+  else if (top) { heroC.position.set(0.4, TOP + 0.3, SZ + 0.6); heroC.rotation.y = 0.3; u.pose(t * 2, 'stand'); if (t < T.heat) { u.aL.rotation.x = u.aR.rotation.x = -2.8; u.aL.rotation.z = -0.4; u.aR.rotation.z = 0.4; } else { u.aL.rotation.x = u.aR.rotation.x = -0.4; u.hips.rotation.x = 0.16; } }
+  else if (moving) { heroC.position.set(sx, h + 0.2, SZ + 0.1); heroC.rotation.y = dir * Math.PI / 2 * 0.8; u.pose(t * 16, 'run'); }
+  else if (t >= D1) { heroC.position.set(sx, RTOP + 0.2, SZ + 0.1); heroC.rotation.y = 0.35; u.pose(t * 2, 'stand'); u.aR.rotation.x = -2.7 + 0.3 * Math.sin(t * 7); u.aR.rotation.z = 0.35; }
+  else { heroC.position.set(-1.7, 0.2, SZ + 0.1); heroC.rotation.y = 0.6; u.pose(t * 2, 'stand'); }
+  barC.visible = t < T.lab; barC.position.set(2.6, 4.3 + 0.3 * Math.sin(t * 2.1), 14.5); barC.rotation.set(-0.1, -0.25 + 0.35 * Math.sin(t * 1.1), 0.12);
+  halfLine.visible = t >= D0 + 0.8 && !CLEAN;
+  for (const c of clouds) c.position.x = c.userData.x + c.userData.v * t;
+  const ha = t >= T.heat && t < D1 + 0.5 ? Math.min(seg(t, L[12] + 0.3, L[12] + 0.9), 1 - seg(t, D1, D1 + 0.5)) : 0;
+  for (const m of heat) { const q = m.userData, lf = (t * q.v + q.p) % 1; m.visible = ha > 0.01; m.material.opacity = ha * (1 - lf) * 0.9; m.position.set(heroC.position.x + Math.cos(q.a + lf * 2) * q.r * (0.5 + lf), heroC.position.y + 1.4 + lf * 5.5, heroC.position.z + Math.sin(q.a + lf * 2) * q.r * (0.5 + lf)); m.scale.setScalar(0.6 + lf); }
+  sun.target.position.set(0, h, 0); sun.position.set(60, h + 110, 90);
+  const hp = V(0.6, h + 2, 1.5);
+  if (t < T.lab) camPath(camC, [[0, V(3.2, 2.0, 31), V(0.3, 10.5, 0), 56], [L[1], V(2.6, 2.2, 29.5), V(0.3, 11.5, 0), 56], [T.lab, V(2.2, 2.4, 28.5), V(0.3, 12.5, 0), 56]], t);
+  else if (t < T.rev) { const k = seg(t, T.climb, C0 + 0.5); camC.position.copy(V(lerp(9, 15, k), h + lerp(3, 7, p), lerp(24, 38, k))); camC.fov = 50; camC.up.set(0, 1, 0); camC.lookAt(V(-2.5, h + lerp(3, 0.5, p), 0)); camC.updateProjectionMatrix(); }
+  else if (t < T.cmp) camPath(camC, [[T.rev, V(15, TOP + 7, 38), V(-2.5, TOP + 0.5, 0), 50], [T.cmp, V(19, TOP + 12, 31), V(-2.5, TOP + 0.6, 0), 50]], t);
+  else if (t < T.heat) camPath(camC, [[T.cmp, V(30, 100, 330), V(4, 101, 0), 36], [T.heat, V(36, 103, 318), V(4, 101, 0), 36]], t);
+  else if (t < T.real) camPath(camC, [[T.heat, V(6, TOP + 5.5, 22), V(-1.6, TOP + 3.2, 2), 46], [T.real, V(4.5, TOP + 5, 20), V(-1.6, TOP + 3.2, 2), 46]], t);
+  else if (t < T.fin) { const k = easeIO(seg(t, D0, D1)); camC.position.copy(V(lerp(4.5, 30, k), h + lerp(5, 16, k), lerp(20, 152, k))); camC.fov = lerp(46, 40, k); camC.up.set(0, 1, 0); camC.lookAt(V(lerp(-1.6, 8, k), lerp(h + 3.2, 50, k), lerp(2, 0, k))); camC.updateProjectionMatrix(); }
+  else camPath(camC, [[T.fin, V(30, RTOP + 16, 152), V(8, 50, 0), 40], [DUR, V(40, 78, 215), V(8, 66, 0), 40]], t);
+  postC.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.lab - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.lab - 0.5, T.lab - 0.1)) : 0;
+  O.set(O.title, 'How high could<br>one <em>chocolate bar</em><br>lift you?'); O.show(O.title, ta); O.title.style.top = '400px'; O.title.style.fontSize = '84px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0;
+  if (t >= T.climb + 0.4 && t < T.cmp) { chip = 'Climber not to scale'; cha = win(T.climb + 0.4, T.cmp); } else if (t >= T.fin + 0.4 && t < T.end) { chip = 'Climber not to scale'; cha = win(T.fin + 0.4, T.end); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '322px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (t >= T.lab && t < T.wt) { ca2 = win(T.lab + 0.2, T.wt); html = '<div class="h">Step 1 · the label</div>' + row(seg(t, L[3] + 0.4, L[3] + 0.7), 'One bar ≈ <b>1,000 kJ</b>') + row(seg(t, L[4] + 0.3, L[4] + 0.6), '= <b>1,000,000 J</b>'); }
+  else if (t >= T.wt && t < T.climb) { ca2 = win(T.wt + 0.2, T.climb); html = '<div class="h">Step 2 · the cost of a climb</div>' + row(seg(t, L[6] + 0.4, L[6] + 0.7), 'You: <b>60 kg</b>') + row(seg(t, L[7] + 0.3, L[7] + 0.6), '60 × 9.8 = <b>588 N</b>') + row(seg(t, L[8] + 0.6, L[8] + 0.9), '1 m up = <b>588 J</b>'); }
+  else if (t >= T.climb && t < T.cmp) { ca2 = win(T.climb + 0.2, T.cmp); html = '<div class="h">Step 3 · how high?</div>' + row(seg(t, L[9] + 0.4, L[9] + 0.7), '1,000,000 J ÷ 588 J') + row(seg(t, L[10] + 0.2, L[10] + 0.45), '= <b>1,701 m</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // where the energy really goes
+  let sa = 0; if (t >= T.heat + 0.3 && t < T.fin) { sa = win(T.heat + 0.3, T.fin); const q = easeOut(seg(t, L[13] + 0.2, L[13] + 1.0)), hw = t < L[13] ? 100 * easeOut(seg(t, L[12] + 0.5, L[12] + 1.4)) : lerp(100, 75, q);
+    split.innerHTML = '<div class="h">Where the energy goes</div><div class="bar"><div class="a" style="width:' + hw.toFixed(1) + '%">HEAT ≈ ¾</div><div class="b" style="width:' + (t < L[13] ? 0 : (100 - hw)).toFixed(1) + '%">' + (q > 0.6 ? 'LIFT ≈ ¼' : '') + '</div></div>' + (t >= L[14] + 0.3 ? `<div class="h" style="margin:16px 0 0;color:#fff;letter-spacing:2px;font-size:30px;text-transform:none;opacity:${seg(t, L[14] + 0.3, L[14] + 0.6).toFixed(3)}">¼ × 1,701 m ≈ <span style="color:#ffd64a">425 m</span></div>` : ''); }
+  O.show(split, sa);
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '720px';
+  if (t >= L[0] + 0.5 && t < T.lab) { O.hudSet('One chocolate bar', '45 g', 'All of its energy\ninto climbing'); ha = win(L[0] + 0.5, T.lab); O.hud.style.top = '760px'; }
+  else if (t >= L[3] && t < T.wt) { O.hudSet('Energy in one bar', fmt(1000 * easeOut(seg(t, L[3] + 0.3, L[3] + 1.5))) + ' kJ', '45 g of milk chocolate\n1 kJ = 1,000 joules'); ha = win(L[3], T.wt); O.hud.style.top = '690px'; }
+  else if (t >= L[6] && t < T.climb) { const up = easeIO(seg(t, L[8] + 0.5, L[8] + 2.2)); O.hudSet('Energy to climb', fmt(588 * up) + ' J', 'Height gained: ' + up.toFixed(2) + ' m\nweight 588 N'); ha = win(L[6], T.climb); O.hud.style.top = '700px'; }
+  else if (t >= T.climb + 0.3 && t < T.cmp) { O.hudSet('Height climbed', fmt(S.h * 10) + ' m', 'Energy left: ' + fmt(1000 * (1 - S.h / TOP)) + ' kJ\n588 J for every metre'); ha = win(T.climb + 0.3, T.cmp); O.hud.style.top = '700px'; }
+  else if (t >= T.cmp + 0.3 && t < T.heat) { O.hudSet('One chocolate bar', '1,701 m', 'World’s tallest building\n828 m × 2 = 1,656 m'); ha = win(T.cmp + 0.3, T.heat); O.hud.style.top = '560px'; }
+  else if (t >= T.heat + 0.3 && t < T.fin) { O.hudSet(t < D0 ? 'On paper' : 'Real climb', fmt(S.h * 10) + ' m', t < D0 ? 'If nothing were wasted' : 'About a quarter of 1,701 m\nthe rest warms you up'); ha = win(T.heat + 0.3, T.fin); O.hud.style.top = '700px'; }
+  else if (t >= T.fin + 0.3 && t < T.end) { O.hudSet('One chocolate bar', '≈ 425 m up', 'On paper: 1,701 m\nfor a 60 kg climber'); ha = win(T.fin + 0.3, T.end); O.hud.style.top = '470px'; }
+  O.show(O.hud, ha);
+  // labels pinned to things in the world
+  let lab = ''; const Lb = (v, cam, dx, dy, a, html, w, ymin = 300) => { const q = proj(v, cam); const x = clamp(q[0] + dx, 40, 930 - w), y = clamp(q[1] + dy, ymin, 1280); return `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;width:${w}px;opacity:${clamp(a).toFixed(3)}">${html}</div>`; };
+  if (t >= L[7] && t < T.climb) lab += Lb(V(HXK - 0.52, lift.position.y + 0.75, HZK + 0.1), camK, -235, 10, win(L[7], T.climb), 'Weight<b>588 N</b>', 190, 960);
+  if (t >= T.cmp + 0.3 && t < T.heat) { const a = win(T.cmp + 0.3, T.heat); lab += Lb(V(0, TOP, 0), camC, -340, -20, a, 'One chocolate bar<b>1,701 m</b>', 290, 310) + Lb(V(BX, TB, BZ), camC, 50, -30, a * seg(t, L[11] + 0.6, L[11] + 0.9), 'Tallest building<b>828 m</b>', 290); }
+  if (t >= D1 - 0.2 && t < T.end) { const a = win(D1 - 0.2, T.end); lab += Lb(V(-2.2, RTOP, SZ), camC, -310, -60, a, 'Real climb<b>≈ 425 m</b>', 270, 930) + Lb(V(BX, TB, BZ), camC, 40, -20, a, 'Tallest building<b>828 m</b>', 290, t < T.fin ? 670 : 420); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, dd, k] of [[T.lab, 0.3, 0.5], [T.wt, 0.3, 0.5], [T.climb, 0.3, 0.5], [L[10] + 0.4, 0.25, 0.35], [T.cmp, 0.3, 0.5], [T.heat, 0.3, 0.5], [T.fin, 0.3, 0.4]]) if (t >= a - 0.06 && t < a + dd) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + dd)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

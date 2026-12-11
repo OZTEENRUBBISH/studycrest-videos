@@ -678,6 +678,20 @@
     "https://iauarchive.eso.org/public/themes/measuring/",
     "https://www.britannica.com/science/time/Lengths-of-years-and-months"
    ]
+  },
+  {
+   "file": "sim-52-choc.mp4",
+   "title": "How high could one chocolate bar lift you?",
+   "made": "2026-12-12",
+   "caption": "You eat one chocolate bar. If every bit of its energy went into climbing, how high could it lift you? Work it out: a 45 g bar of milk chocolate holds about 1,000 kJ, which is 1,000,000 joules. A 60 kg person weighs 60 × 9.8 = 588 newtons, so every metre up costs 588 joules. 1,000,000 ÷ 588 is about 1,700 metres: twice the height of the world's tallest building. In real life your muscles turn only about a quarter of that into lifting and the rest into heat, so the real climb is about 400 metres. Still halfway up that building. 🍫\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #energy #chocolate #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): if all the energy in one chocolate bar went into climbing, how high would it lift you? Energy: milk chocolate is 2,256 kJ (541 kcal) per 100 g in the Norwegian Food Composition Table, so a 45 g bar (the film's stated bar; an unbranded wrapper) holds 0.45 × 2,256 = 1,015 kJ, said and shown as 'about one thousand kilojoules' = 1,000,000 J; the label on the prop reads 'about 2,250 kJ in every 100 g'. Cost of climbing: work = weight × height; a 60 kg person (the film's stated assumption) weighs 60 × 9.8 = 588 N, so each metre up costs 588 J. Height: 1,000,000 ÷ 588 = 1,700.7 m, shown as 1,701 m and said as 'about one thousand seven hundred metres'. Comparison: Burj Khalifa, the world's tallest building, is 828 m (Britannica; CTBUH Skyscraper Center architectural height 828 m), and 1,701 ÷ 828 = 2.05, 'about twice' (shown 828 m × 2 = 1,656 m); the building is drawn as a plain stepped spire and named only as 'the world's tallest building'. The true part: the body turns only about a quarter of food energy into mechanical work and the rest becomes heat (Body Physics, Davis: 'at about 25% efficiency'; its table gives the human body a maximum efficiency of 25%; measured values for stair climbing differ, from an assumed 20% to a worked 39% in the same textbook, so the film says 'about a quarter'). 0.25 × 1,701 = 425 m, said 'about four hundred metres' and shown '≈ 425 m'; 425 ÷ 828 = 0.51, 'halfway up the tallest building'. The film ignores the energy the body uses just to stay alive during the climb, which would lower the real figure further; it says 'about' throughout. Sums asserted in audio_choc.py and choc.html. On screen: 1 unit = 10 m in the city scene, the climber is drawn far too large and labelled 'climber not to scale'. Voice: Kokoro (huggingface.co and the Gemini key not available in this run), every line checked by Whisper; DUR 46.4 s, 136 words. Sources read 12 Dec 2026.",
+   "sources": [
+    "https://www.matvaretabellen.no/en/chocolate-bar-milk",
+    "https://www.britannica.com/topic/Burj-Khalifa",
+    "https://www.skyscrapercenter.com/building/burj-khalifa/3",
+    "https://openoregon.pressbooks.pub/bodyphysics2ed/chapter/locomotive-efficiency/",
+    "https://phys.libretexts.org/Bookshelves/Conceptual_Physics/Body_Physics_-_Motion_to_Metabolism_(Davis)/10%3A_Powering_the_Body/10.09%3A_Efficiency_of_the_Human_Body"
+   ]
   }
  ]
 }

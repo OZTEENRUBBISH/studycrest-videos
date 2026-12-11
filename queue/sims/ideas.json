@@ -570,8 +570,7 @@
    "hook": "You eat one chocolate bar. If every bit of its energy went into climbing, how high could it lift you? Work it out from the label and your weight",
    "setting": "A kitchen bench with a chocolate bar and its nutrition label, then a staircase winding up the outside of a very tall tower",
    "the surprising true point": "The energy on the label is enough to lift a person well over a kilometre straight up, because food stores far more energy than lifting needs; your muscles waste most of it as heat, so the real climb is a few hundred metres",
-   "status": "making",
-   "claimed_at": "2026-12-12T01:20:00+11:00"
+   "status": "made"
   },
   {
    "title": "Eratosthenes measures the Earth, step by step",
@@ -579,6 +578,22 @@
    "hook": "More than two thousand years ago, a librarian measured the whole Earth with a stick and a shadow. How? Work it out with one angle",
    "setting": "Noon at midsummer in ancient Egypt: a well in Syene with the Sun straight overhead, and a pillar casting a short shadow in Alexandria",
    "the surprising true point": "The shadow angle in Alexandria was about a fiftieth of a full circle, so the distance between the two cities was a fiftieth of the way round the Earth, and his answer came out close to the real size",
+   "status": "planned"
+  },
+  {
+   "title": "How far will you walk in your lifetime?",
+   "kind": "what-if",
+   "hook": "Every step you take adds up. How far will you walk in your whole life? Work it out from your steps a day and the length of one step",
+   "setting": "A footpath that leaves your front door and wraps around a small low-poly Earth, with a step counter running",
+   "the surprising true point": "A few thousand steps a day over a lifetime adds up to tens of thousands of kilometres, enough to circle the Earth more than once; the exact figure depends on the daily steps, stride and lifespan chosen, which must be sourced and stated when the video is made",
+   "status": "planned"
+  },
+  {
+   "title": "How long are your eyes shut from blinking each day?",
+   "kind": "what-if",
+   "hook": "You blink without noticing. Add up every blink in one day: how long are your eyes actually shut? Work it out from blinks a minute and the length of one blink",
+   "setting": "A close-up of a low-poly face at a desk with a blink counter, then a day clock with the shut-eye minutes shaded in",
+   "the surprising true point": "Thousands of blinks a day, each a fraction of a second, add up to many minutes awake with your eyes closed, and you never notice the gaps; blink rate and blink length must be taken from a published source when the video is made",
    "status": "planned"
   }
  ]
