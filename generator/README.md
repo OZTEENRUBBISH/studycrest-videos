@@ -260,7 +260,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `maths-night-before` (leaving study to the night before: exam in the morning and rushing, the depth of a tank left in centimetres, 240 m³ where the answer is 2.4 m³; 10 Dec 2026),
 `chemistry-percent-yield` (not knowing why an answer is wrong: the two masses the wrong way round in a percentage yield, 125% where the answer is 80%, the hint asks which mass is the actual yield; 10 Dec 2026),
 `physics-pressure` (silly slips: the area left in square centimetres in P = F ÷ A, 2 Pa where the answer is 20,000 Pa, the hint asks whether the area is in square metres; 11 Dec 2026),
-`nursing-night-before` (leaving study to the night before: a dosage test tomorrow and rushing, the volume left in litres in a pump rate, 0.125 mL/h where the answer is 125 mL/h, the hint asks whether the volume is in mL; 11 Dec 2026).
+`nursing-night-before` (leaving study to the night before: a dosage test tomorrow and rushing, the volume left in litres in a pump rate, 0.125 mL/h where the answer is 125 mL/h, the hint asks whether the volume is in mL; 11 Dec 2026),
+`engineering-power` (not knowing why an answer is wrong: the time left in minutes in P = W ÷ t, 30,000 W where the answer key says 500 W, the hint asks whether the time is in seconds; 12 Dec 2026).
 
 ## Challenge reels (`challenge.py`): every new Instagram reel from 9 Dec 2026
 
