@@ -552,6 +552,12 @@
    "kind": "fix",
    "due_at": "2026-12-12T06:00:00+11:00",
    "buffer_post_id": "6b1c055feadb57b0699dde5a"
+  },
+  {
+   "file": "sim-52-choc",
+   "kind": "sim",
+   "due_at": "2026-12-12T18:00:00+11:00",
+   "buffer_post_id": "6b1c0d684ecfa2391e1d675f"
   }
  ],
  "making": []
