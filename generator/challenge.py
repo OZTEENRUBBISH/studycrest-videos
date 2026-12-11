@@ -122,6 +122,15 @@ CH = {
     fix_say="Fix it, and the mean is eight.", fix_show="Fix it, and the mean is 8.",
     result=["*Mean = 8*,", "not 6.4."],
     hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#statistics #stats #maths #datascience"),
+ # 6 months = 0.5 years; I = 5000 x 0.12 x 0.5 = $300. Wrong: 5000 x 0.12 x 6 = $3,600 (months used as years).
+ "finance-interest-months": dict(tag="FINANCE · SIMPLE INTEREST", hook="looks-right",
+    q="You borrow $5,000 at 12% simple interest a year. Find the interest for 6 months.",
+    lines=["I = P × r × t", "= 5000 × 0.12 × 6", "= $3,600"], wrong=1,
+    hint="6 months is 0.5 years, not 6", fix="= 5000 × 0.12 × 0.5", final="= $300",
+    why="Six months is half a year, not six.", why_show="6 months is half a year, not 6.",
+    fix_say="Fix it, and it's three hundred dollars.", fix_show="Fix it, and it's $300.",
+    result=["*$300*,", "not $3,600."],
+    hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#finance #financestudent #business #commerce"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
