@@ -1,0 +1,191 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How many atoms are in a glass of water?  Told as a problem being solved: the question at your kitchen bench, the water weighed (250 mL is
+// about 250 g), chemists' batches (one mole of water is 1 + 1 + 16 = 18 g, so 250 / 18 = 13.9 moles), the size of a mole (6.022 x 10^23, a six with
+// twenty-three zeros), the sum (about 8.4 x 10^24 molecules, times three atoms each = 2.5 x 10^25 atoms), then the comparison: ESA estimates
+// 10^22 to 10^24 stars in the Universe, so one glass holds about 25 times more atoms than the top estimate of stars.
+// Kitchen scene in metres (true scale). Molecules and stars are labelled not to scale.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, skyDome, stars, overlay, capAt, proj, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/48.2/*END*/;
+const L = /*L*/[0.35, 2.467, 4.859, 6.811, 9.202, 11.265, 14.159, 16.833, 19.633, 22.389, 25.741, 29.203, 33.472, 35.778, 39.216, 42.407, 45.13]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.81, 6.6, "First, <em>weigh</em> the water<br>in your glass."], [6.76, 8.59, "It's <em>two hundred and fifty</em><br>grams."], [9.15, 11.15, "But how do you count<br>something <em>that small</em>?"], [11.21, 13.95, "Chemists count molecules<br>in batches called <em>moles</em>."], [14.11, 16.52, "One mole of water weighs<br>just <em>eighteen grams</em>."], [16.78, 19.02, "So your glass holds<br>about <em>fourteen moles</em>."], [19.58, 22.08, "One mole is a <em>six</em><br>with <em>twenty-three zeros</em>."], [22.34, 25.13, "That's about <em>eight million<br>billion billion</em> molecules."], [25.69, 28.5, "Each molecule has <em>three atoms</em>.<br>So times three."], [29.15, 32.56, "<em>Twenty-five million billion billion</em><br>atoms, in one glass!"], [33.42, 35.57, "Now count <em>every star</em><br>in the universe."], [35.73, 38.61, "Astronomers estimate up to<br><em>a million billion billion</em>."], [39.17, 41.7, "Your glass still wins,<br><em>twenty-five times over</em>!"], [42.36, 44.62, "That's how <em>unbelievably small</em><br>an atom is."]]/*END*/;
+const NA = 6.02214076e23, MOL = 250 / 18, MOLEC = MOL * NA, ATOMS = MOLEC * 3, STARS = 1e24;
+if (1 + 1 + 16 !== 18 || Math.round(MOL * 10) !== 139 || Math.round(MOLEC / 1e23) !== 84 || Math.round(ATOMS / 1e24) !== 25 || Math.round(ATOMS / STARS) !== 25) throw new Error('sum is wrong');
+const CLEAN = new URLSearchParams(location.search).get('clean') === '1';
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:810px;padding:24px 30px 22px;border-radius:26px;background:rgba(8,12,30,.82);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:8px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.32;white-space:nowrap}
+  #calc .r.z{font-size:34px;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600} #calc sup{font-size:.6em}
+  #cap{background:rgba(8,12,30,.58);border-radius:26px;padding:14px 0 18px}
+  #title{background:rgba(8,12,30,.5);border-radius:30px;padding:18px 0 26px}
+  .lab{background:rgba(8,12,30,.72);border-radius:16px;padding:8px 18px 10px;text-align:center}
+  #split{position:absolute;left:56px;top:400px;width:820px;padding:22px 26px 24px;border-radius:26px;background:rgba(8,12,30,.82);border:1.5px solid rgba(255,255,255,.22)}
+  #split .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #split .r{font-family:Lora,serif;font-weight:500;font-size:40px;line-height:1.3;white-space:nowrap} #split .r b{color:#ffd64a;font-weight:600} #split .r u{text-decoration:none;color:#9cc0ff} #split sup{font-size:.6em}
+  #split .bar{height:54px;border-radius:12px;margin:8px 0 14px}
+  #split .a{background:#ffd64a} #split .b{background:#9cc0ff}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.78),rgba(8,12,30,.5) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html, cls) => { const d = document.createElement('div'); d.id = id; if (cls) d.className = cls; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', ''), split = mk('split', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const HERO = { skin: 0xe0ac7e, shirt: 0xe2574c, pants: 0x1e3aa8, hair: 0x2b1b12, shorts: false, shoe: 0xf5f5f5 };
+const cyl = (r, h, col, x, y, z, opt, seg2 = 20) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg2), mat(col, opt)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; };
+
+// =====================================================  scene K: your kitchen (metres)
+const kit = new THREE.Scene();
+const camK = new THREE.PerspectiveCamera(40, W / H, 0.02, 60);
+kit.add(new THREE.HemisphereLight(0xfff4e2, 0x8a7a66, 1.15));
+const sunK = new THREE.DirectionalLight(0xffe9c4, 2.0); sunK.position.set(-2.2, 3.4, 2.0); sunK.target.position.set(0, 0.9, -1.2); sunK.castShadow = true; sunK.shadow.mapSize.set(2048, 2048);
+Object.assign(sunK.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 12 }); sunK.shadow.bias = -0.0005; sunK.shadow.normalBias = 0.01; kit.add(sunK); kit.add(sunK.target);
+const BY = 0.92, GX = 0, GZ = -1.05;                           // bench top height; where the glass stands
+const glow = new THREE.PointLight(0x6fb8ff, 0, 1.6); glow.position.set(GX, BY + 0.12, GZ + 0.05); kit.add(glow);
+let waterM, heroK;
+{ const R = rng(54);
+  kit.add(box(8, 0.1, 6, 0xd9c7a8, 0, -0.05, 0));                                              // floor
+  for (let i = -8; i <= 8; i++) kit.add(box(0.012, 0.002, 6, 0xbfa987, i * 0.5, 0.002, 0));
+  kit.add(box(8, 3.2, 0.1, 0xf3ead8, 0, 1.6, -1.55));                                           // back wall
+  kit.add(box(0.1, 3.2, 6, 0xefe4cf, -2.6, 1.6, 0)); kit.add(box(0.1, 3.2, 6, 0xefe4cf, 2.6, 1.6, 0));
+  // tiled splashback
+  for (let i = -12; i < 12; i++) for (let j = 0; j < 4; j++) kit.add(box(0.19, 0.14, 0.012, (i + j) % 2 ? 0xcfe3ef : 0xe6f1f7, i * 0.2 + 0.1 + (j % 2) * 0.1, BY + 0.09 + j * 0.15, -1.495));
+  // window with the sky outside
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0), new THREE.MeshBasicMaterial({ color: 0x8fc8ff })); sky.position.set(-0.55, 2.12, -1.49); kit.add(sky);
+  const hill = new THREE.Mesh(new THREE.CircleGeometry(0.62, 20), new THREE.MeshBasicMaterial({ color: 0x6fb36a })); hill.scale.y = 0.42; hill.position.set(-0.6, 1.6, -1.485); kit.add(hill);
+  for (const [x, y, s] of [[-0.95, 2.35, 1], [-0.25, 2.25, 0.7]]) for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.CircleGeometry(0.1 * s, 12), new THREE.MeshBasicMaterial({ color: 0xffffff })); c.position.set(x + k * 0.11 * s, y + (k === 1 ? 0.04 : 0), -1.483); kit.add(c); }
+  kit.add(box(1.62, 0.07, 0.06, 0xffffff, -0.55, 2.65, -1.47)); kit.add(box(1.62, 0.07, 0.1, 0xffffff, -0.55, 1.59, -1.45)); kit.add(box(0.07, 1.1, 0.06, 0xffffff, -1.33, 2.12, -1.47)); kit.add(box(0.07, 1.1, 0.06, 0xffffff, 0.23, 2.12, -1.47)); kit.add(box(0.05, 1.0, 0.04, 0xffffff, -0.55, 2.12, -1.47));
+  // bench: cupboards, doors, handles, worktop
+  kit.add(box(5.1, BY - 0.04, 0.68, 0x5e7fa3, 0, (BY - 0.04) / 2, -1.2)); kit.add(box(5.2, 0.04, 0.74, 0xf2efe9, 0, BY - 0.02, -1.18));
+  for (let i = -5; i < 5; i++) { kit.add(box(0.47, 0.66, 0.02, 0x6b8db3, i * 0.5 + 0.25, 0.42, -0.855)); kit.add(box(0.03, 0.12, 0.02, 0xe8e8e8, i * 0.5 + 0.42, 0.62, -0.84)); }
+  // wall cupboards and a shelf
+  kit.add(box(1.5, 0.8, 0.36, 0x6b8db3, 1.25, 2.25, -1.33)); for (const x of [0.88, 1.62]) { kit.add(box(0.7, 0.74, 0.02, 0x7c9cc0, x, 2.25, -1.14)); kit.add(box(0.03, 0.14, 0.02, 0xe8e8e8, x + (x < 1.2 ? 0.28 : -0.28), 2.0, -1.125)); }
+  kit.add(box(0.9, 0.03, 0.22, 0xb98a5a, -1.95, 1.75, -1.39)); for (let k = 0; k < 4; k++) kit.add(cyl(0.045, 0.13, [0xe2574c, 0xf2c94c, 0x2bb673, 0xf2994a][k], -2.25 + k * 0.2, 1.83, -1.39, undefined, 10));
+  // sink and tap
+  kit.add(box(0.62, 0.012, 0.44, 0xc9d1d9, -1.25, BY + 0.004, -1.2)); kit.add(box(0.52, 0.01, 0.34, 0x8e99a6, -1.25, BY + 0.011, -1.2)); kit.add(cyl(0.016, 0.26, 0xd5dbe1, -1.25, BY + 0.13, -1.44, undefined, 8)); kit.add(box(0.03, 0.03, 0.2, 0xd5dbe1, -1.25, BY + 0.26, -1.35));
+  // kettle, fruit bowl, plant, chopping board, jug
+  const ket = new THREE.Group(); ket.add(cyl(0.085, 0.2, 0xe2574c, 0, 0.1, 0)); ket.add(cyl(0.05, 0.03, 0x2a2a2a, 0, 0.215, 0)); ket.add(box(0.03, 0.14, 0.03, 0x2a2a2a, 0.125, 0.13, 0)); ket.add(box(0.07, 0.03, 0.03, 0xe2574c, -0.11, 0.16, 0)); ket.position.set(1.5, BY, -1.25); kit.add(shadowAll(ket));
+  const bowl = new THREE.Group(); bowl.add(cyl(0.15, 0.06, 0xffffff, 0, 0.03, 0)); for (const [x, y, z, c] of [[-0.05, 0.09, 0.02, 0xe2574c], [0.06, 0.09, -0.03, 0xf2994a], [0.0, 0.1, 0.06, 0xf2c94c], [0.01, 0.14, 0, 0x7fc24d]]) { const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 1), mat(c)); f.position.set(x, y, z); bowl.add(f); } bowl.position.set(0.82, BY, -1.2); kit.add(shadowAll(bowl));
+  const pl = new THREE.Group(); pl.add(cyl(0.07, 0.11, 0xc9764e, 0, 0.055, 0, undefined, 10)); for (let k = 0; k < 7; k++) { const lf = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.24, 4), mat(k % 2 ? 0x3fa35a : 0x2e8b4a)); lf.position.set(Math.cos(k) * 0.035, 0.2, Math.sin(k) * 0.035); lf.rotation.set(Math.sin(k) * 0.5, 0, -Math.cos(k) * 0.5); pl.add(lf); } pl.position.set(-0.55, 1.64, -1.42); kit.add(shadowAll(pl));
+  kit.add(box(0.36, 0.02, 0.24, 0xc99a66, -0.52, BY + 0.01, -1.12)); for (const [x, c] of [[-0.6, 0xf2c94c], [-0.47, 0xf2c94c]]) { const lm = new THREE.Mesh(new THREE.IcosahedronGeometry(0.04, 1), mat(c)); lm.scale.x = 1.3; lm.position.set(x, BY + 0.055, -1.12); lm.castShadow = true; kit.add(lm); }
+  // fridge and a stool
+  kit.add(box(0.75, 1.9, 0.7, 0xe9edf1, 2.2, 0.95, -1.18)); kit.add(box(0.03, 0.5, 0.03, 0x9aa3ad, 1.9, 1.3, -0.81)); kit.add(box(0.73, 0.012, 0.02, 0xb5bdc6, 2.2, 0.72, -0.826));
+  // kitchen scale with the glass on it
+  kit.add(box(0.2, 0.03, 0.2, 0xf5f5f5, GX, BY + 0.015, GZ)); kit.add(box(0.17, 0.006, 0.12, 0xc9d1d9, GX, BY + 0.033, GZ - 0.03)); kit.add(box(0.05, 0.016, 0.004, 0x2f4a3a, GX, BY + 0.016, GZ + 0.101));
+  const gy = BY + 0.036, RG = 0.036, RW = 0.033, HW = 0.0731;          // water: pi x 3.3 cm^2 x 7.31 cm = 250 cm3
+  waterM = new THREE.MeshStandardMaterial({ color: 0x58b2ff, transparent: true, opacity: 0.82, roughness: 0.1, metalness: 0, emissive: 0x1f7fe0, emissiveIntensity: 0.25 });
+  const wat = new THREE.Mesh(new THREE.CylinderGeometry(RW, RW * 0.93, HW, 28), waterM); wat.position.set(GX, gy + 0.004 + HW / 2, GZ); kit.add(wat);
+  const gl = new THREE.Mesh(new THREE.CylinderGeometry(RG, RG * 0.93, 0.115, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false })); gl.position.set(GX, gy + 0.0575, GZ); kit.add(gl);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(RG, 0.0016, 6, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff })); rim.position.set(GX, gy + 0.115, GZ); kit.add(rim);
+  kit.add(cyl(RG * 0.93, 0.004, 0xeaf4ff, GX, gy + 0.002, GZ));
+  heroK = person(rng(4), 'stand', HERO); kit.add(heroK);
+}
+const postK = makePost(renderer, kit, camK, { bloom: 0.18, bloomThreshold: 0.93, warm: 0.04, sat: 1.15 });
+
+// =====================================================  scene M: inside the water (molecules far too big and far too few: not to scale)
+const mol = new THREE.Scene(); mol.fog = new THREE.Fog(0x0f4f9a, 14, 70);
+const camM = new THREE.PerspectiveCamera(42, W / H, 0.1, 2500);
+mol.add(skyDome(0x0a3a7a, 0x1766b8, 0x0b3f86)); mol.add(new THREE.HemisphereLight(0xdff0ff, 0x2a5a9a, 1.5)); { const k = new THREE.DirectionalLight(0xffffff, 1.7); k.position.set(4, 8, 6); mol.add(k); }
+const NM = 520, oGeo = new THREE.SphereGeometry(1, 18, 14), oMat = new THREE.MeshStandardMaterial({ color: 0xe8493c, roughness: 0.35 }), hMat = new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.35 });
+const oI = new THREE.InstancedMesh(oGeo, oMat, NM), hI = new THREE.InstancedMesh(oGeo, hMat, NM * 2); oI.frustumCulled = hI.frustumCulled = false; mol.add(oI); mol.add(hI);
+const mB = []; { const R = rng(18); for (let i = 0; i < NM; i++) mB.push({ x: (R() - 0.5) * 60, y: (R() - 0.5) * 90, z: -62 + R() * 68, p: R() * 6.3, ax: V(R() - 0.5, R() - 0.5, R() - 0.5).normalize(), w: 0.3 + R() * 0.6 }); }
+const HA = 104.5 * Math.PI / 180 / 2, HD = 1.05, H1 = V(Math.sin(HA) * HD, Math.cos(HA) * HD, 0), H2 = V(-Math.sin(HA) * HD, Math.cos(HA) * HD, 0);
+const one = new THREE.Group(); { const o = new THREE.Mesh(oGeo, oMat); one.add(o); for (const h of [H1, H2]) { const m = new THREE.Mesh(oGeo, hMat); m.scale.setScalar(0.62); m.position.copy(h); one.add(m); } one.scale.setScalar(1.7); mol.add(one); }
+const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _P = new THREE.Vector3(), _S = new THREE.Vector3(), _T = new THREE.Vector3();
+function molFrame(t, hide) { for (let i = 0; i < NM; i++) { const q = mB[i]; _Q.setFromAxisAngle(q.ax, q.p + t * q.w); _P.set(q.x + 0.5 * Math.sin(t * 0.5 + q.p), ((q.y + t * 0.5 + 45) % 90 + 90) % 90 - 45, q.z + 0.4 * Math.cos(t * 0.4 + q.p));
+    const s = hide && _P.length() < 9 ? 0.0001 : 1; _S.setScalar(s); _M.compose(_P, _Q, _S); oI.setMatrixAt(i, _M);
+    for (let k = 0; k < 2; k++) { _T.copy(k ? H2 : H1).applyQuaternion(_Q).add(_P); _S.setScalar(0.62 * s); _M.compose(_T, _Q, _S); hI.setMatrixAt(i * 2 + k, _M); } }
+  oI.instanceMatrix.needsUpdate = true; hI.instanceMatrix.needsUpdate = true; }
+const postM = makePost(renderer, mol, camM, { bloom: 0.2, bloomThreshold: 0.9, sat: 1.15 });
+
+// =====================================================  scene S: the night sky (galaxies drawn as points: not to scale)
+const spc = new THREE.Scene(); const camS = new THREE.PerspectiveCamera(46, W / H, 0.5, 3000);
+spc.add(skyDome(0x02030c, 0x070a1c, 0x0b1230)); spc.add(stars(rng(3), 9000, 800));
+function galaxy(R, n, rad, tilt, col) { const p = new Float32Array(n * 3), c = new Float32Array(n * 3), cc = new THREE.Color();
+  for (let i = 0; i < n; i++) { const arm = i % 3, u = Math.pow(R(), 0.6), r = u * rad, a = arm * 2.094 + u * 5.2 + (R() - 0.5) * (0.9 - u * 0.5); p[i * 3] = Math.cos(a) * r; p[i * 3 + 1] = (R() - 0.5) * rad * 0.06 * (1.4 - u); p[i * 3 + 2] = Math.sin(a) * r;
+    cc.set(u < 0.25 ? 0xfff0c8 : col).lerp(new THREE.Color(0xffffff), R() * 0.5); c[i * 3] = cc.r; c[i * 3 + 1] = cc.g; c[i * 3 + 2] = cc.b; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  const m = new THREE.Points(g, new THREE.PointsMaterial({ size: rad * 0.022, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })); m.rotation.set(tilt, 0, tilt * 0.4); return m; }
+const gals = []; { const R = rng(77); const big = galaxy(R, 16000, 60, 1.0, 0x9cc0ff); big.position.set(0, -6, 0); spc.add(big); gals.push(big);
+  for (let i = 0; i < 46; i++) { const g = galaxy(R, 700, 8 + R() * 16, R() * 3, [0x9cc0ff, 0xffc9a0, 0xd0b8ff, 0xa8f0ff][i % 4]); const a = R() * 6.3, d = 170 + R() * 520; g.position.set(Math.cos(a) * d * 0.7, (R() - 0.5) * 620, -120 - R() * 600); spc.add(g); gals.push(g); } }
+const postS = makePost(renderer, spc, camS, { bloom: 0.55, bloomThreshold: 0.6, sat: 1.2 });
+
+// =====================================================  timeline
+const T = { wei: L[2] - 0.3, mol: L[4] - 0.3, avo: L[8] - 0.3, three: L[10] - 0.3, rev: L[11] - 0.3, star: L[12] - 0.3, cmp: L[14] - 0.3, fin: L[15] - 0.3, end: L[16] - 0.25 };
+function camPath(cam, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); }
+const GP = V(GX, BY + 0.09, GZ);
+let S = { g: 0 };
+function frame(t) {
+  if (t >= T.mol && t < T.rev) {                                // ---------- inside the water
+    const solo = t >= T.three; molFrame(t, solo); one.visible = solo; one.rotation.set(0.15 * Math.sin(t * 0.8), 0.5 * Math.sin(t * 0.6), 0.08 * Math.sin(t));
+    if (!solo) camPath(camM, [[T.mol, V(0, 0, 18), V(0, 0, 0), 60], [T.mol + 1.2, V(0, 0, 9), V(0, 0, -10), 46], [T.avo, V(2, 1, 5), V(0, 0, -14), 44], [T.three, V(-2, -1, 1), V(0, 0, -18), 44]], t);
+    else camPath(camM, [[T.three, V(1.5, 1.3, 17), V(0, 1.9, 0), 40], [T.rev, V(-1.0, 1.2, 15), V(0, 1.9, 0), 40]], t);
+    postM.render(); return;
+  }
+  if (t >= T.star && t < T.fin) {                               // ---------- the night sky
+    gals[0].rotation.y = t * 0.05; gals.forEach((g, i) => { if (i) g.rotation.y = t * 0.03 * (i % 2 ? 1 : -1); });
+    camPath(camS, [[T.star, V(0, 34, 150), V(0, 6, 0), 46], [T.cmp, V(18, 60, 215), V(0, 20, 0), 46], [T.fin, V(30, 90, 300), V(0, 44, 0), 46]], t);
+    postS.render(); return;
+  }
+  // ---------- the kitchen
+  const u = heroK.userData; heroK.scale.setScalar(0.8); heroK.position.set(0.62, 0, -0.6); heroK.rotation.y = -1.3; u.pose(t * 2, 'stand');
+  const rev = t >= T.rev && t < T.star, fin = t >= T.fin;
+  if (t < T.wei) { u.aR.rotation.x = -0.85; u.aR.rotation.z = 0.1; u.hips.rotation.x = 0.1; }      // pointing at the glass
+  else if (rev) { u.aL.rotation.x = -2.9 + 0.15 * Math.sin(t * 7); u.aR.rotation.x = -2.7 - 0.15 * Math.sin(t * 7); }                                 // arms up at the answer
+  else if (fin) { u.aR.rotation.x = -0.85; u.aR.rotation.z = 0.1; }
+  const g = rev ? easeOut(seg(t, L[11] + 0.1, L[11] + 0.7)) * (0.8 + 0.2 * Math.sin(t * 5)) : (fin ? 0.35 : 0); S.g = g;
+  glow.intensity = g * 0.004; waterM.emissiveIntensity = 0.25 + g * 0.45;
+  if (t < T.wei) camPath(camK, [[0, V(0.22, 1.32, 2.5), V(0.3, 1.15, -1.0), 30], [T.wei, V(0.26, 1.28, 2.1), V(0.3, 1.13, -1.0), 30]], t);
+  else if (t < T.mol) camPath(camK, [[T.wei, V(-0.2, 1.2, -0.42), V(GX, BY + 0.045, GZ), 36], [T.mol - 0.6, V(-0.14, 1.14, -0.52), V(GX, BY + 0.05, GZ), 36], [T.mol, V(-0.04, 1.03, -0.9), V(GX, BY + 0.07, GZ), 30]], t);
+  else if (rev) camPath(camK, [[T.rev, V(0.26, 1.28, 2.0), V(0.3, 1.13, -1.0), 30], [T.star, V(0.22, 1.34, 2.5), V(0.3, 1.15, -1.0), 30]], t);
+  else camPath(camK, [[T.fin, V(0.26, 1.28, 2.1), V(0.3, 1.13, -1.0), 30], [DUR, V(0.2, 1.36, 2.7), V(0.3, 1.16, -1.0), 30]], t);
+  postK.render();
+}
+const row = (a, html, cls = '') => `<div class="r ${cls}" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const zeros = (lead, n, shown) => lead + ',000'.repeat(Math.floor(shown / 3)) + (shown < n ? '' : '');
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.wei - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.wei - 0.5, T.wei - 0.1)) : 0;
+  O.set(O.title, 'How many <em>atoms</em><br>are in one<br>glass of water?'); O.show(O.title, ta); O.title.style.top = '1150px'; O.title.style.fontSize = '82px'; O.title.style.left = '70px'; O.title.style.width = '840px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0;
+  if (t >= T.mol + 0.3 && t < T.rev) { chip = 'Water molecules · not to scale'; cha = win(T.mol + 0.3, T.rev); }
+  else if (t >= T.star + 0.3 && t < T.fin) { chip = 'Galaxies of stars · not to scale'; cha = win(T.star + 0.3, T.fin); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '27px'; O.chip.firstChild.style.letterSpacing = '2.5px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (t >= L[3] - 0.1 && t < T.mol) { ca2 = win(L[3] - 0.1, T.mol); html = '<div class="h">Step 1 · weigh the water</div>' + row(seg(t, L[3] + 0.1, L[3] + 0.4), '250 mL of water') + row(seg(t, L[3] + 0.6, L[3] + 0.9), '≈ <b>250 g</b>'); }
+  else if (t >= L[5] - 0.1 && t < T.avo) { ca2 = win(L[5] - 0.1, T.avo); html = '<div class="h">Step 2 · count in moles</div>' + row(seg(t, L[5] + 0.3, L[5] + 0.6), 'one batch of molecules = <b>1 mole</b>') + row(seg(t, L[6] + 0.3, L[6] + 0.6), '1 mole of H₂O = 1 + 1 + 16 = <b>18 g</b>') + row(seg(t, L[7] + 0.3, L[7] + 0.6), '250 g ÷ 18 g ≈ <b>13.9 moles</b>'); }
+  else if (t >= T.avo + 0.2 && t < T.three) { ca2 = win(T.avo + 0.2, T.three); const nz = Math.floor(23 * seg(t, L[8] + 0.5, L[9] - 0.2) / 3) ; const z = '6' + ',000'.repeat(nz) + (nz >= 7 ? ',00' : '');
+    html = '<div class="h">Step 3 · molecules in a mole</div>' + row(seg(t, L[8] + 0.3, L[8] + 0.6), '1 mole ≈ 6 × 10<sup>23</sup> molecules') + row(seg(t, L[8] + 0.5, L[8] + 0.8), '≈ ' + (nz >= 7 ? '600,000,000,000,000,000,000,000' : z), 'z') + row(seg(t, L[9] + 0.3, L[9] + 0.6), '13.9 × 6.022 × 10<sup>23</sup>') + row(seg(t, L[9] + 1.0, L[9] + 1.3), '≈ <b>8.4 × 10<sup>24</sup> molecules</b>'); }
+  else if (t >= L[10] + 1.2 && t < T.rev) { ca2 = win(L[10] + 1.2, T.rev); html = '<div class="h">Step 4 · atoms in a molecule</div>' + row(1, '8.4 × 10<sup>24</sup> × 3') + row(seg(t, L[10] + 2.0, L[10] + 2.3), '= <b>2.5 × 10<sup>25</sup> atoms</b>'); }
+  else if (t >= L[11] + 0.1 && t < T.star) { ca2 = win(L[11] + 0.1, T.star); html = '<div class="h">Atoms in one glass of water</div>' + row(1, '<b>25,000,000,000,000,000,000,000,000</b>', 'z') + row(seg(t, L[11] + 1.2, L[11] + 1.5), '= 25 million billion billion'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // glass against the stars
+  let sa = 0; if (t >= L[13] - 0.1 && t < T.fin) { sa = win(L[13] - 0.1, T.fin); const q = easeOut(seg(t, L[13] + 0.6, L[13] + 1.4)), q2 = t >= T.cmp ? easeOut(seg(t, L[14] + 0.2, L[14] + 1.2)) : 0;
+    split.innerHTML = '<div class="h">Stars against atoms</div>' + row(seg(t, L[13] + 0.3, L[13] + 0.6), '<u>Stars</u>: up to <b>10<sup>24</sup></b> <span style="font-size:.72em;color:#cfe0ff">(ESA: 10<sup>22</sup> to 10<sup>24</sup>)</span>') + '<div class="bar b" style="width:' + (q * 4).toFixed(2) + '%"></div>' + row(seg(t, L[14] + 0.1, L[14] + 0.4), '<u>Atoms in your glass</u>: <b>25 × 10<sup>24</sup></b>') + '<div class="bar a" style="width:' + (q2 * 100).toFixed(1) + '%"></div>'; }
+  O.show(split, sa);
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '720px';
+  if (t >= L[3] + 0.3 && t < T.mol) { O.hudSet('On the scale', Math.round(250 * easeOut(seg(t, L[3] + 0.3, L[3] + 1.1))) + ' g', '1 mL of water\nweighs about 1 g'); ha = win(L[3] + 0.3, T.mol); O.hud.style.top = '700px'; }
+  else if (t >= L[7] + 0.4 && t < T.avo) { O.hudSet('In your glass', '≈ 14 moles', '250 ÷ 18 = 13.9'); ha = win(L[7] + 0.4, T.avo); O.hud.style.top = '800px'; }
+  else if (t >= L[9] + 1.2 && t < T.three) { O.hudSet('Molecules in the glass', '8 million', 'billion billion\n(8.4 × 10²⁴)'); ha = win(L[9] + 1.2, T.three); O.hud.style.top = '840px'; }
+  else if (t >= T.three + 0.3 && t < L[10] + 1.2) { O.hudSet('One water molecule', '3 atoms', '2 hydrogen + 1 oxygen'); ha = win(T.three + 0.3, L[10] + 1.3); O.hud.style.top = '430px'; }
+  else if (t >= T.star + 0.4 && t < L[13] - 0.1) { O.hudSet('The whole universe', 'Every star', 'in every galaxy'); ha = win(T.star + 0.4, L[13]); O.hud.style.top = '430px'; }
+  else if (t >= L[14] + 1.0 && t < T.fin) { O.hudSet('Your glass wins by', '25 times', '25 × 10²⁴ ÷ 10²⁴'); ha = win(L[14] + 1.0, T.fin); O.hud.style.top = '900px'; }
+  else if (t >= T.fin + 0.3 && t < T.end) { O.hudSet('One glass of water', '≈ 2.5 × 10²⁵', 'atoms: more than every\nstar in the universe'); ha = win(T.fin + 0.3, T.end); O.hud.style.top = '430px'; }
+  O.show(O.hud, ha);
+  // labels pinned to things in the world
+  let lab = ''; const Lb = (v, cam, dx, dy, a, html, w, ymin = 300, ymax = 1280) => { const q = proj(v, cam); const x = clamp(q[0] + dx, 40, 930 - w), y = clamp(q[1] + dy, ymin, ymax); return `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;width:${w}px;opacity:${clamp(a).toFixed(3)}">${html}</div>`; };
+  if (t >= T.three + 0.4 && t < T.rev) { const a = win(T.three + 0.4, T.rev); one.updateMatrixWorld(); const wp = (v) => v.clone().multiplyScalar(1.7).applyEuler(one.rotation);
+    lab += Lb(wp(V(0, -1.0, 0)), camM, -95, 40, a, '<b>Oxygen</b>', 190, 300, 1290) + Lb(wp(H1.clone().add(V(0.5, 0.5, 0))), camM, 10, -110, a, '<b>Hydrogen</b>', 230) + Lb(wp(H2.clone().add(V(-0.5, 0.5, 0))), camM, -240, -110, a, '<b>Hydrogen</b>', 230); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, dd, k] of [[T.wei, 0.3, 0.5], [T.mol, 0.35, 0.6], [T.avo, 0.25, 0.25], [T.three, 0.3, 0.5], [T.rev, 0.3, 0.6], [L[11] + 0.3, 0.25, 0.3], [T.star, 0.3, 0.5], [T.fin, 0.3, 0.5]]) if (t >= a - 0.06 && t < a + dd) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + dd)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

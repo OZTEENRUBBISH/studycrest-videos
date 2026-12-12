@@ -538,8 +538,8 @@
    "hook": "You pour one glass of water. How many atoms are you holding? Work it out with one number chemists use every day",
    "setting": "A kitchen bench with a glass of water, zooming into the molecules, then out to a night sky full of stars",
    "the surprising true point": "A 250 mL glass holds about 14 moles of water, around 8 × 10^24 molecules and 25 × 10^24 atoms: more atoms in one glass than there are stars in the observable universe",
-   "status": "making",
-   "claimed_at": "2026-12-13T01:14:00+11:00"
+   "status": "made",
+   "file": "sim-54-glass"
   },
   {
    "title": "How much does a cloud weigh?",

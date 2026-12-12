@@ -707,6 +707,18 @@
     "https://www.britannica.com/animal/African-bush-elephant",
     "https://britannica.com/science/How-Much-Does-an-Elephant-Weigh"
    ]
+  },
+  {
+   "file": "sim-54-glass.mp4",
+   "title": "How many atoms are in a glass of water?",
+   "made": "2026-12-13",
+   "caption": "You pour one glass of water. How many atoms are you holding? Work it out: 250 mL of water weighs about 250 g. Chemists count molecules in batches called moles, and one mole of water (H₂O: 1 + 1 + 16) weighs 18 g, so your glass holds 250 ÷ 18 ≈ 13.9 moles. One mole is about 6 × 10²³ molecules, a six with twenty-three zeros, so that's about 8.4 × 10²⁴ molecules. Each has three atoms: about 2.5 × 10²⁵ atoms, or 25 million billion billion. Astronomers estimate up to about 10²⁴ stars in the universe. Your glass wins, 25 times over. 💧\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #chemistry #atoms #water #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): how many atoms are in one glass of water? Mass: a 250 mL glass of water is about 250 g (water is about 1 g per mL; 0.997 g/mL at 25 °C), said as 'two hundred and fifty grams'. Moles: one mole of water is 1 + 1 + 16 = 18 g (18.015 g/mol with exact atomic masses), so 250 ÷ 18 = 13.9 moles, said as 'about fourteen' (13.88 with 18.015). Size of a mole: the Avogadro constant is exactly 6.02214076 × 10^23 per mole since the 2019 SI redefinition, shown as '≈ 6 × 10^23' and said as 'a six with twenty-three zeros'. Molecules: 13.9 × 6.022 × 10^23 = 8.4 × 10^24, said as 'about eight million billion billion' (10^6 × 10^9 × 10^9 = 10^24). Atoms: each H2O molecule has three atoms (two hydrogen, one oxygen), so 8.4 × 10^24 × 3 = 2.5 × 10^25 = 25 million billion billion. Stars: ESA gives 'something like 10^22 to 10^24 stars in the Universe' and calls it a rough number, so the film says 'astronomers estimate up to a million billion billion' and shows the ESA range on screen; 2.5 × 10^25 ÷ 10^24 = 25 times, and more against lower estimates. The kitchen, glass (water 6.6 cm across and 7.3 cm deep = 250 cm³), scale and person are drawn to true scale; the molecules and the galaxies are labelled not to scale. All sums are asserted in audio_glass.py and in the page. Voice: Kokoro (huggingface.co not reachable and no Gemini key in this run); every line passed the Whisper check.",
+   "sources": [
+    "https://www.esa.int/Science_Exploration/Space_Science/Herschel/How_many_stars_are_there_in_the_Universe",
+    "https://en.wikipedia.org/wiki/Avogadro_constant",
+    "https://www.space.com/26078-how-many-stars-are-there.html"
+   ]
   }
  ]
 }
