@@ -572,5 +572,11 @@
    "buffer_post_id": "6b1c2a42493a6639d48455d8"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "accounting-night-before",
+   "status": "making",
+   "claimed_at": "2026-12-13T01:14:00+11:00"
+  }
+ ]
 }
