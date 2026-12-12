@@ -149,6 +149,15 @@ CH = {
     fix_say="Fix it, and the force is only two.", fix_show="Fix it, and the force is only 2 N.",
     result=["*2 N*,", "not 2000 N."],
     hook_caption="Your teacher would take marks here. Where?", hashtags="#physics #physicsstudent #science #stem"),
+ # n = m / M = 36 / 18 = 2 mol. Wrong: 18 / 36 = 0.5 mol (molar mass divided by mass: the fraction is upside down).
+ "chemistry-moles": dict(tag="CHEMISTRY · MOLES", hook="one-slip",
+    q="A beaker holds 36 g of water. Its molar mass is 18 g/mol. How many moles is that?",
+    lines=["n = m ÷ M", "= 18 ÷ 36", "= 0.5 mol"], wrong=1,
+    hint="Mass goes on top: 36 ÷ 18", fix="= 36 ÷ 18", final="= 2 mol",
+    why="Divide the mass by the molar mass.", why_show="Divide the mass by the molar mass.",
+    fix_say="Fix it, and it's two moles.", fix_show="Fix it, and it's 2 moles.",
+    result=["*2 mol*,", "not 0.5 mol."],
+    hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#chemistry #chemistrystudent #science #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
