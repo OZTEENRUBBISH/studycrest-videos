@@ -599,3 +599,40 @@ What stands out: nothing changed. The four posts judged for the first time today
 | sim-51-billion | simulation | 12 Dec 12:03am | 5 h | 0 | 0 | 0 | 0 | not judged yet |
 
 What stands out: nothing changed. The four posts judged for the first time today (studycrest-57 181, studycrest-58 116, sim-48 169, sim-49 150) landed in the same band as the rest of the week; sim-48-walk has the most likes (9) and the longest average watch time (12.1 s) of the week. sim-39-carrington stays the one "not travelling" post (31 views after 149 hours, no likes, 1.6 s average watch time); the posts after it were normal, so it is one post, not a run. Ads: 12 judged, all "slow", 112 to 233 views (middle value 185), average watch time 1.7 to 5.5 s. Simulations: 12 judged, 11 "slow" and 1 "not travelling", 31 to 180 views (middle value 167), average watch time 1.6 to 12.1 s. Ads and simulations get about the same views; simulations are watched for longer and get more likes. Metrics were refreshed at 2:44pm on 11 Dec, so each reading is about 14.5 hours younger than the "live for" column (studycrest-62's 60 and studycrest-63's 23 views are readings taken under 9 and 3 hours after they went out); sim-50 and sim-51 have no reading yet. Best of the week: studycrest-52-fix-engineering-night-before (233). Worst judged: sim-39-carrington (31); worst of the settled posts otherwise: studycrest-49-fix-chemistry-night-before (112).
+
+## 2026-12-13 (checked 5:13am Sydney)
+
+**Overall: watch.** All eight judged posts from the last 3 days are "slow" (116 to 181 views); none is "seen" and views are not rising day on day. No posts with status error. Posting is on schedule: four posts went out in the last 24 hours (studycrest-67 at 6:02am, studycrest-68 at 12:01pm, sim-52-choc at 6:03pm on 12 Dec, sim-53-cloud at 12:03am on 13 Dec). Across the 24 judged posts this week: 0 "seen", 24 "slow", 0 "not travelling".
+
+| Post | Kind | Sent (Sydney) | Live for | Views | Likes | Comments | Shares | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| studycrest-47-fix-finance-compound | ad (fix) | 6 Dec 6:02am | 167 h | 189 | 4 | 0 | 0 | slow |
+| studycrest-48-fix-maths-discriminant | ad (fix) | 6 Dec 12:02pm | 161 h | 171 | 2 | 0 | 0 | slow |
+| sim-40-seawater | simulation | 6 Dec 6:01pm | 155 h | 164 | 2 | 0 | 0 | slow |
+| sim-41-lightspeed | simulation | 7 Dec 12:03am | 149 h | 158 | 5 | 0 | 0 | slow |
+| studycrest-49-fix-chemistry-night-before | ad (fix) | 7 Dec 6:02am | 143 h | 112 | 2 | 0 | 0 | slow |
+| studycrest-50-fix-physics-kinetic-energy | ad (fix) | 7 Dec 12:01pm | 137 h | 231 | 2 | 0 | 0 | slow |
+| sim-42-air | simulation | 7 Dec 6:01pm | 131 h | 178 | 4 | 0 | 0 | slow |
+| sim-43-heart | simulation | 8 Dec 12:04am | 125 h | 141 | 4 | 0 | 0 | slow |
+| studycrest-51-fix-nursing-drip-rate | ad (fix) | 8 Dec 6:02am | 119 h | 193 | 3 | 0 | 0 | slow |
+| studycrest-52-fix-engineering-night-before | ad (fix) | 8 Dec 12:02pm | 113 h | 234 | 3 | 0 | 0 | slow |
+| sim-44-speed | simulation | 8 Dec 6:02pm | 107 h | 179 | 7 | 0 | 0 | slow |
+| sim-45-horizon | simulation | 9 Dec 12:14am | 100 h | 180 | 5 | 0 | 0 | slow |
+| studycrest-53-fix-economics-gdp-per-person | ad (fix) | 9 Dec 6:03am | 95 h | 210 | 3 | 0 | 0 | slow |
+| studycrest-54-fix-accounting-markup | ad (fix) | 9 Dec 12:01pm | 89 h | 164 | 1 | 0 | 0 | slow |
+| sim-46-weigh | simulation | 9 Dec 6:02pm | 83 h | 170 | 5 | 0 | 0 | slow |
+| sim-47-mirror | simulation | 10 Dec 12:04am | 77 h | 172 | 3 | 0 | 0 | slow |
+| studycrest-57-fix-maths-night-before | ad (fix) | 10 Dec 6:02am | 71 h | 181 | 3 | 0 | 0 | slow |
+| studycrest-58-fix-chemistry-percent-yield | ad (fix) | 10 Dec 12:02pm | 65 h | 116 | 0 | 0 | 0 | slow |
+| sim-48-walk | simulation | 10 Dec 6:02pm | 59 h | 170 | 10 | 0 | 0 | slow |
+| sim-49-wright | simulation | 11 Dec 12:04am | 53 h | 153 | 5 | 0 | 0 | slow |
+| studycrest-62-fix-physics-pressure | ad (fix) | 11 Dec 6:03am | 47 h | 162 | 1 | 0 | 0 | slow |
+| studycrest-63-fix-nursing-night-before | ad (fix) | 11 Dec 12:01pm | 41 h | 122 | 1 | 0 | 0 | slow |
+| sim-50-straw | simulation | 11 Dec 6:02pm | 35 h | 160 | 5 | 1 | 0 | slow |
+| sim-51-billion | simulation | 12 Dec 12:03am | 29 h | 168 | 1 | 1 | 0 | slow |
+| studycrest-67-fix-engineering-power | ad (fix) | 12 Dec 6:02am | 23 h | 61 | 0 | 0 | 0 | not judged yet |
+| studycrest-68-fix-finance-dividend-yield | ad (fix) | 12 Dec 12:01pm | 17 h | 14 | 0 | 0 | 0 | not judged yet |
+| sim-52-choc | simulation | 12 Dec 6:03pm | 11 h | 0 | 0 | 0 | 0 | not judged yet |
+| sim-53-cloud | simulation | 13 Dec 12:03am | 5 h | 0 | 0 | 0 | 0 | not judged yet |
+
+What stands out: nothing changed. The four posts judged for the first time today (studycrest-62 162, studycrest-63 122, sim-50 160, sim-51 168) landed in the same band as the rest of the week; sim-50-straw and sim-51-billion each got a comment, the first comments of the week. The week no longer has a "not travelling" post only because sim-39-carrington (31) is now more than 7 days old. Ads: 12 judged, all "slow", 112 to 234 views (middle value 176), average watch time 1.9 to 5.5 s. Simulations: 12 judged, all "slow", 141 to 180 views (middle value 169), average watch time 5.5 to 12.1 s. Ads and simulations get about the same views; simulations are watched for longer and get more likes. Metrics were refreshed at 1:45pm on 12 Dec, so each reading is about 15.5 hours younger than the "live for" column (studycrest-67's 61 and studycrest-68's 14 views are readings taken under 8 and 2 hours after they went out); sim-52 and sim-53 have no reading yet. Best of the week: studycrest-52-fix-engineering-night-before (234). Worst: studycrest-49-fix-chemistry-night-before (112).
