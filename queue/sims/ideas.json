@@ -596,7 +596,9 @@
    "hook": "You blink without noticing. Add up every blink in one day: how long are your eyes actually shut? Work it out from blinks a minute and the length of one blink",
    "setting": "A close-up of a low-poly face at a desk with a blink counter, then a day clock with the shut-eye minutes shaded in",
    "the surprising true point": "Thousands of blinks a day, each a fraction of a second, add up to many minutes awake with your eyes closed, and you never notice the gaps; blink rate and blink length must be taken from a published source when the video is made",
-   "status": "planned"
+   "status": "making",
+   "claimed_at": "2026-12-13T03:16:00+11:00",
+   "claimed_by": "3am run"
   }
  ]
 }

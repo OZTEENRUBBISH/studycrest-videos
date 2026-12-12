@@ -584,5 +584,11 @@
    "buffer_post_id": "6b1d5ca1f30f22d706cffddb"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "maths-distance-minutes",
+   "status": "making",
+   "claimed_at": "2026-12-13T03:16:00+11:00"
+  }
+ ]
 }
