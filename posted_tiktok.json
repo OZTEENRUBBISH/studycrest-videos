@@ -570,13 +570,13 @@
    "kind": "sim",
    "due_at": "2026-12-13T00:00:00+11:00",
    "buffer_post_id": "6b1c2a42493a6639d48455d8"
+  },
+  {
+   "file": "studycrest-72-fix-accounting-night-before",
+   "kind": "fix",
+   "due_at": "2026-12-13T06:00:00+11:00",
+   "buffer_post_id": "6b1d56eceb81417f3712e569"
   }
  ],
- "making": [
-  {
-   "key": "accounting-night-before",
-   "status": "making",
-   "claimed_at": "2026-12-13T01:14:00+11:00"
-  }
- ]
+ "making": []
 }
