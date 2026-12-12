@@ -594,6 +594,28 @@ FIX = {
             ("The real answer? Negative zero point eight!", "reveal", "final", "The real answer? −0.8!"),
             ("Caught while you're still writing.", "explain", "result")] + OFFER_BIZ,
     hook_caption="Was your elasticity answer upside down? 🙃", hashtags="#economics #elasticity #economicsstudent #businessstudent"),
+ # problem: leaving study to the night before. subject: accounting. Break-even units = fixed costs ÷ contribution per unit:
+ # contribution = 50 − 30 = $20, so 12,000 ÷ 20 = 600 units. wrong: the $50 selling price used as the contribution, 12,000 ÷ 50 = 240 units.
+ "accounting-night-before": dict(tag="ACCOUNTING · BREAK-EVEN", problem="leaving study to the night before", subject="accounting",
+    q="Fixed costs are $12,000. Each unit sells for $50 and costs $30 to make. Find the break-even point in units.",
+    lines=["units = fixed costs ÷ contribution", "= 12000 ÷ 50", "= 240 units"], wrong=1,
+    hint="Hint: is $50 the contribution per unit?", fix="= 12000 ÷ 20", final="= 600 units",
+    hook=Q3("Accounting exam", "tomorrow.", "Just started?"), cover=("Accounting exam", "tomorrow.", "Just started?"),
+    heads=dict(problem=("It's late. You're racing.", "That's when slips happen."), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Fixed tonight:", "600 units, not 240.")),
+    script=[("Big accounting exam tomorrow, and you just started?", "hook", "hook", "Accounting exam tomorrow, and you just started?"),
+            ("Fixed costs, twelve thousand dollars. Find the break-even point.", "explain", "q", "Fixed costs, $12,000. Find the break-even point."),
+            ("It's late, so you race through it.", "explain", "w0"),
+            ("And you get two hundred and forty units.", "explain", "w2", "And you get 240 units."),
+            ("That feels too low. Something's off.", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is fifty dollars the contribution?", "explain", "hint", "The hint asks, is $50 the contribution?"),
+            ("Each unit costs thirty, so it's only twenty.", "explain", "fix", "Each unit costs $30, so it's only $20."),
+            ("The real break-even? Six hundred units!", "reveal", "final", "The real break-even? 600 units!"),
+            ("You caught it tonight, before the exam.", "explain", "result")] + OFFER,
+    hook_caption="Accounting exam tomorrow, and you just started? 😬", hashtags="#accounting #accountingstudent #breakeven"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration

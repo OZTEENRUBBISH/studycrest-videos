@@ -262,7 +262,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `physics-pressure` (silly slips: the area left in square centimetres in P = F ÷ A, 2 Pa where the answer is 20,000 Pa, the hint asks whether the area is in square metres; 11 Dec 2026),
 `nursing-night-before` (leaving study to the night before: a dosage test tomorrow and rushing, the volume left in litres in a pump rate, 0.125 mL/h where the answer is 125 mL/h, the hint asks whether the volume is in mL; 11 Dec 2026),
 `engineering-power` (not knowing why an answer is wrong: the time left in minutes in P = W ÷ t, 30,000 W where the answer key says 500 W, the hint asks whether the time is in seconds; 12 Dec 2026),
-`finance-dividend-yield` (silly slips: a 50 cent dividend left in cents in a dividend yield, 250% where the answer is 2.5%, the hint asks whether the dividend is in dollars; 12 Dec 2026).
+`finance-dividend-yield` (silly slips: a 50 cent dividend left in cents in a dividend yield, 250% where the answer is 2.5%, the hint asks whether the dividend is in dollars; 12 Dec 2026),
+`accounting-night-before` (leaving study to the night before: exam tomorrow and only just started, the $50 selling price used as the contribution in a break-even, 240 units where the answer is 600, the hint asks whether $50 is the contribution per unit; 13 Dec 2026).
 
 ## Challenge reels (`challenge.py`): every new Instagram reel from 9 Dec 2026
 
