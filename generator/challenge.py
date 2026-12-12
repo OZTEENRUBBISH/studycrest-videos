@@ -158,6 +158,15 @@ CH = {
     fix_say="Fix it, and it's two moles.", fix_show="Fix it, and it's 2 moles.",
     result=["*2 mol*,", "not 0.5 mol."],
     hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#chemistry #chemistrystudent #science #stem"),
+ # 2 + 3 x 4: multiply first, 3 x 4 = 12, 2 + 12 = 14. Wrong: 2 + 3 = 5 first, 5 x 4 = 20 (added before multiplying).
+ "maths-order": dict(tag="MATHS · ORDER OF OPERATIONS", hook="one-line",
+    q="Work out 2 + 3 × 4 without a calculator. Show your working.",
+    lines=["2 + 3 × 4", "= 5 × 4", "= 20"], wrong=1,
+    hint="Multiply first: 3 × 4 = 12", fix="= 2 + 12", final="= 14",
+    why="You multiply before you add.", why_show="You multiply before you add.",
+    fix_say="Fix it, and the answer is fourteen.", fix_show="Fix it, and the answer is 14.",
+    result=["*14*,", "not 20."],
+    hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#maths #math #bodmas #mathstudent"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
