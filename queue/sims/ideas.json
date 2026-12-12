@@ -596,9 +596,24 @@
    "hook": "You blink without noticing. Add up every blink in one day: how long are your eyes actually shut? Work it out from blinks a minute and the length of one blink",
    "setting": "A close-up of a low-poly face at a desk with a blink counter, then a day clock with the shut-eye minutes shaded in",
    "the surprising true point": "Thousands of blinks a day, each a fraction of a second, add up to many minutes awake with your eyes closed, and you never notice the gaps; blink rate and blink length must be taken from a published source when the video is made",
-   "status": "making",
-   "claimed_at": "2026-12-13T03:16:00+11:00",
-   "claimed_by": "3am run"
+   "status": "made",
+   "file": "sim-55-blink.mp4"
+  },
+  {
+   "title": "How far does your hair grow in a lifetime?",
+   "kind": "what-if",
+   "hook": "Your hair never stops growing. Add up every hair on your head for a whole lifetime: how far does it all grow? Work it out from the growth in one month and the number of hairs",
+   "setting": "A barber's chair in a low-poly shop, then one hair drawn out along a road past city landmarks with a distance counter running",
+   "the surprising true point": "One hair only grows about a centimetre a month, but with around a hundred thousand hairs growing at once the total adds up to a very long way each year; growth rate and hair count must be taken from a published source (for example a dermatology body) when the video is made",
+   "status": "planned"
+  },
+  {
+   "title": "How long would it take to fall from a plane at cruising height?",
+   "kind": "what-if",
+   "hook": "You step out of an airliner at cruising height. How long until you reach the ground? Work it out from the height and the fastest speed the air lets you fall",
+   "setting": "The open sky above a patchwork of fields and a coastline, with an altitude tape on the side and a stopwatch running",
+   "the surprising true point": "You do not keep speeding up: air resistance holds a falling person at a steady top speed of a few hundred kilometres an hour, so the fall takes minutes, not seconds; cruising height and terminal speed must be sourced and stated when the video is made",
+   "status": "planned"
   }
  ]
 }

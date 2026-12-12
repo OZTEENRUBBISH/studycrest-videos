@@ -719,6 +719,20 @@
     "https://en.wikipedia.org/wiki/Avogadro_constant",
     "https://www.space.com/26078-how-many-stars-are-there.html"
    ]
+  },
+  {
+   "file": "sim-55-blink.mp4",
+   "title": "How long are your eyes shut from blinking each day?",
+   "made": "2026-12-13",
+   "caption": "Each day, how long are your eyes closed, just from blinking? Work it out: most adults blink about 15 times a minute. You're awake about 16 hours, which is 16 × 60 = 960 minutes, so that's 15 × 960 = 14,400 blinks a day. Each blink covers your pupil for about a tenth of a second, so 14,400 ÷ 10 = 1,440 seconds. That's 24 minutes in the dark every day, about 6 whole days a year, and your brain covers up every one. 👁️\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #humanbody #eyes #blinking #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): how long are your eyes shut from blinking each day? Rate: Cleveland Clinic gives 'most adults blink about 14 to 17 times a minute' (Wikipedia: around 17 a minute in a laboratory; a 2008 optoelectronic study found 19 for women and 11 for men), so the film takes 15 and shows '14 to 17' on screen. Time awake: 16 hours (8 asleep), the same assumption Cleveland Clinic uses for its 13,440 to 16,320 blinks a day (14 × 960 and 17 × 960); 16 × 60 = 960 minutes. Blinks: 15 × 960 = 14,400, said as 'over fourteen thousand'. One blink: the pupil is covered and vision interrupted for 100 to 150 ms (Volkmann 1986, Human visual suppression, via Harvard BioNumbers 113196; the whole lid movement takes 0.1 to 0.4 s, BioNumbers 100706); the film takes the low end, 'a tenth of a second', and shows '≈ 0.1 s (0.10 to 0.15)'. Sum: 14,400 × 0.1 = 1,440 s = 24 minutes a day; the HUD adds 'up to 36 min with slower blinks' (14,400 × 0.15 s = 2,160 s). Year: 24 × 365 = 8,760 minutes = 146 hours = 6.08 days, said as 'six whole days'. Not noticing: Volkmann writes 'we are seldom aware of this blackout due to blinks' (visual suppression during blinks), said as 'your brain quietly covers up each one'. The room, desk and person are drawn to true scale; the board holds exactly 14,400 tiles (120 × 120), the wall ring lights 16 of 24 hours and then darkens 24 of 60 minutes; the minute of blinking is labelled 'sped up' and the single blink 'slow motion'. All sums are asserted in audio_blink.py and in the page. Voice: Kokoro (huggingface.co not reachable and no Gemini key in this run); every line passed the Whisper check and the finished file was transcribed.",
+   "sources": [
+    "https://my.clevelandclinic.org/health/body/blinking",
+    "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=113196",
+    "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=100706",
+    "https://en.wikipedia.org/wiki/Blinking",
+    "https://pubmed.ncbi.nlm.nih.gov/18565090/"
+   ]
   }
  ]
 }

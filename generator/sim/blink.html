@@ -1,0 +1,194 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How long are your eyes shut from blinking each day?  Told as a problem being solved: the question, one minute (about 15 blinks), the minutes you
+// are awake (16 h x 60 = 960, sixteen of the day's 24 hours lit on the wall), the day's blinks (15 x 960 = 14,400, one tile each on the board),
+// one blink in slow motion (about a tenth of a second with the pupil covered), the sum (14,400 / 10 = 1,440 s = 24 minutes, 24 of an hour's 60
+// minutes gone dark), a year (24 x 365 = 8,760 min = 146 h = about 6 days), and why you never notice.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, cloud, skyDome, overlay, capAt, tower, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/47.9/*END*/;
+const L = /*L*/[0.35, 2.183, 4.56, 6.683, 9.495, 11.419, 14.072, 16.622, 19.786, 23.109, 24.922, 27.194, 29.348, 32.692, 35.81, 38.323, 39.963, 42.571, 44.828]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.51, 6.47, "First, count your blinks<br>for <em>one minute</em>."], [6.63, 8.88, "Most adults blink<br>about <em>fifteen times</em>."], [9.44, 11.31, "Now, how many <em>minutes</em><br>are you awake?"], [11.37, 13.86, "<em>Sixteen hours</em>, times<br><em>sixty minutes</em> an hour."], [14.02, 16.01, "That's <em>nine hundred<br>and sixty</em> minutes."], [16.57, 19.58, "Multiply <em>fifteen blinks</em> by<br><em>nine hundred and sixty</em>."], [19.74, 22.4, "Over <em>fourteen thousand</em> blinks,<br>every single day!"], [23.06, 24.81, "Every blink <em>cuts off</em><br>your vision."], [24.87, 26.58, "And that takes <em>a tenth<br>of a second</em>."], [27.14, 29.14, "So divide all those blinks<br>by <em>ten</em>."], [29.3, 31.99, "That's <em>one thousand four hundred<br>and forty</em> seconds."], [32.64, 35.0, "<em>Twenty-four minutes</em><br>in the dark, every day!"], [35.76, 37.61, "Over a year, that's<br><em>six whole days</em>."], [38.27, 39.85, "So why do you<br><em>never notice</em>?"], [39.91, 42.06, "Your brain quietly<br><em>covers up</em> each one."], [42.52, 44.32, "You just blinked,<br>and <em>missed it</em> again."]]/*END*/;
+const BPM = 15, AWAKE_H = 16, AWAKE_MIN = AWAKE_H * 60, BLINKS = BPM * AWAKE_MIN, DARK_S = BLINKS / 10, DARK_MIN = DARK_S / 60, YEAR_MIN = DARK_MIN * 365, YEAR_H = YEAR_MIN / 60, YEAR_D = YEAR_H / 24;
+if (AWAKE_MIN !== 960 || BLINKS !== 14400 || DARK_S !== 1440 || DARK_MIN !== 24 || YEAR_MIN !== 8760 || YEAR_H !== 146 || !(YEAR_D > 6 && YEAR_D < 6.1)) throw new Error('sum is wrong');
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:600px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.78);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:48px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  #dark{background:#02030a}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.74),rgba(8,12,30,.5) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html, cls) => { const d = document.createElement('div'); d.id = id; if (cls) d.className = cls; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const dark = document.createElement('div'); dark.id = 'dark'; dark.className = 'ov'; O.stage.insertBefore(dark, O.vig);         // the blackout, under every label
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// =====================================================  your room: a desk under the window, the day on the wall, a board of tiles (true scale, metres)
+const world = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 3000);
+world.add(skyDome(0x2a74d6, 0xcfe6f7, 0xc3d7e4)); const hemi = new THREE.HemisphereLight(0xfff4e6, 0x8a7a6a, 1.45); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d8, 2.3); sun.position.set(2.6, 4.6, 5.5); sun.target.position.set(0, 1, -1); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012; world.add(sun); world.add(sun.target);
+{ const r = 4.2; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 30 }); sun.shadow.camera.updateProjectionMatrix(); }
+const lampL = new THREE.PointLight(0xffd9a0, 1.2, 4, 2); lampL.position.set(-0.62, 1.22, -0.05); world.add(lampL);
+const WZ = -2.0, RH = 3.0, WALL = 0xe8dfd0;
+{ const R = rng(55);
+  const fl = box(7, 0.1, 9, 0xb98d62, 0, -0.05, 1.5); world.add(fl); for (let i = -11; i <= 11; i++) { const s = box(0.012, 0.004, 9, 0x9c7450, i * 0.3, 0.003, 1.5); s.castShadow = false; world.add(s); }
+  const rug = box(2.6, 0.02, 1.8, 0x3f5fb8, 0.2, 0.01, 1.4); world.add(rug); world.add(box(2.3, 0.022, 1.5, 0x5b7fe0, 0.2, 0.012, 1.4));
+  // back wall with a window on the left: x -2.25..-0.95, y 1.05..2.25
+  const wx0 = -2.25, wx1 = -0.95, wy0 = 1.05, wy1 = 2.25, T = 0.12, zc = WZ - T / 2;
+  world.add(box(3.5 + wx0, RH, T, WALL, (-3.5 + wx0) / 2, RH / 2, zc)); world.add(box(3.5 - wx1, RH, T, WALL, (3.5 + wx1) / 2, RH / 2, zc));
+  world.add(box(wx1 - wx0, wy0, T, WALL, (wx0 + wx1) / 2, wy0 / 2, zc)); world.add(box(wx1 - wx0, RH - wy1, T, WALL, (wx0 + wx1) / 2, (RH + wy1) / 2, zc));
+  for (const [w, h, x, y] of [[wx1 - wx0 + 0.12, 0.06, (wx0 + wx1) / 2, wy0], [wx1 - wx0 + 0.12, 0.06, (wx0 + wx1) / 2, wy1], [0.06, wy1 - wy0, wx0, (wy0 + wy1) / 2], [0.06, wy1 - wy0, wx1, (wy0 + wy1) / 2], [0.04, wy1 - wy0, (wx0 + wx1) / 2, (wy0 + wy1) / 2], [wx1 - wx0, 0.04, (wx0 + wx1) / 2, (wy0 + wy1) / 2]]) world.add(box(w, h, 0.1, 0xfafafa, x, y, WZ + 0.0));
+  world.add(box(wx1 - wx0 + 0.3, 0.05, 0.22, 0xfafafa, (wx0 + wx1) / 2, wy0 - 0.03, WZ + 0.08));
+  for (const sx of [-1, 1]) { const c = box(0.34, 1.5, 0.05, 0x2f56d6, sx < 0 ? wx0 - 0.1 : wx1 + 0.1, 1.62, WZ + 0.08); world.add(c); } world.add(box(1.9, 0.05, 0.05, 0x7a5a3c, (wx0 + wx1) / 2, 2.4, WZ + 0.08));
+  world.add(box(7, 0.14, 0.03, 0xfafafa, 0, 0.07, WZ + 0.015));
+  // side walls
+  world.add(box(0.12, RH, 9, 0xe2d8c8, -3.5, RH / 2, 1.5)); world.add(box(0.12, RH, 9, 0xe2d8c8, 3.5, RH / 2, 1.5));
+  // the city outside the window
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), mat(0x6aa85a)); g.position.set(0, -12, -400); world.add(g);
+  for (let i = 0; i < 26; i++) { const tw = tower(R, 14 + R() * 10, 30 + Math.pow(R(), 1.5) * 90, 14 + R() * 10, {}); tw.position.set(-190 + i * 13 + R() * 6, -12, -150 - R() * 120); world.add(tw); }
+  for (let i = 0; i < 7; i++) { const c = cloud(R); c.position.set(-160 + i * 48, 60 + R() * 50, -330 - R() * 60); c.scale.setScalar(1.2 + R()); world.add(c); }
+  // desk
+  const DK = 0xd9b98a; world.add(box(1.8, 0.05, 0.8, DK, 0, 0.745, 0.1)); for (const [x, z] of [[-0.84, -0.24], [0.84, -0.24], [-0.84, 0.44], [0.84, 0.44]]) world.add(box(0.06, 0.72, 0.06, 0x8c6a45, x, 0.36, z));
+  world.add(box(0.5, 0.42, 0.7, 0xc9a877, 0.6, 0.5, 0.1)); for (const y of [0.4, 0.6]) world.add(box(0.44, 0.16, 0.02, 0xe6cfa6, 0.6, y, 0.46));
+  // desk lamp
+  { const l = new THREE.Group(); l.add(box(0.16, 0.025, 0.16, 0x2f56d6, 0, 0.0125, 0)); const a = box(0.025, 0.42, 0.025, 0x2f56d6, 0, 0.2, 0); a.rotation.z = -0.25; a.position.x = 0.05; l.add(a); const hd = box(0.17, 0.09, 0.13, 0x2f56d6, 0.16, 0.42, 0); hd.rotation.z = -0.5; l.add(hd); const b = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.08), new THREE.MeshBasicMaterial({ color: 0xfff2c8 })); b.position.set(0.185, 0.375, 0); b.rotation.z = -0.5; l.add(b); l.position.set(-0.72, 0.77, -0.1); world.add(shadowAll(l)); }
+  // books, mug, pencils, notebook, laptop
+  for (const [k, c] of [[0, 0xe2574c], [1, 0x2bb673], [2, 0xf2c94c], [3, 0x9b59b6]]) { const b = box(0.24, 0.035, 0.17, c, 0.62 + (k % 2) * 0.012, 0.79 + k * 0.036, -0.08); b.rotation.y = (k - 1.5) * 0.07; world.add(b); }
+  { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.09, 10), mat(0xffffff)); m.position.set(0.36, 0.815, 0.32); world.add(shadowAll(m)); world.add(box(0.012, 0.05, 0.04, 0xffffff, 0.405, 0.815, 0.32)); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.004, 10), mat(0x6b4423)); c.position.set(0.36, 0.855, 0.32); world.add(c); }
+  { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.1, 8), mat(0x34495e)); p.position.set(-0.42, 0.82, -0.16); world.add(shadowAll(p)); for (const [dx, c, r] of [[-0.012, 0xf2c94c, 0.12], [0.01, 0xe2574c, -0.1], [0.0, 0x2bb673, 0.02]]) { const q = box(0.008, 0.13, 0.008, c, -0.42 + dx, 0.9, -0.16); q.rotation.z = r; world.add(q); } }
+  { const n = box(0.3, 0.012, 0.21, 0xffffff, 0.0, 0.776, 0.33); n.rotation.y = 0.06; world.add(n); for (let i = 0; i < 5; i++) { const l = box(0.2 - (i % 2) * 0.05, 0.002, 0.006, 0x8aa0c8, -0.02, 0.783, 0.26 + i * 0.03); l.rotation.y = 0.06; l.castShadow = false; world.add(l); } }
+  { const lp = new THREE.Group(); lp.add(box(0.32, 0.014, 0.22, 0xbfc5cc, 0, 0.007, 0)); const s = box(0.32, 0.21, 0.012, 0xbfc5cc, 0, 0.11, -0.115); s.rotation.x = -0.25; lp.add(s); const sc = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.18, 0.004), new THREE.MeshBasicMaterial({ color: 0x9fc3f8 })); sc.position.set(0, 0.112, -0.106); sc.rotation.x = -0.25; lp.add(sc); lp.position.set(-0.36, 0.77, 0.26); lp.rotation.y = 2.5; world.add(shadowAll(lp)); }
+  // bookshelf on the right wall side, a plant, a bed end on the left
+  { const s = new THREE.Group(); s.add(box(0.9, 1.9, 0.3, 0xc9a877, 0, 0.95, 0)); for (let r = 0; r < 4; r++) { s.add(box(0.82, 0.03, 0.3, 0x8c6a45, 0, 0.3 + r * 0.42, 0.01)); let x = -0.38; while (x < 0.36) { const w = 0.03 + R() * 0.04, h = 0.2 + R() * 0.13; s.add(box(w, h, 0.2, [0xe2574c, 0x2f56d6, 0xf2c94c, 0x2bb673, 0xf2994a, 0x9b59b6, 0xe6e6e6][Math.floor(R() * 7)], x + w / 2, 0.315 + r * 0.42 + h / 2, 0.06)); x += w + 0.004; if (R() < 0.12) x += 0.1; } } s.position.set(2.75, 0, WZ + 0.17); world.add(shadowAll(s)); }
+  { const p = new THREE.Group(); const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.3, 8), mat(0xd9825a)); pot.position.y = 0.15; p.add(pot); for (let i = 0; i < 9; i++) { const lf = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.55 + R() * 0.3, 4), mat(i % 2 ? 0x2e8b4a : 0x3fa35a)); lf.position.set((R() - 0.5) * 0.2, 0.55 + R() * 0.1, (R() - 0.5) * 0.2); lf.rotation.set((R() - 0.5) * 0.9, R() * 6, (R() - 0.5) * 0.9); p.add(lf); } p.position.set(-3.0, 0, WZ + 0.4); world.add(shadowAll(p)); }
+  { const b = new THREE.Group(); b.add(box(1.3, 0.3, 2.2, 0x8c6a45, 0, 0.15, 0)); b.add(box(1.26, 0.2, 2.16, 0xf5f1e8, 0, 0.4, 0)); b.add(box(1.28, 0.08, 1.3, 0xe2574c, 0, 0.52, 0.42)); b.add(box(0.7, 0.12, 0.4, 0xffffff, 0, 0.56, -0.8)); b.add(box(1.3, 0.9, 0.08, 0x8c6a45, 0, 0.45, -1.1)); b.position.set(-2.75, 0, -0.85); world.add(shadowAll(b)); }
+  // a poster and a shelf to fill the wall
+  world.add(box(0.5, 0.68, 0.015, 0x16224a, 2.72, 2.45, WZ + 0.01)); world.add(box(0.3, 0.3, 0.018, 0xffd64a, 2.72, 2.52, WZ + 0.012));
+}
+// ----- the day on the wall: 24 hours in a ring above you; sixteen light up while you are awake.  Later the same wall shows one hour as 60 minutes.
+const RING = V(0, 2.28, WZ + 0.03);
+const ringG = new THREE.Group(); ringG.position.copy(RING); world.add(ringG);
+{ const b = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.03, 48).rotateX(Math.PI / 2), mat(0x16224a)); b.receiveShadow = true; ringG.add(b); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.034, 40).rotateX(Math.PI / 2), mat(0x223066)); ringG.add(c); }
+const hrOn = new THREE.MeshBasicMaterial({ color: 0xffd64a }), hrOff = mat(0x3a4a86), mnDark = new THREE.MeshBasicMaterial({ color: 0x05070f }), mnLit = new THREE.MeshBasicMaterial({ color: 0xbfd4ff });
+const hours = [], mins = [];
+for (let i = 0; i < 24; i++) { const a = Math.PI / 2 - (i + 0.5) / 24 * Math.PI * 2, m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.2, 0.03), hrOff); m.position.set(Math.cos(a) * 0.43, Math.sin(a) * 0.43, 0.025); m.rotation.z = a - Math.PI / 2; ringG.add(m); hours.push(m); }
+for (let i = 0; i < 60; i++) { const a = Math.PI / 2 - (i + 0.5) / 60 * Math.PI * 2, m = new THREE.Mesh(new THREE.BoxGeometry(0.037, 0.2, 0.03), mnLit); m.position.set(Math.cos(a) * 0.43, Math.sin(a) * 0.43, 0.025); m.rotation.z = a - Math.PI / 2; ringG.add(m); mins.push(m); }
+const hand = new THREE.Group(); { const h = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.3, 0.02), new THREE.MeshBasicMaterial({ color: 0xffffff })); h.position.y = 0.13; hand.add(h); const k = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 12).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff })); hand.add(k); hand.position.z = 0.045; ringG.add(hand); }
+// ----- the board: 14,400 tiles, one for every blink of the day (120 x 120)
+const BN = 120, BS = 1.3, BC = V(1.42, 1.62, WZ + 0.02);
+world.add(box(BS + 0.1, BS + 0.1, 0.03, 0x8c6a45, BC.x, BC.y, WZ + 0.015)); world.add(box(BS + 0.02, BS + 0.02, 0.034, 0x1b2444, BC.x, BC.y, WZ + 0.016));
+const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(BS / BN * 0.82, BS / BN * 0.82, 0.01), new THREE.MeshBasicMaterial({ color: 0xffffff }), BN * BN); tiles.frustumCulled = false; world.add(tiles);
+const TC = [new THREE.Color(0x7fb0ff), new THREE.Color(0xffd64a), new THREE.Color(0x0a0d1c)];
+{ const o = new THREE.Object3D(); for (let i = 0; i < BN * BN; i++) { const r = Math.floor(i / BN), c = i % BN; o.position.set(BC.x - BS / 2 + (c + 0.5) * BS / BN, BC.y + BS / 2 - (r + 0.5) * BS / BN, WZ + 0.038); o.updateMatrix(); tiles.setMatrixAt(i, o.matrix); tiles.setColorAt(i, TC[0]); } tiles.instanceMatrix.needsUpdate = true; tiles.instanceColor.needsUpdate = true; }
+let _dk = -1; function setTiles(n, dk) { tiles.count = n; tiles.visible = n > 0; if (dk !== _dk) { const a = Math.min(dk, _dk < 0 ? 0 : _dk), b = Math.max(dk, _dk < 0 ? BN * BN : _dk); for (let i = a; i < b; i++) tiles.setColorAt(i, i < dk ? TC[2] : TC[0]); tiles.instanceColor.needsUpdate = true; _dk = dk; } }
+
+// ----- you, at the desk (true scale; the head is built with real eyes and eyelids so the blinks can be seen)
+const SKIN = 0xe0ac7e, HAIR = 0x2b1b12, SHIRT = 0xf2c94c;
+const you = new THREE.Group(); you.position.set(0, 0, -0.42); world.add(you);
+{ const ch = new THREE.Group(); ch.add(box(0.46, 0.06, 0.44, 0x34495e, 0, 0.47, 0)); ch.add(box(0.44, 0.6, 0.05, 0x34495e, 0, 0.84, -0.22)); ch.add(box(0.05, 0.47, 0.05, 0x222222, 0, 0.235, 0)); ch.add(box(0.5, 0.04, 0.5, 0x222222, 0, 0.02, 0)); you.add(ch); }
+const torso = new THREE.Group(); torso.position.set(0, 0.5, 0); you.add(torso);
+torso.add(box(0.42, 0.56, 0.23, SHIRT, 0, 0.3, 0)); torso.add(box(0.5, 0.12, 0.25, SHIRT, 0, 0.53, 0)); torso.add(box(0.11, 0.08, 0.11, SKIN, 0, 0.62, 0)); torso.add(box(0.44, 0.16, 0.4, 0x1e3aa8, 0, 0.06, 0.1));
+for (const sx of [-1, 1]) { torso.add(box(0.16, 0.14, 0.4, 0x1e3aa8, sx * 0.12, 0.04, 0.36)); torso.add(box(0.14, 0.46, 0.14, 0x1e3aa8, sx * 0.12, -0.22, 0.5)); torso.add(box(0.15, 0.07, 0.26, 0xffffff, sx * 0.12, -0.465, 0.54)); }
+const arms = []; for (const sx of [-1, 1]) { const sh = new THREE.Group(); sh.position.set(sx * 0.27, 0.53, 0); const up = box(0.11, 0.3, 0.12, SHIRT, 0, -0.14, 0); sh.add(up); const el = new THREE.Group(); el.position.set(0, -0.29, 0); el.add(box(0.095, 0.3, 0.1, SKIN, 0, -0.14, 0)); el.add(box(0.1, 0.09, 0.11, SKIN, 0, -0.32, 0)); sh.add(el); torso.add(sh); arms.push({ sh, el, sx }); }
+const head = new THREE.Group(); head.position.set(0, 0.66, 0); torso.add(head);
+head.add(box(0.25, 0.28, 0.25, SKIN, 0, 0.14, 0)); head.add(box(0.27, 0.08, 0.27, HAIR, 0, 0.3, 0)); head.add(box(0.27, 0.2, 0.08, HAIR, 0, 0.2, -0.1)); head.add(box(0.27, 0.05, 0.05, HAIR, 0, 0.255, 0.115)); head.add(box(0.03, 0.14, 0.2, HAIR, -0.128, 0.21, -0.03)); head.add(box(0.03, 0.14, 0.2, HAIR, 0.128, 0.21, -0.03));
+head.add(box(0.03, 0.07, 0.05, SKIN, -0.14, 0.13, 0)); head.add(box(0.03, 0.07, 0.05, SKIN, 0.14, 0.13, 0));
+head.add(box(0.034, 0.05, 0.03, 0xd39a6c, 0, 0.115, 0.135)); const mouth = box(0.085, 0.014, 0.01, 0x8a3b3b, 0, 0.058, 0.127); head.add(mouth);
+const lids = [], brows = [], irises = [];
+for (const sx of [-1, 1]) { const ex = sx * 0.06, ey = 0.165, EW = 0.066, EH = 0.05;
+  const wh = new THREE.Mesh(new THREE.BoxGeometry(EW, EH, 0.008), new THREE.MeshBasicMaterial({ color: 0xffffff })); wh.position.set(ex, ey, 0.1255); head.add(wh);
+  const ir = new THREE.Group(); ir.position.set(ex, ey, 0.13); const i1 = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.036, 0.004), new THREE.MeshBasicMaterial({ color: 0x2f6f4f })); ir.add(i1); const pu = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.018, 0.004), new THREE.MeshBasicMaterial({ color: 0x0c0c10 })); pu.position.z = 0.002; ir.add(pu); const hl = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.007, 0.004), new THREE.MeshBasicMaterial({ color: 0xffffff })); hl.position.set(0.007, 0.008, 0.004); ir.add(hl); head.add(ir); irises.push(ir);
+  const lid = new THREE.Group(); lid.position.set(ex, ey + EH / 2 + 0.002, 0.131); const lm = new THREE.Mesh(new THREE.BoxGeometry(EW + 0.006, EH + 0.004, 0.012), mat(0xd39a6c)); lm.position.y = -(EH + 0.004) / 2; lid.add(lm); const lash = new THREE.Mesh(new THREE.BoxGeometry(EW + 0.008, 0.005, 0.014), new THREE.MeshBasicMaterial({ color: 0x1a120c })); lash.position.y = -(EH + 0.004); lid.add(lash); head.add(lid); lids.push(lid);
+  const br = box(0.072, 0.014, 0.012, HAIR, ex, 0.212, 0.128); head.add(br); brows.push(br); }
+shadowAll(you); for (const l of lids) l.traverse(o => { if (o.isMesh) o.castShadow = false; });
+const HEADW = V(0, 0.5 + 0.66 + 0.16, -0.42 + 0.13);           // the eyes, in world space
+const post = makePost(renderer, world, cam, { bloom: 0.16, bloomThreshold: 0.93, warm: 0.035, sat: 1.14, ao: true, aoRadius: 0.25, aoIntensity: 0.8 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { min: L[2] - 0.3, awake: L[4] - 0.3, day: L[7] - 0.3, one: L[9] - 0.35, sum: L[11] - 0.3, rev: L[13] - 0.3, year: L[14] - 0.35, why: L[15] - 0.35, end: L[18] - 0.25 };
+// blinks at real speed: the lids take about a tenth of a second
+const B1a = L[2] + 0.3, B1b = L[4] - 0.6;                                   // the fifteen blinks of "one minute" (the minute is sped up)
+const BL = [1.25, L[1] + 0.9]; for (let k = 0; k < 15; k++) BL.push(B1a + (B1b - B1a) * k / 14); BL.push(L[8] + 1.2, L[13] + 1.9, L[14] + 1.4, L[15] + 0.9, L[16] + 1.2, L[17] + 0.2);
+const S0 = L[9] + 0.5, S1 = L[10] + 0.25, S2 = L[10] + 1.35, S3 = T.sum - 0.15;    // the slow-motion blink: closing, shut, opening
+const lidAt = (t) => { let c = 0; for (const b of BL) { const d = t - b; if (d > -0.045 && d < 0.12) c = Math.max(c, d < 0 ? smooth(seg(d, -0.045, 0)) : 1 - smooth(seg(d, 0.045, 0.12))); }
+  if (t >= S0 && t < S3) c = t < S1 ? easeIO(seg(t, S0, S1)) : (t < S2 ? 1 : 1 - easeIO(seg(t, S2, S3))); return c; };
+const blinksInMinute = (t) => { let n = 0; for (let k = 0; k < 15; k++) if (t >= B1a + (B1b - B1a) * k / 14) n++; return n; };
+const H0 = L[5] + 0.2, H1 = L[6] + 0.3, F0 = L[7] + 0.5, F1 = L[8] + 2.1, K0 = L[11] + 0.5, K1 = L[12] + 2.5, M0 = L[13] + 0.2, M1 = L[13] + 1.5;
+function camPath(keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); }
+function frame(t) {
+  // you: breathing, small head moves, arms on the desk; the eyes blink
+  const c = lidAt(t); for (const l of lids) l.scale.y = 0.1 + 0.9 * c; for (const b of brows) b.position.y = 0.212 - 0.006 * c;
+  torso.position.y = 0.5 + 0.004 * Math.sin(t * 1.4); head.rotation.set(0.02 * Math.sin(t * 0.7), 0.1 * Math.sin(t * 0.45), 0.02 * Math.sin(t * 0.6));
+  let lookx = 0.004 * Math.sin(t * 0.8); for (const ir of irises) ir.position.x = Math.sign(ir.position.x || 1) * 0.06 + lookx;
+  irises[0].position.x = -0.06 + lookx; irises[1].position.x = 0.06 + lookx;
+  for (const a of arms) { a.sh.rotation.set(-0.5, 0, a.sx * 0.12); a.el.rotation.set(-1.05, 0, -a.sx * 0.5); }
+  if (t < T.min) { const s = smooth(seg(t, L[1], L[1] + 0.4)) * (1 - smooth(seg(t, T.min - 0.5, T.min))); for (const a of arms) { a.sh.rotation.set(-0.5 - 0.2 * s, 0, a.sx * (0.12 + 0.5 * s)); a.el.rotation.set(-1.05 - 0.9 * s, 0, -a.sx * (0.5 - 0.9 * s)); } }            // a shrug at "take a guess"
+  if (t >= T.rev && t < T.year) { const s = smooth(seg(t, T.rev + 0.2, T.rev + 0.6)); for (const a of arms) { a.sh.rotation.set(-0.5 - 2.3 * s, 0, a.sx * (0.12 + 0.35 * s)); a.el.rotation.set(-1.05 + 0.85 * s, 0, -a.sx * 0.5 * (1 - s)); } head.rotation.x = -0.25 * s; }      // arms up at the answer
+  mouth.scale.set(t >= T.rev && t < T.year ? 0.6 : 1, t >= T.rev && t < T.year ? 3.2 : 1, 1);
+  // the wall ring: 24 hours, then one hour as 60 minutes
+  const hourMode = t < T.rev; for (const m of hours) m.visible = hourMode; for (const m of mins) m.visible = !hourMode;
+  if (hourMode) { const n = t < H0 ? 0 : Math.min(AWAKE_H, Math.floor(seg(t, H0, H1) * AWAKE_H + 1e-6) + 1), first = 7; for (let i = 0; i < 24; i++) { const k = (i - first + 24) % 24, on = k < n; hours[i].material = on ? hrOn : hrOff; hours[i].scale.setScalar(on ? 1 + 0.35 * (1 - easeOut(seg(t, H0 + (H1 - H0) * k / AWAKE_H, H0 + (H1 - H0) * k / AWAKE_H + 0.3))) : 1); }
+    hand.rotation.z = -((first + (t < H0 ? 0 : seg(t, H0, H1) * AWAKE_H)) / 24) * Math.PI * 2; }
+  else { const n = Math.min(DARK_MIN, Math.floor(seg(t, M0, M1) * DARK_MIN + 1e-6) + (t >= M0 ? 1 : 0)); for (let i = 0; i < 60; i++) { const on = i < n; mins[i].material = on ? mnDark : mnLit; mins[i].scale.setScalar(on ? 1 + 0.3 * (1 - easeOut(seg(t, M0 + (M1 - M0) * i / DARK_MIN, M0 + (M1 - M0) * i / DARK_MIN + 0.3))) : 1); } hand.rotation.z = -(n / 60) * Math.PI * 2; }
+  // the board
+  const nt = t < F0 ? 0 : Math.min(BLINKS, Math.round(easeIO(seg(t, F0, F1)) * BLINKS)), nd = t < K0 ? 0 : Math.round(easeIO(seg(t, K0, K1)) * BLINKS); setTiles(nt, nd);
+  // light: the room dims a little while the year's dark days are counted
+  const dim = t >= T.year && t < T.why ? smooth(seg(t, T.year + 0.3, T.year + 1.6)) * (1 - smooth(seg(t, T.why - 0.4, T.why))) : 0; hemi.intensity = 1.45 - 0.95 * dim; sun.intensity = 2.3 - 1.9 * dim; lampL.intensity = 1.2 + 1.5 * dim;
+  // camera
+  const E = HEADW;
+  if (t < T.min) camPath([[0, V(0.5, 1.72, 3.5), V(0.0, 1.5, -0.4), 46], [T.min, V(0.2, 1.68, 3.0), V(0.0, 1.5, -0.4), 46]], t);
+  else if (t < T.awake) camPath([[T.min, V(0.16, 1.4, 1.55), V(0.02, 1.33, -0.3), 30], [T.awake, V(0.1, 1.4, 1.4), V(0.02, 1.33, -0.3), 30]], t);
+  else if (t < T.day) camPath([[T.awake, V(0.25, 1.7, 2.3), V(0.0, 2.0, WZ), 46], [T.day, V(0.1, 1.72, 2.0), V(0.0, 2.02, WZ), 46]], t);
+  else if (t < T.one) camPath([[T.day, V(1.1, 1.6, 2.7), V(1.32, 1.72, WZ), 46], [T.one, V(1.2, 1.62, 2.35), V(1.34, 1.72, WZ), 46]], t);
+  else if (t < T.sum) camPath([[T.one, V(0.06, 1.36, 0.95), V(0.01, 1.31, -0.3), 28], [S1, V(0.03, 1.34, 0.62), V(0.005, 1.31, -0.3), 28], [T.sum, V(0.03, 1.34, 0.6), V(0.005, 1.31, -0.3), 28]], t);
+  else if (t < T.rev) camPath([[T.sum, V(1.2, 1.62, 2.35), V(1.34, 1.72, WZ), 46], [T.rev, V(1.3, 1.62, 2.6), V(1.34, 1.72, WZ), 46]], t);
+  else if (t < T.year) camPath([[T.rev, V(0.1, 1.6, 2.5), V(0.0, 1.94, WZ), 46], [T.year, V(0.0, 1.6, 2.2), V(0.0, 1.96, WZ), 46]], t);
+  else if (t < T.why) camPath([[T.year, V(-0.5, 1.7, 3.1), V(0.0, 1.5, -0.4), 46], [T.why, V(-0.2, 1.68, 2.8), V(0.0, 1.5, -0.4), 46]], t);
+  else camPath([[T.why, V(-0.14, 1.4, 1.5), V(-0.02, 1.33, -0.3), 30], [L[18], V(-0.06, 1.4, 1.3), V(-0.02, 1.33, -0.3), 30], [DUR, V(0.2, 1.6, 2.6), V(0, 1.45, -0.4), 40]], t);
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const ta = t < T.min - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.min - 0.5, T.min - 0.1)) : 0;
+  O.set(O.title, 'How long are<br>your <em>eyes shut</em><br>every day?'); O.show(O.title, ta); O.title.style.top = '380px'; O.title.style.fontSize = '86px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  if (t >= T.min + 0.3 && t < T.awake) { chip = 'One minute, sped up'; cha = win(T.min + 0.3, T.awake); } else if (t >= T.awake + 0.3 && t < T.day) { chip = 'One block = one hour'; cha = win(T.awake + 0.3, T.day); } else if (t >= T.day + 0.3 && t < T.one) { chip = 'One tile = one blink'; cha = win(T.day + 0.3, T.one); }
+  else if (t >= T.one + 0.3 && t < T.sum) { chip = 'Slow motion'; cha = win(T.one + 0.3, T.sum); } else if (t >= T.sum + 0.3 && t < T.rev) { chip = 'Ten blinks = one second'; cha = win(T.sum + 0.3, T.rev); } else if (t >= T.rev + 0.3 && t < T.year) { chip = 'One hour · 24 minutes dark'; cha = win(T.rev + 0.3, T.year); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '322px';
+  // the sum, built line by line as it is spoken: one card for each step of the problem
+  let html = '', ca2 = 0;
+  if (t >= T.min && t < T.awake) { ca2 = win(T.min, T.awake); html = '<div class="h">Step 1 · one minute</div>' + row(seg(t, L[3] + 0.5, L[3] + 0.8), 'Adults: <i>14 to 17</i> blinks') + row(seg(t, L[3] + 1.5, L[3] + 1.8), 'Say <b>15 blinks</b> a minute'); }
+  else if (t >= T.awake && t < T.day) { ca2 = win(T.awake, T.day); html = '<div class="h">Step 2 · minutes awake</div>' + row(seg(t, L[5] + 0.3, L[5] + 0.6), '16 h × 60 min') + row(seg(t, L[6] + 0.5, L[6] + 0.8), '= <b>960</b> minutes'); }
+  else if (t >= T.day && t < T.one) { ca2 = win(T.day, T.one); html = '<div class="h">Step 3 · blinks in a day</div>' + row(seg(t, L[7] + 0.4, L[7] + 0.7), '15 × 960') + row(seg(t, L[8] + 0.4, L[8] + 0.7), '= <b>14,400</b> blinks'); }
+  else if (t >= T.one && t < T.sum) { ca2 = win(T.one, T.sum); html = '<div class="h">Step 4 · one blink</div>' + row(seg(t, L[9] + 0.5, L[9] + 0.8), 'Pupil covered for') + row(seg(t, L[10] + 0.5, L[10] + 0.8), '<b>≈ 0.1 s</b> <i>(0.10 to 0.15)</i>'); }
+  else if (t >= T.sum && t < T.rev) { ca2 = win(T.sum, T.rev); html = '<div class="h">Step 5 · time in the dark</div>' + row(seg(t, L[11] + 0.5, L[11] + 0.8), '14,400 × 0.1 s') + row(seg(t, L[12] + 0.5, L[12] + 0.8), '= <b>1,440</b> seconds'); }
+  else if (t >= T.rev && t < T.year) { ca2 = win(T.rev, T.year); html = '<div class="h">The answer</div>' + row(seg(t, L[13] + 0.1, L[13] + 0.35), '1,440 s ÷ 60') + row(seg(t, L[13] + 0.5, L[13] + 0.8), '= <b>24 minutes</b> a day'); }
+  else if (t >= T.year && t < T.why) { ca2 = win(T.year, T.why); html = '<div class="h">In one year</div>' + row(seg(t, L[14] + 0.2, L[14] + 0.5), '24 min × 365 = 146 h') + row(seg(t, L[14] + 1.1, L[14] + 1.4), '≈ <b>6 days</b> in the dark'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '640px';
+  if (t >= T.min + 0.1 && t < T.awake) { const k = blinksInMinute(t), s = Math.min(60, Math.round(60 * seg(t, B1a - 0.2, B1b + 0.1))); O.hudSet('Blinks this minute', String(k), 'Second ' + s + ' of 60'); ha = win(T.min + 0.1, T.awake); }
+  else if (t >= L[5] && t < T.day) { const u = seg(t, H0, H1); O.hudSet('Minutes awake', fmt(AWAKE_MIN * u), 'Hour ' + Math.min(16, Math.floor(u * 16 + 1e-6)) + ' of 16\n8 hours asleep'); ha = win(L[5], T.day); O.hud.style.top = '1090px'; }
+  else if (t >= F0 - 0.2 && t < T.one) { const n = t < F0 ? 0 : Math.min(BLINKS, Math.round(easeIO(seg(t, F0, F1)) * BLINKS)); O.hudSet('Blinks today', fmt(n), '15 a minute · 960 minutes'); ha = win(F0 - 0.2, T.one); O.hud.style.top = '1130px'; }
+  else if (t >= S0 - 0.2 && t < T.sum) { const s = t < S1 ? 0 : Math.min(0.1, 0.1 * seg(t, S1, S2)); O.hudSet('Eyes shut', s.toFixed(2) + ' s', 'Film slowed about 10 times'); ha = win(S0 - 0.2, T.sum); O.hud.style.top = '1130px'; }
+  else if (t >= K0 - 0.2 && t < T.rev) { const n = t < K0 ? 0 : Math.round(easeIO(seg(t, K0, K1)) * BLINKS); O.hudSet('Seconds in the dark', fmt(n / 10), fmt(n) + ' blinks × 0.1 s'); ha = win(K0 - 0.2, T.rev); O.hud.style.top = '1130px'; }
+  else if (t >= M0 - 0.1 && t < T.year) { const n = Math.min(DARK_MIN, Math.floor(seg(t, M0, M1) * DARK_MIN + 1e-6) + (t >= M0 ? 1 : 0)); O.hudSet('Eyes shut today', n + ' min', '1,440 seconds\nup to 36 min with slower blinks'); ha = win(M0 - 0.1, T.year); O.hud.style.top = '1090px'; }
+  else if (t >= L[14] + 0.3 && t < T.why) { const d = 6 * easeOut(seg(t, L[14] + 0.9, L[14] + 2.0)); O.hudSet('Eyes shut in a year', d.toFixed(0) + ' days', '8,760 minutes · 146 hours'); ha = win(L[14] + 0.3, T.why); O.hud.style.top = '1130px'; }
+  else if (t >= T.why + 0.4 && t < T.end) { O.hudSet('Every day', '24 minutes', '14,400 blinks · 0.1 s each\nand you never notice'); ha = win(T.why + 0.4, T.end); O.hud.style.top = '420px'; }
+  O.show(O.hud, ha);
+  // the blackout: what a blink does to your view (slow blink and the last blink)
+  let dk = 0; if (t >= S0 && t < S3) dk = 0.8 * Math.pow(lidAt(t), 3); const lb = t - (L[17] + 0.2); if (lb > -0.05 && lb < 0.16) dk = Math.max(dk, lb < 0 ? seg(lb, -0.05, 0) : 1 - seg(lb, 0.06, 0.16));
+  O.show(dark, dk);
+  let fl = 0; for (const [a, d, k] of [[T.min, 0.3, 0.5], [T.awake, 0.3, 0.5], [T.day, 0.3, 0.5], [T.one, 0.3, 0.5], [T.sum, 0.3, 0.5], [T.rev, 0.25, 0.4], [T.year, 0.3, 0.5], [T.why, 0.3, 0.5]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>
