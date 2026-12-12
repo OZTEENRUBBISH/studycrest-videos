@@ -167,6 +167,15 @@ CH = {
     fix_say="Fix it, and the answer is fourteen.", fix_show="Fix it, and the answer is 14.",
     result=["*14*,", "not 20."],
     hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#maths #math #bodmas #mathstudent"),
+ # Break-even units = fixed ÷ (price − cost) = 6000 / (30 − 10) = 6000 / 20 = 300. Wrong: 6000 / (30 + 10) = 6000 / 40 = 150 (cost added instead of subtracted).
+ "accounting-breakeven": dict(tag="ACCOUNTING · BREAK-EVEN", hook="looks-right",
+    q="Fixed costs are $6,000. A shirt sells for $30 and costs $10 to make. Find the break-even units.",
+    lines=["units = fixed ÷ (price − cost)", "= 6000 ÷ (30 + 10)", "= 150 units"], wrong=1,
+    hint="Take the cost off: 30 − 10, not 30 + 10", fix="= 6000 ÷ (30 − 10)", final="= 300 units",
+    why="You subtract the cost, you don't add it.", why_show="You subtract the cost, you don't add it.",
+    fix_say="Fix it, and it's three hundred units.", fix_show="Fix it, and it's 300 units.",
+    result=["*300 units*,", "not 150."],
+    hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#accounting #accountingstudent #breakeven #business"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
