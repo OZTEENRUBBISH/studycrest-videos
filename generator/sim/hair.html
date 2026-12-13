@@ -1,0 +1,220 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How far does your hair grow in a year?  Told as a problem being solved: you sit in a barber's chair; one hair grows about 15 cm a year
+// (half an inch a month: MedlinePlus, American Academy of Dermatology), under half a millimetre a day; a head holds about 100,000 hairs
+// (80,000 to 120,000); 15 cm x 100,000 = 1,500,000 cm = 15 km of new hair a year; / 365 = about 41 m a day; x 80 years = 1,200 km.
+// The strand on the road and the hairs on the big head are drawn far thicker than real hair (labelled); the 41 m and the line on the globe are to scale.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, fbm, mat, box, shadowAll, person, cloud, skyDome, stars, globe, overlay, capAt, proj, makePost, tower, lamp } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/49.4/*END*/;
+const L = /*L*/[0.35, 2.05, 4.456, 6.067, 8.424, 10.43, 12.696, 14.477, 16.963, 19.146, 21.47, 24.953, 27.842, 30.972, 32.936, 36.332, 38.357, 41.316, 43.785, 46.284]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.41, 5.86, "Start with just<br><em>one hair</em>."], [6.02, 8.21, "It grows about<br><em>fifteen centimetres</em> a year."], [8.37, 10.22, "That's under <em>half a<br>millimetre</em> a day."], [10.38, 12.09, "Much too slow<br>for you to <em>notice</em>."], [12.65, 14.27, "But you don't have<br>just <em>one</em> hair."], [14.43, 16.75, "Your head holds about<br><em>one hundred thousand</em>."], [16.91, 18.94, "And most of them are<br><em>growing right now</em>."], [19.1, 20.86, "Each one adds its own<br><em>tiny bit</em>."], [21.42, 24.74, "So multiply <em>fifteen centimetres</em><br>by <em>one hundred thousand</em>."], [24.9, 27.14, "That's <em>one point five<br>million</em> centimetres."], [27.79, 30.16, "<em>Fifteen kilometres</em><br>of new hair, every year!"], [30.92, 32.73, "Now divide by the<br><em>days in a year</em>."], [32.89, 35.62, "That's about <em>forty-one metres</em>,<br>every single day."], [36.28, 38.15, "Now keep that going<br>for <em>eighty years</em>."], [38.31, 41.01, "<em>One thousand two hundred<br>kilometres</em>, from one head."], [41.27, 43.08, "All from something<br>that <em>barely moves</em>."], [43.73, 45.77, "One hair is slow.<br>Your whole head <em>isn't</em>."]]/*END*/;
+const CM = 15, HAIRS = 100000, TOTCM = CM * HAIRS, KMY = TOTCM / 100000, MDAY = KMY * 1000 / 365, LIFE = KMY * 80, MMD = CM * 10 / 365;
+if (TOTCM !== 1500000 || KMY !== 15 || Math.round(MDAY) !== 41 || LIFE !== 1200 || !(MMD < 0.5 && MMD > 0.4)) throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:548px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.76);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.7),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{background:rgba(8,12,30,.6);padding:8px 16px 10px;border-radius:14px}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const labA = document.createElement('div'), labB = document.createElement('div'); for (const l of [labA, labB]) { l.className = 'lab'; O.labels.appendChild(l); }
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xdfeeff, 160, 1500);
+const cam = new THREE.PerspectiveCamera(44, W / H, 0.05, 6000);
+const sky = skyDome(0x2f6fd0, 0xa9d3ff, 0xdfeeff); world.add(sky); const hemi = new THREE.HemisphereLight(0xffffff, 0x554433, 1.0); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+const starP = stars(rng(9), 2600, 700); world.add(starP);
+const cyl = (r0, r1, h, col, n = 10, opt) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), mat(col, opt)); m.castShadow = true; m.receiveShadow = true; return m; };
+const basic = (col, o = {}) => new THREE.MeshBasicMaterial({ color: col, fog: false, ...o });
+const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const HAIRC = 0x3b2416, SKIN = 0xe0ac7e;
+// the five places, 2000 m apart: 0 the barber's shop, 1 one hair beside a ruler (1 unit = 1 cm), 2 the whole head, 3 the street (1 unit = 1 m), 4 the Earth
+const SX = [0, 2000, 4000, 6000, 8000];
+const sets = SX.map((x) => { const g = new THREE.Group(); g.position.x = x; world.add(g); return g; });
+
+// =====================================================  0: the barber's shop
+const COLS = { shirt: 0xf2994a, pants: 0x1e3aa8, shorts: false, skin: SKIN, hair: HAIRC, shoe: 0x222222 };
+const hero = person(rng(2), 'sit', COLS), barber = person(rng(5), 'stand', { shirt: 0xf5f5f5, pants: 0x2c3e50, shorts: false, skin: 0xc68642, hair: 0x111111, shoe: 0x222222 });
+let pole, scissors;
+{ const g = sets[0], R = rng(41);
+  const floorT = canvasTex(512, 512, (x) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#e9e4d8' : '#2c3440'; x.fillRect(i * 64, j * 64, 64, 64); } }); floorT.wrapS = floorT.wrapT = THREE.RepeatWrapping; floorT.repeat.set(3, 3); floorT.magFilter = THREE.NearestFilter;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: floorT })); floor.receiveShadow = true; g.add(floor);
+  g.add(box(12, 1.3, 0.2, 0x2f6f73, 0, 0.65, -3.1)); g.add(box(12, 3.2, 0.2, 0xf1e6cf, 0, 2.9, -3.12)); g.add(box(12, 0.08, 0.26, 0xd9a550, 0, 1.32, -3.08));
+  g.add(box(0.2, 4.5, 12, 0xe8dcc2, -6, 2.25, 0)); g.add(box(0.2, 4.5, 12, 0xe8dcc2, 6, 2.25, 0));
+  // mirrors, a counter with bottles, and a window
+  for (const mx of [-2.6, 0, 2.6]) { g.add(box(1.9, 1.7, 0.08, 0x6b4a2c, mx, 2.35, -2.98)); const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.5), new THREE.MeshStandardMaterial({ color: 0xbfe0ee, roughness: 0.15, metalness: 0.6, emissive: 0x9fc8dc, emissiveIntensity: 0.35 })); m.position.set(mx, 2.35, -2.93); g.add(m); const b = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), basic(0xfff2c8)); b.position.set(mx - 0.8, 3.35, -2.9); g.add(b); const b2 = b.clone(); b2.position.x = mx + 0.8; g.add(b2); g.add(b.clone().translateX(0.8)); }
+  g.add(box(9, 0.1, 0.7, 0x6b4a2c, 0, 1.25, -2.7)); g.add(box(9, 1.2, 0.6, 0x8a6d3b, 0, 0.6, -2.72));
+  for (let i = 0; i < 16; i++) { const c = [0x2f56d6, 0xe2574c, 0x2bb673, 0xf2c94c, 0xffffff, 0x9b59b6][i % 6], h = 0.22 + R() * 0.2, b = cyl(0.05, 0.06, h, c, 8); b.position.set(-4 + i * 0.52 + R() * 0.2, 1.3 + h / 2, -2.72 + (R() - 0.5) * 0.2); g.add(b); }
+  // barber chairs (yours and two empty ones)
+  const chair = (x, z, ry) => { const c = new THREE.Group(); const b = cyl(0.34, 0.42, 0.08, 0xb8bcc4, 14, { metalness: 0.7, roughness: 0.3 }); b.position.y = 0.04; c.add(b); const p = cyl(0.07, 0.07, 0.42, 0xb8bcc4, 8, { metalness: 0.7, roughness: 0.3 }); p.position.y = 0.26; c.add(p);
+    c.add(box(0.72, 0.14, 0.66, 0xb22b2b, 0, 0.52, 0)); c.add(box(0.72, 0.9, 0.12, 0xb22b2b, 0, 0.98, -0.34)); c.add(box(0.5, 0.2, 0.1, 0x8f1f1f, 0, 1.5, -0.34)); c.add(box(0.08, 0.08, 0.6, 0xb8bcc4, -0.4, 0.78, 0)); c.add(box(0.08, 0.08, 0.6, 0xb8bcc4, 0.4, 0.78, 0)); c.add(box(0.5, 0.06, 0.3, 0xb8bcc4, 0, 0.2, 0.5));
+    c.position.set(x, 0, z); c.rotation.y = ry; g.add(c); return c; };
+  chair(0, -0.9, 0.95); chair(-2.6, -1.2, 0.2); chair(2.6, -1.2, -0.3);
+  // the striped barber's pole, a plant, a bench with someone waiting, and a clock
+  const poleT = canvasTex(64, 256, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 64, 256); for (let k = -2; k < 10; k++) { x.fillStyle = k % 2 ? '#d63a3a' : '#2f56d6'; x.beginPath(); x.moveTo(0, k * 40); x.lineTo(64, k * 40 + 40); x.lineTo(64, k * 40 + 58); x.lineTo(0, k * 40 + 18); x.fill(); } }); poleT.wrapT = THREE.RepeatWrapping;
+  pole = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 1.0, 14), new THREE.MeshLambertMaterial({ map: poleT, emissive: 0xffffff, emissiveMap: poleT, emissiveIntensity: 0.25 })); pole.position.set(4.3, 2.4, -2.85); g.add(pole); g.add(box(0.34, 0.12, 0.34, 0xb8bcc4, 4.3, 2.96, -2.85)); g.add(box(0.34, 0.12, 0.34, 0xb8bcc4, 4.3, 1.84, -2.85));
+  { const p = cyl(0.26, 0.2, 0.45, 0xb5651d, 8); p.position.set(-4.6, 0.22, -2.2); g.add(p); for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.1 + R() * 0.5, 4), mat(k % 2 ? 0x2e8b4a : 0x3fa35a)); l.position.set(-4.6 + (R() - 0.5) * 0.3, 1.0, -2.2 + (R() - 0.5) * 0.3); l.rotation.set((R() - 0.5) * 0.7, R() * 6, (R() - 0.5) * 0.7); g.add(l); } }
+  g.add(box(2.2, 0.12, 0.6, 0x6b4a2c, -4.6, 0.5, 0.9)); g.add(box(0.1, 0.5, 0.5, 0x4a3320, -5.5, 0.25, 0.9)); g.add(box(0.1, 0.5, 0.5, 0x4a3320, -3.7, 0.25, 0.9));
+  { const w = person(rng(8), 'sit', { shirt: 0x2bb673, shorts: false }); w.position.set(-4.6, 0.42, 0.95); w.rotation.y = Math.PI / 2; w.userData.pose(0, 'sit'); g.add(w); }
+  { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 20).rotateX(Math.PI / 2), mat(0xffffff)); c.position.set(-4.3, 3.5, -2.98); g.add(c); g.add(box(0.03, 0.22, 0.02, 0x222222, -4.3, 3.58, -2.94)); g.add(box(0.16, 0.03, 0.02, 0x222222, -4.24, 3.5, -2.94)); }
+  for (const lx of [-2.6, 0, 2.6]) { g.add(box(0.03, 0.9, 0.03, 0x333333, lx, 4.0, -0.6)); const s = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.3, 10, 1, true), mat(0x22303f, { side: THREE.DoubleSide })); s.position.set(lx, 3.5, -0.6); g.add(s); const bl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), basic(0xfff2c8)); bl.position.set(lx, 3.42, -0.6); g.add(bl); }
+  // hair clippings on the floor
+  for (let i = 0; i < 70; i++) { const a = R() * 6.28, r = 0.5 + R() * 1.3, k = box(0.1 + R() * 0.12, 0.012, 0.03, HAIRC, Math.cos(a) * r, 0.008, -0.9 + Math.sin(a) * r); k.rotation.y = R() * 3; k.castShadow = false; g.add(k); }
+  // you, in the chair with a cape on; the barber behind with scissors
+  hero.scale.setScalar(1.0); hero.position.set(0.05, 0.45, -0.87); hero.rotation.y = 0.95; hero.userData.pose(0, 'sit'); hero.userData.hips.add(box(0.64, 0.7, 0.4, 0xf4f4f6, 0, 0.3, 0.02)); hero.userData.hips.add(box(0.32, 0.16, 0.32, HAIRC, 0, 1.02, -0.01)); hero.userData.hips.add(box(0.3, 0.3, 0.1, HAIRC, 0, 0.8, -0.15)); g.add(hero);
+  barber.scale.setScalar(1.08); barber.position.set(-0.85, 0, -1.25); barber.rotation.y = 1.25; g.add(barber); barber.userData.hips.add(box(0.5, 0.5, 0.06, 0x22303f, 0, 0.2, 0.15));
+  scissors = new THREE.Group(); scissors.add(box(0.02, 0.2, 0.03, 0xd0d4da, 0, 0.1, 0, { metalness: 0.8, roughness: 0.3 })); scissors.add(box(0.02, 0.2, 0.03, 0xd0d4da, 0, 0.1, 0, { metalness: 0.8, roughness: 0.3 })); scissors.position.y = -0.62; barber.userData.aR.add(scissors);
+  shadowAll(g); g.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') { o.castShadow = false; o.receiveShadow = false; } }); }
+
+// =====================================================  1: one hair beside a ruler (1 unit = 1 cm; the hair is drawn thicker than real)
+const oneHair = new THREE.Group(); let hairStalk, hairTip;
+{ const g = sets[1], R = rng(77);
+  const geo = new THREE.PlaneGeometry(160, 120, 40, 30).rotateX(-Math.PI / 2), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, (fbm(p.getX(i) * 0.12, 0, p.getZ(i) * 0.12, 3) - 0.5) * 0.9); geo.computeVertexNormals();
+  const sk = new THREE.Mesh(geo, mat(SKIN)); sk.receiveShadow = true; sk.position.z = -30; g.add(sk);
+  for (let i = 0; i < 60; i++) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.12 + R() * 0.1, 6).rotateX(-Math.PI / 2), mat(0xc58f63)); d.position.set((R() - 0.5) * 40, 0.5, -R() * 30 + 6); g.add(d); }
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(400, 200), basic(0xf3d9bd)); back.position.set(0, 60, -90); g.add(back);
+  // the ruler: one tick per millimetre, numbered every centimetre
+  const rt = canvasTex(256, 1536, (x) => { x.fillStyle = '#f7f3e6'; x.fillRect(0, 0, 256, 1536); x.fillStyle = '#1b2233'; const pc = 1536 / 17.5;
+    for (let mm = 0; mm <= 170; mm++) { const y = 1536 - 0.5 * pc - mm * pc / 10, len = mm % 10 === 0 ? 110 : mm % 5 === 0 ? 70 : 42; x.fillRect(256 - len, y - (mm % 10 === 0 ? 3 : 1.5), len, mm % 10 === 0 ? 6 : 3); }
+    x.font = '800 60px Inter, Arial'; x.textAlign = 'left'; x.textBaseline = 'middle'; for (let c = 0; c <= 17; c++) x.fillText(String(c), 22, 1536 - 0.5 * pc - c * pc); x.font = '800 34px Inter, Arial'; x.save(); x.translate(60, 110); x.fillText('cm', 0, 0); x.restore(); });
+  const ruler = new THREE.Mesh(new THREE.BoxGeometry(2.9, 17.5, 0.25), [mat(0xd8d2c0), mat(0xd8d2c0), mat(0xd8d2c0), mat(0xd8d2c0), new THREE.MeshLambertMaterial({ map: rt }), mat(0xd8d2c0)]); ruler.position.set(3.6, 8.25, 0); ruler.castShadow = true; g.add(ruler);
+  hairStalk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 1, 8).translate(0, 0.5, 0), mat(HAIRC)); hairStalk.castShadow = true; oneHair.add(hairStalk);
+  hairTip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.5, 8).translate(0, 0.25, 0), mat(HAIRC)); oneHair.add(hairTip);
+  const pore = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.1, 6, 12).rotateX(Math.PI / 2), mat(0xc58f63)); pore.position.y = 0.05; oneHair.add(pore);
+  oneHair.position.set(1.3, 0, 0); g.add(oneHair); }
+
+// =====================================================  2: the whole head: thousands of strands drawn (each far thicker than a real hair)
+const NH = 5200; let headHairs; const hairData = []; const headG = new THREE.Group();
+{ const g = sets[2], R = rng(100); g.add(headG);
+  const hd = new THREE.Mesh(new THREE.IcosahedronGeometry(9, 3), mat(SKIN)); hd.scale.set(0.9, 1.08, 1.0); hd.castShadow = true; hd.receiveShadow = true; headG.add(hd);
+  headG.add(box(1.6, 3.6, 2.4, 0xd39a6c, -8.3, -1.2, 0)); headG.add(box(1.6, 3.6, 2.4, 0xd39a6c, 8.3, -1.2, 0)); const nk = cyl(4.2, 4.6, 6, 0xd39a6c, 12); nk.position.y = -11; headG.add(nk); headG.add(box(30, 9, 12, 0xf4f4f6, 0, -18, 0));
+  headG.add(box(1.5, 1.6, 0.6, 0x1a1a1a, -3.0, 0.4, 8.6)); headG.add(box(1.5, 1.6, 0.6, 0x1a1a1a, 3.0, 0.4, 8.6));
+  headHairs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.1, 1, 4).translate(0, 0.5, 0), mat(HAIRC), NH); headHairs.castShadow = true; headG.add(headHairs);
+  let n = 0; while (n < NH) { const u = R() * 2 - 1, a = R() * 6.283, s = Math.sqrt(1 - u * u), d = V(s * Math.cos(a), u, s * Math.sin(a)); if (d.y < -0.12 - 0.35 * Math.max(0, -d.z)) continue; if (d.z > 0.5 && d.y < 0.5) continue;
+    const pos = V(d.x * 9 * 0.9, d.y * 9 * 1.08, d.z * 9), nrm = V(d.x / 0.9, d.y / 1.08, d.z).normalize().add(V((R() - 0.5) * 0.5, -0.25 + (R() - 0.5) * 0.3, -0.25 + (R() - 0.5) * 0.5)).normalize();
+    hairData.push({ pos, q: new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), nrm), k: 0.7 + R() * 0.6, o: R() }); n++; }
+  hairData.sort((a, b) => b.pos.y + b.o * 4 - a.pos.y - a.o * 4);
+  const back = new THREE.Mesh(new THREE.SphereGeometry(300, 16, 12), new THREE.MeshBasicMaterial({ color: 0x24566b, side: THREE.BackSide, fog: false })); g.add(back); }
+const _m = new THREE.Matrix4(), _s = V(1, 1, 1);
+
+// =====================================================  3: the street (1 unit = 1 m). The strand of hair runs down the middle (thickness not to scale)
+const strand = new THREE.Group(), dayStrand = new THREE.Group(), walkers = []; let strandBody, strandTip;
+{ const g = sets[3], R = rng(15);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(14, 3400).rotateX(-Math.PI / 2), mat(0x6a7078)); road.position.set(0, 0, -1500); road.receiveShadow = true; g.add(road);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 3400).rotateX(-Math.PI / 2), mat(0x8d9a7a)); ground.position.set(0, -0.05, -1500); ground.receiveShadow = true; g.add(ground);
+  for (const sx of [-1, 1]) { const pv = box(7, 0.18, 3400, 0xbdb8ae, sx * 10.5, 0.09, -1500); pv.castShadow = false; g.add(pv); const ln = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 3400).rotateX(-Math.PI / 2), basic(0xf2f2f2, { fog: true })); ln.position.set(sx * 3.4, 0.012, -1500); g.add(ln); }
+  for (let i = 0; i < 84; i++) for (const sx of [-1, 1]) { const w = 15 + R() * 12, d = 16 + R() * 12, t = tower(R, w, 14 + Math.pow(R(), 1.5) * (i > 3 ? 70 : 22), d, {}); t.position.set(sx * (15.5 + w / 2), 0, 60 - i * 38 + R() * 5); t.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2; g.add(t); }
+  for (let i = 0; i < 46; i++) { const lp = lamp(); lp.position.set(i % 2 ? 7.4 : -7.4, 0, 30 - i * 26); lp.rotation.y = i % 2 ? Math.PI : 0; g.add(lp); }
+  for (let i = 0; i < 50; i++) { const t = new THREE.Group(), tr = cyl(0.16, 0.2, 2.2, 0x6b4a2c, 6); tr.position.y = 1.1; t.add(tr); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5 + R() * 0.6, 1), mat(i % 3 ? 0x3fa35a : 0x2e8b4a)); c.position.y = 3.2; c.castShadow = true; t.add(c); t.position.set((i % 2 ? 1 : -1) * 12.6, 0.18, 44 - i * 21 + R() * 6); g.add(t); }
+  for (let i = 0; i < 26; i++) { const c = new THREE.Group(), col = [0xe2574c, 0x2f56d6, 0xf2c94c, 0xffffff, 0x2bb673, 0x34495e][i % 6]; c.add(box(1.8, 0.7, 4.2, col, 0, 0.6, 0)); c.add(box(1.6, 0.6, 2.2, 0x9fc3e8, 0, 1.2, -0.1)); for (const [wx, wz] of [[-0.9, 1.3], [0.9, 1.3], [-0.9, -1.3], [0.9, -1.3]]) c.add(box(0.25, 0.6, 0.6, 0x111111, wx, 0.3, wz)); c.position.set((i % 2 ? 1 : -1) * 5.6, 0, 20 - i * 31 - R() * 9); g.add(shadowAll(c)); }
+  for (let i = 0; i < 34; i++) { const p = person(R, 'walk'); p.position.set((i % 2 ? 1 : -1) * (9 + R() * 2.6), 0.18, 26 - i * 9.5 - R() * 4); p.rotation.y = R() < 0.5 ? 0 : Math.PI; g.add(p); walkers.push(p); }
+  { const Rc = rng(3); for (let i = 0; i < 12; i++) { const c = cloud(Rc); c.position.set((Rc() - 0.5) * 900, 150 + Rc() * 90, -200 - Rc() * 1500); c.scale.setScalar(2 + Rc() * 2.5); g.add(c); } }
+  // the strand: a long body that stretches away, and a rounded tip
+  strandBody = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1, 10).rotateX(Math.PI / 2).translate(0, 0, -0.5), mat(0x4a2a14, { emissive: 0x3a1c08, emissiveIntensity: 0.5 })); strandBody.castShadow = true; strand.add(strandBody);
+  strandTip = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), mat(0x4a2a14, { emissive: 0x3a1c08, emissiveIntensity: 0.5 })); strand.add(strandTip); strand.position.set(0, 0.45, 40); g.add(strand);
+  // one day's growth, 41 m, laid out with a post at each end
+  const ds = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, MDAY, 10).rotateX(Math.PI / 2), mat(0x4a2a14, { emissive: 0x3a1c08, emissiveIntensity: 0.5 })); ds.position.y = 0.45; ds.castShadow = true; dayStrand.add(ds);
+  for (const s of [-1, 1]) { dayStrand.add(box(0.14, 3.2, 0.14, 0xf2f2f2, 1.4, 1.6, s * MDAY / 2)); const f = box(0.9, 0.55, 0.05, 0xffd64a, 1.9, 2.9, s * MDAY / 2); dayStrand.add(f); const cp = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), mat(0x4a2a14, { emissive: 0x3a1c08, emissiveIntensity: 0.5 })); cp.position.set(0, 0.45, s * MDAY / 2); dayStrand.add(cp); }
+  const dim = new THREE.Mesh(new THREE.PlaneGeometry(0.22, MDAY).rotateX(-Math.PI / 2), basic(0xffd64a)); dim.position.set(1.4, 0.03, 0); dayStrand.add(dim);
+  dayStrand.position.set(0, 0, -150); g.add(dayStrand);
+  g.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') { o.castShadow = false; o.receiveShadow = false; } }); }
+
+// =====================================================  4: the Earth, with 1,200 km drawn on it to scale
+const RE = 10, earth = globe(RE, 10); let arc, arcN, arcEnds = [];
+{ const g = sets[4]; earth.traverse(o => { if (o.material) o.material.fog = false; }); g.add(earth);
+  const ang = LIFE / 6371, c = V(0.1, 0.32, 1).normalize(), ax = V(0.25, 1, 0).normalize(), pts = [];
+  for (let i = 0; i <= 48; i++) pts.push(c.clone().applyAxisAngle(ax, lerp(-ang / 2, ang / 2, i / 48)).multiplyScalar(RE * 1.012));
+  const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, 0.07, 8); arcN = tg.index.count; arc = new THREE.Mesh(tg, basic(0xffd64a)); earth.add(arc);
+  for (const p of [pts[0], pts[48]]) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), basic(0xffffff)); s.position.copy(p); earth.add(s); arcEnds.push(s); }
+  earth.userData.c = c.clone().multiplyScalar(RE); }
+const post = makePost(renderer, world, cam, { bloom: 0.26, bloomThreshold: 0.9, warm: 0.02, sat: 1.14 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { one: L[2] - 0.3, head: L[6] - 0.3, road: L[10] - 0.3, rev: L[12], day: L[13] - 0.3, life: L[15] - 0.3, home: L[18] - 0.3, end: L[19] - 0.25 };
+const setAt = (t) => t < T.one ? 0 : t < T.head ? 1 : t < T.road ? 2 : t < T.life ? 3 : t < T.home ? 4 : 0;
+function camPath(keys, t, ox) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); cam.position.x += ox; const l = a[2].clone().lerp(b[2], u); l.x += ox; cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const SET = [
+  { sky: [0xf1e6cf, 0xf1e6cf, 0x6b4a2c], fog: [0xf1e6cf, 60, 400], hemi: [0xfff6e6, 0x6b5a4a, 1.25], sun: [0xfff0d8, 2.0, V(3, 7, 6)], r: 9 },
+  { sky: [0xf3d9bd, 0xf3d9bd, 0xe0ac7e], fog: [0xf3d9bd, 90, 400], hemi: [0xffffff, 0x9a7a5a, 1.2], sun: [0xfff2dd, 2.2, V(-5, 9, 8)], r: 30 },
+  { sky: [0x24566b, 0x24566b, 0x16323f], fog: [0x24566b, 200, 900], hemi: [0xffffff, 0x4a5a6a, 1.15], sun: [0xfff2dd, 2.3, V(6, 10, -7)], r: 34 },
+  { sky: [0x2f6fd0, 0xa9d3ff, 0xdfeeff], fog: [0xcfe2f7, 180, 1500], hemi: [0xdfeaff, 0x6a6a5a, 1.1], sun: [0xfff2dd, 2.5, V(-6, 9, 5)], r: 90 },
+  { sky: [0x000000, 0x03050c, 0x000000], fog: [0x000000, 800, 5000], hemi: [0xaebcf0, 0x2a2a3a, 0.9], sun: [0xffffff, 2.8, V(-6, 5, 9)], r: 20 }];
+const ROADZ = (t) => 24 - easeIn(seg(t, T.road, L[11])) * 60 - seg(t, L[11], T.day) * 520;
+function frame(t) {
+  const k = setAt(t), S = SET[k], ox = SX[k];
+  const U = sky.material.uniforms; U.top.value.set(S.sky[0]); U.mid.value.set(S.sky[1]); U.bot.value.set(S.sky[2]); world.fog.color.set(S.fog[0]); world.fog.near = S.fog[1]; world.fog.far = S.fog[2];
+  hemi.color.set(S.hemi[0]); hemi.groundColor.set(S.hemi[1]); hemi.intensity = S.hemi[2]; sun.color.set(S.sun[0]); sun.intensity = S.sun[1];
+  for (let i = 0; i < 5; i++) sets[i].visible = i === k;
+  let focus = V(0, 0, 0), sr = S.r;
+  if (k === 0 && t < T.one) camPath([[0, V(2.6, 2.3, 4.6), V(0, 1.25, -0.9), 46], [T.one, V(2.0, 2.0, 3.3), V(0, 1.3, -0.9), 46]], t, ox);
+  else if (k === 0) camPath([[T.home, V(1.9, 1.9, 3.1), V(0, 1.3, -0.9), 46], [DUR, V(2.7, 2.4, 4.8), V(0, 1.25, -0.9), 46]], t, ox);
+  else if (k === 1) { camPath([[T.one, V(-4.4, 9.5, 50), V(-2.4, 5.6, 0), 40], [T.head, V(-3.4, 8.8, 47), V(-2.2, 5.7, 0), 40]], t, ox); focus = V(4, 6, 0); }
+  else if (k === 2) { const a = lerp(2.35, 3.0, seg(t, T.head, T.road)), r = lerp(56, 47, easeOut(seg(t, T.head, T.road))); camPath([[T.head, V(Math.sin(a) * r, 15, Math.cos(a) * r), V(0, -5.5, 0), 40], [T.road, V(Math.sin(a) * r, 15, Math.cos(a) * r), V(0, -5.5, 0), 40]], t, ox); }
+  else if (k === 3 && t < T.day) { const z = ROADZ(t), h = lerp(3.2, 8.5, smooth(seg(t, T.road, L[11] + 1))); camPath([[T.road, V(0.8, h, z), V(0, 0.4, z - 46), 52], [T.day, V(0.8, h, z), V(0, 0.4, z - 46), 52]], t, ox); focus = V(0, 0, z - 30); }
+  else if (k === 3) { camPath([[T.day, V(4, 58, -92), V(-1.5, 0, -143), 50], [T.life, V(3, 54, -95), V(-1.5, 0, -143), 50]], t, ox); focus = V(0, 0, -150); sr = 60; }
+  else { const c = earth.userData.c, u = easeIO(seg(t, L[16] + 1.2, T.home - 0.4)); camPath([[T.life, c.clone().multiplyScalar(2.6).add(V(0, 0.4, 0)), c.clone().add(V(0, 0.6, 0)), 40], [L[16] + 1.2, c.clone().multiplyScalar(2.9).add(V(0, 0.4, 0)), c.clone().add(V(0, 0.6, 0)), 40], [T.home, V(1.5, 7, 62), V(0, 2.2, 0), 40]], t, ox); }
+  { const r = sr; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: r * 8 }); sun.shadow.camera.updateProjectionMatrix(); sun.target.position.set(ox + focus.x, focus.y, focus.z); sun.position.copy(S.sun[2]).normalize().multiplyScalar(r * 3).add(sun.target.position); sun.target.updateMatrixWorld(); }
+  sky.position.copy(cam.position); sky.visible = k !== 2; starP.position.copy(cam.position); starP.visible = k === 4; starP.rotation.y = t * 0.004;
+  // 0: the shop: the barber snips, the pole turns
+  if (k === 0) { pole.material.map.offset.y = -t * 0.35; const bu = barber.userData; bu.pose(t * 1.3, 'stand'); const sn = Math.sin(t * 7); bu.aR.rotation.x = -1.75 + 0.12 * Math.sin(t * 2.1); bu.aR.rotation.z = -0.25; bu.aL.rotation.x = -1.2; bu.aL.rotation.z = 0.2; scissors.children[0].rotation.z = 0.18 + 0.16 * sn; scissors.children[1].rotation.z = -0.18 - 0.16 * sn;
+    hero.userData.pose(0, 'sit'); hero.userData.hips.rotation.y = 0.12 * Math.sin(t * 0.9); }
+  // 1: one hair grows a year's worth beside the ruler
+  if (k === 1) { const h = Math.max(0.02, CM * easeIO(seg(t, L[2] + 0.5, L[3] + 2.0))); hairStalk.scale.set(1, h, 1); hairTip.position.y = h; oneHair.rotation.z = 0.012 * Math.sin(t * 1.7) * (h / CM); }
+  // 2: the whole head: strands pop up as the count runs, then all of them lengthen together
+  if (k === 2) { const u = easeIO(seg(t, L[6] + 0.3, L[7] + 2.2)), gU = seg(t, L[8], T.road); headG.rotation.y = 0;
+    for (let i = 0; i < NH; i++) { const d = hairData[i], on = clamp((u * 1.04 - i / NH) * 30), len = on * d.k * (1.3 + 2.4 * gU + 0.12 * Math.sin(t * 2 + d.o * 20)); _s.set(1 + gU * 0.2, Math.max(len, 0.001), 1 + gU * 0.2); _m.compose(d.pos, d.q, _s); headHairs.setMatrixAt(i, _m); }
+    headHairs.instanceMatrix.needsUpdate = true; }
+  // 3: the street: the strand runs out ahead of you
+  if (k === 3) { const day = t >= T.day; strand.visible = !day; dayStrand.visible = day;
+    if (!day) { const z = ROADZ(t), len = 40 - (z - 30) + lerp(10, 420, easeOut(seg(t, T.road + 0.2, L[12] + 1.5))); strandBody.scale.set(1, 1, len); strandTip.position.z = -len; }
+    walkers.forEach((p, i) => { p.userData.pose(t * 6 + i, 'walk'); }); }
+  // 4: the Earth: the line is drawn out as the kilometres add up
+  if (k === 4) { earth.rotation.set(0, 0, 0); const u = easeIO(seg(t, L[15] + 0.6, L[16] + 2.0)); arc.geometry.setDrawRange(0, Math.floor(arcN * u / 6) * 6); arcEnds[0].visible = u > 0; arcEnds[1].visible = u >= 0.999; earth.userData.mesh.rotation.y = 0; }
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const num = (v) => Math.round(v).toLocaleString('en-US');
+function overlayFrame(t) {
+  const k = setAt(t), win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.one - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, L[2] - 0.7, L[2] - 0.3)) : 0;
+  O.set(O.title, 'How far does<br>your <em>hair</em> grow<br>in a <em>year</em>?'); O.show(O.title, ta); O.title.style.top = '330px'; O.title.style.fontSize = '84px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; if (k === 1) { chip = 'One year, sped up'; cha = win(T.one + 0.3, T.head); } else if (k === 2) { chip = 'Not every hair drawn'; cha = win(T.head + 0.3, T.road); } else if (k === 3 && t < T.day) { chip = 'Strand not to scale'; cha = win(T.road + 0.3, T.day); } else if (k === 3) { chip = '41 m · to scale'; cha = win(T.day + 0.3, T.life); } else if (k === 4) { chip = 'Line length to scale'; cha = win(T.life + 0.3, T.home); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-170px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '25px'; O.chip.firstChild.style.letterSpacing = '3px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (k === 1) { ca2 = win(L[3] + 0.3, T.head); html = '<div class="h">One hair</div>' + row(seg(t, L[3] + 0.5, L[3] + 0.8), 'About <b>15 cm</b> a year') + row(seg(t, L[4] + 0.4, L[4] + 0.7), '150 mm ÷ 365 days') + row(seg(t, L[4] + 1.1, L[4] + 1.4), '≈ <b>0.4 mm</b> a day'); }
+  else if (k === 2) { ca2 = win(L[7] + 0.3, T.road); html = '<div class="h">Your whole head</div>' + row(seg(t, L[7] + 0.5, L[7] + 0.8), 'About <b>100,000</b> hairs') + row(seg(t, L[8] + 0.4, L[8] + 0.7), '<i>most are growing now</i>') + row(seg(t, L[9] + 0.4, L[9] + 0.7), 'each: 15 cm a year'); }
+  else if (k === 3 && t < T.day) { ca2 = win(T.road + 0.2, T.day); html = '<div class="h">The sum</div>' + row(seg(t, L[10] + 0.5, L[10] + 0.8), '15 cm × 100,000') + row(seg(t, L[11] + 0.4, L[11] + 0.7), '= 1,500,000 cm') + row(seg(t, L[12] + 0.3, L[12] + 0.6), '= <b>15 km</b> a year'); }
+  else if (k === 3) { ca2 = win(T.day + 0.2, T.life); html = '<div class="h">Every day</div>' + row(seg(t, L[13] + 0.4, L[13] + 0.7), '15,000 m ÷ 365 days') + row(seg(t, L[14] + 0.4, L[14] + 0.7), '≈ <b>41 metres</b> a day'); }
+  else if (k === 4) { ca2 = win(T.life + 0.2, T.home); html = '<div class="h">In 80 years</div>' + row(seg(t, L[15] + 0.5, L[15] + 0.8), '15 km × 80 years') + row(seg(t, L[16] + 0.4, L[16] + 0.7), '= <b>1,200 km</b>'); }
+  else if (t >= T.home && t < T.end) { ca2 = win(T.home + 0.1, T.end + 0.3); html = '<div class="h">Your hair, added up</div>' + row(seg(t, L[18] + 0.2, L[18] + 0.5), 'One hair: <b>15 cm</b> a year') + row(seg(t, L[18] + 0.7, L[18] + 1.0), 'Whole head: <b>15 km</b>') + row(seg(t, L[18] + 1.2, L[18] + 1.5), '80 years: <b>1,200 km</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // the HUD: a running count in every scene
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '790px';
+  const cnt = (a, b, t0, d) => lerp(a, b, easeOut(seg(t, t0, t0 + d)));
+  if (t < T.one) { O.hudSet('New hair this year', '? km', 'Every hair, added up'); ha = win(L[0] + 0.6, T.one); O.hud.style.top = '830px'; }
+  else if (k === 1) { const u = easeIO(seg(t, L[2] + 0.5, L[3] + 2.0)); O.hudSet('One hair', (CM * u).toFixed(1) + ' cm', 'Month ' + Math.min(12, Math.floor(u * 12) + (u < 1 ? 1 : 0)) + ' of 12'); ha = win(T.one + 0.3, T.head); O.hud.style.top = '830px'; }
+  else if (k === 2) { const u = easeIO(seg(t, L[6] + 0.3, L[7] + 2.2)); O.hudSet('Hairs on your head', num(Math.round(HAIRS * u / 100) * 100), 'About · 80,000 to 120,000'); ha = win(T.head + 0.3, T.road); O.hud.style.top = '830px'; }
+  else if (k === 3 && t < T.day) { const km = t >= L[12]; O.hudSet('New hair in a year', km ? '15 km' : num(Math.round(cnt(0, TOTCM, L[10] + 0.6, L[11] + 1.6 - L[10]) / 1000) * 1000) + ' cm', 'All 100,000 hairs · end to end'); ha = win(T.road + 0.4, T.day); }
+  else if (k === 3) { O.hudSet('New hair today', t >= L[14] + 0.3 ? Math.round(cnt(0, MDAY, L[14] + 0.3, 1.0)) + ' m' : '?', 'Whole head · one day'); ha = win(T.day + 0.3, T.life); }
+  else if (k === 4) { O.hudSet('A lifetime of hair', num(Math.round(cnt(0, LIFE, L[15] + 0.6, L[16] + 1.4 - L[15]) / 10) * 10) + ' km', '80 years · 15 km a year'); ha = win(T.life + 0.3, T.home); }
+  else if (t < T.end) { O.hudSet('New hair this year', '15 km', 'About 41 m every day'); ha = win(T.home + 0.3, T.end); O.hud.style.top = '830px'; }
+  O.show(O.hud, ha);
+  // labels on the two posts of the 41 m strand
+  const dayOn = k === 3 && t >= T.day ? win(L[14] + 0.3, T.life) : 0;
+  for (const [el, s, txt] of [[labA, 1, '<b>0 m</b>'], [labB, -1, '<b>41 m</b>']]) { if (dayOn > 0) { const [x, y] = proj(V(SX[3] + 1.9, 3.4, -150 + s * MDAY / 2), cam); el.innerHTML = txt; el.style.left = (x + 26) + 'px'; el.style.top = (y - 40) + 'px'; } el.style.opacity = dayOn; el.style.visibility = dayOn > 0.001 ? 'visible' : 'hidden'; }
+  let fl = 0; for (const [a, d, kk] of [[T.one, 0.35, 0.8], [T.head, 0.35, 0.8], [T.road, 0.35, 0.8], [T.rev + 0.25, 0.25, 0.3], [T.day, 0.35, 0.7], [T.life, 0.35, 0.7], [T.home, 0.35, 0.8]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

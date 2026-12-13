@@ -733,6 +733,19 @@
     "https://en.wikipedia.org/wiki/Blinking",
     "https://pubmed.ncbi.nlm.nih.gov/18565090/"
    ]
+  },
+  {
+   "file": "sim-56-hair.mp4",
+   "title": "How far does your hair grow in a year?",
+   "made": "2026-12-14",
+   "caption": "How far does your hair grow in a year, if you add up every hair? Work it out: one hair grows about half an inch a month, which is about 15 cm a year, under half a millimetre a day. But your head holds about 100,000 hairs, and most of them are growing right now. 15 cm × 100,000 = 1,500,000 cm, and that's 15 km of new hair every year. Divide by 365 and it's about 41 metres every single day. Keep going for 80 years: 15 × 80 = 1,200 km, from one head. 💇\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #humanbody #hair #maths #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): add up every hair on your head; how far does it all grow in a year? Growth of one hair: MedlinePlus (US National Library of Medicine) says 'It takes about a month for healthy hair to grow half an inch'; the American Academy of Dermatology figure quoted by USA Today is 'about half an inch per month or 6 inches per year'. 6 inches = 15.24 cm, said and shown as 'about 15 cm a year'; 150 mm / 365 = 0.41 mm a day, said as 'under half a millimetre a day' and shown as '≈ 0.4 mm'. Number of hairs: Healthline (citing StatPearls 'Anatomy, Hair' and the AAD) gives 'about 100,000 hairs on their head at one time', range 80,000 to 120,000; the film says 'about one hundred thousand' and shows the range on the HUD. Sum: 15 cm × 100,000 = 1,500,000 cm = 15,000 m = 15 km a year; 15,000 m / 365 = 41.1 m a day ('about forty-one metres'); 15 km × 80 years = 1,200 km. Honest limits: not every hair is growing at any moment (the film says 'most of them are growing right now') and the count thins with age, so the totals are estimates on the high side and are said as 'about'; 80 years is a round lifetime, stated on screen. The single hair and ruler are drawn to scale in length (hair thickness exaggerated), the head shows about 5,000 strands (labelled 'not every hair drawn'), the strand on the street is labelled 'not to scale' in thickness, the 41 m strand is to scale against the street and people, and the 1,200 km line on the Earth is to scale (1,200 / 6,371 km radius = 0.188 rad of arc); the globe's continents are invented, so no place names are given. All sums are asserted in audio_hair.py and in the page. Voice: Kokoro (no Gemini key in this run and huggingface.co not reachable); every line passed the Whisper check.",
+   "sources": [
+    "https://medlineplus.gov/hairproblems.html",
+    "https://www.aol.com/fast-does-hair-actually-grow-090116698.html",
+    "https://www.healthline.com/health/how-many-hairs-on-a-human-head",
+    "https://www.hims.com/blog/how-many-hairs-on-human-head"
+   ]
   }
  ]
 }
