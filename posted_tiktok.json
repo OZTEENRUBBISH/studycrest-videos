@@ -608,5 +608,11 @@
    "buffer_post_id": "6b1eaf464e5641fbcccad0ea"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "physics-wave-night-before",
+   "status": "making",
+   "claimed_at": "2026-12-14T03:20:00+11:00"
+  }
+ ]
 }
