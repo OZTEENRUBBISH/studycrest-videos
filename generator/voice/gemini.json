@@ -1,5 +1,7 @@
 {
- "voice": "Puck",
- "style": "Narrate like the voice of a viral 3D-animated explainer short: an American guy in his twenties telling a wild true story to a friend. Fast, punchy and curious, a little suspense on the setup and real excitement on the twist. Clear and easy to follow, quick but never rushed, never shouting, never an announcer.",
- "chosen": "13 Dec 2026: Max asked for a more engaging voice in the style of viral 3D explainer shorts (Zack D Films style, not a copy of anyone's voice). Puck with this style; samples also made of Fenrir and Charon. Same narrator on @studycrest, bedside.bay and startup.legacy."
+ "voice": "Algieba",
+ "style": "Calm, deadpan, matter-of-fact storyteller with a dry, slightly amused edge, telling you something wild as if it were completely normal. Short sentences, landed flat and tight. A tiny beat before the twist, then the twist delivered almost casually. Never hyped, never shouting, never an announcer.",
+ "chosen": "13 Dec 2026: Max picked Algieba (Google lists it as 'Smooth') read in this deadpan storyteller style, as a distinctive signature voice like the one viral 3D explainer channels have (an original Google voice, not a copy of anyone). Replaces Puck (upbeat explainer style) chosen earlier the same day. Same narrator on @studycrest, bedside.bay and startup.legacy.",
+ "speed": 1.15,
+ "speed_note": "The deadpan read is about 30% slower than the old voice; every Gemini line is played 1.15x faster (pitch kept) so simulations stay 45 to 60 s and ads fit their scenes."
 }

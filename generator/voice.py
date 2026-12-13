@@ -83,6 +83,7 @@ def _chatterbox(text):
 # with pauses between them and cut apart at the longest silences, then every line is checked with Whisper.
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 GEMINI_MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview"]   # each model has its own daily quota
+if os.environ.get("GEMINI_MODELS"): GEMINI_MODELS[:] = os.environ["GEMINI_MODELS"].split(",")      # e.g. limit a run to the models that take the style
 GEMINI_CFG = VDIR + "/gemini.json"          # {"voice": ..., "style": ...}: the StudyCrest narrator the owner picked
 def gemini_cfg():
     c = {"voice": "Fenrir", "style": "high-energy social media ad narrator: excited, punchy, quick and confident, talking straight to students"}
@@ -192,6 +193,27 @@ def _gemini_lines(texts, verify=True):
             return clips, heard, model
         print(f"gemini {model}: not every line was heard correctly: {[(t, h) for t, h in zip(texts, heard)]}", flush=True)
     return None
+
+def tighten(a, keep=0.22):
+    """Shorten every pause inside a line to `keep` seconds (the deadpan read leaves long beats)."""
+    hop = int(0.01 * SR); fr = len(a) // hop
+    if fr < 5: return a
+    e = np.sqrt(np.mean(a[:fr * hop].reshape(fr, hop) ** 2, axis=1)); quiet = e < max(1e-4, np.percentile(e, 95) * 0.05)
+    out = []; i = 0; last = 0
+    while i < fr:
+        if not quiet[i]: i += 1; continue
+        j = i
+        while j < fr and quiet[j]: j += 1
+        if i > 0 and j < fr and (j - i) * 0.01 > keep: out.append(a[last:i * hop + int(keep / 2 * SR)]); last = j * hop - int(keep / 2 * SR)
+        i = j
+    out.append(a[last:]); return np.concatenate(out)
+
+def atempo(a, f):
+    """Play a clip f times faster without changing its pitch."""
+    if abs(f - 1) < 1e-3: return a
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f64le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", "atempo=%.4f" % f, "-f", "f64le", "-ar", str(SR), "-ac", "1", "-"],
+                       input=np.asarray(a, dtype="<f8").tobytes(), capture_output=True, check=True)
+    return np.frombuffer(r.stdout, dtype="<f8").copy()
 
 def engine():
     if gemini_available(): return "gemini"
@@ -304,7 +326,7 @@ def speak_lines(lines, out=None, at=None, lead=0.12, tail=0.4, strict=True, veri
     if engine() == "gemini":      # the whole narration in one request; on any failure the lines go to the fallback voice
         g = _gemini_lines([t for t, _ in lines], verify)
         if g:
-            clips = g[0]; last_report = [(k + 1, "gemini", True, t, h) for k, ((t, _), h) in enumerate(zip(lines, g[1]))]
+            sp = float(gemini_cfg().get("speed", 1.0)); clips = [atempo(tighten(c), sp) for c in g[0]]; last_report = [(k + 1, "gemini", True, t, h) for k, ((t, _), h) in enumerate(zip(lines, g[1]))]
     if clips is None:
         clips = []
         for k, (text, role) in enumerate(lines):

@@ -162,8 +162,11 @@ Make a new one:
 
 Owner's instruction, 9 Dec 2026: a more human, higher-quality voice, free (budget $0). The narrator is Google Gemini
 TTS on the free Google AI Studio tier. Owner's instruction, 13 Dec 2026: make it more engaging, in the style of viral 3D
-explainer shorts (Zack D Films style). The voice is `Puck`, read with the style in `voice/gemini.json` (fast, punchy and
-curious, a little suspense on the setup, real excitement on the twist). It is an original Gemini voice: never clone or
+explainer shorts (Zack D Films style), then a more distinctive signature voice. The voice is `Algieba` (Max's pick, 13 Dec),
+read with the style in `voice/gemini.json`: a calm, deadpan, matter-of-fact storyteller with a dry, slightly amused edge,
+a tiny beat before the twist, then the twist said almost casually. That read is about 30% slower than the old voice, so
+`voice.py` shortens long pauses inside a line and plays every Gemini line 1.15x faster (`speed` in gemini.json, pitch
+kept); simulations still come out 45 to 60 s. It is an original Gemini voice: never clone or
 imitate a real person's or creator's voice, and never use the "Zack D Films" voice copies on Fish Audio or similar sites
 (fan-made copies of a real person, and their free plans forbid business use). Do not change voice or style unless Max asks.
 The same narrator reads @studycrest, bedside.bay and startup.legacy (OZTEENRUBBISH/bedside-bay-videos kit/gvoice.py).
