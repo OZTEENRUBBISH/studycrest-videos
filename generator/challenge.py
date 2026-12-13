@@ -185,6 +185,15 @@ CH = {
     fix_say="Fix it, and the answer is sixty dollars.", fix_show="Fix it, and the answer is $60.",
     result=["*$60*,", "not $55."],
     hook_caption="Your teacher would take marks here. Where?", hashtags="#finance #maths #percentages #businessstudent"),
+ # Efficiency = output ÷ input × 100 = 400 / 500 × 100 = 80%. Wrong: 500 / 400 × 100 = 125% (input and output swapped).
+ "engineering-efficiency": dict(tag="ENGINEERING · EFFICIENCY", hook="one-slip",
+    q="A motor takes in 500 W of power and puts out 400 W. Find its efficiency.",
+    lines=["eff = output ÷ input × 100", "= 500 ÷ 400 × 100", "= 125%"], wrong=1,
+    hint="Output is 400 W, input is 500 W", fix="= 400 ÷ 500 × 100", final="= 80%",
+    why="The output goes on top, not the input.", why_show="The output goes on top, not the input.",
+    fix_say="Fix it, and it's eighty percent.", fix_show="Fix it, and it's 80 percent.",
+    result=["*80%*,", "not 125%."],
+    hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#engineering #engineeringstudent #physics #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
