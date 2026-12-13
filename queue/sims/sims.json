@@ -746,6 +746,19 @@
     "https://www.healthline.com/health/how-many-hairs-on-a-human-head",
     "https://www.hims.com/blog/how-many-hairs-on-human-head"
    ]
+  },
+  {
+   "file": "sim-57-paper.mp4",
+   "title": "What if you folded a sheet of paper 42 times?",
+   "made": "2026-12-14",
+   "caption": "Fold a sheet of paper in half 42 times. How thick is the stack? Work it out: one sheet is about 0.1 mm thick, and every fold doubles it. 10 folds: 0.1 mm × 1,024 ≈ 10 cm. 20 folds: about 105 metres, taller than the buildings around you. 30 folds: about 107 km, and space begins near 100 km. 40 folds: about 110,000 km. Double it twice more and it's about 440,000 km, further than the Moon (384,400 km away). In real life the stack gets too thick to bend: the record is 12 folds, with over a kilometre of paper. 📄\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #maths #paper #moon #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): fold one sheet in half 42 times; how thick is the stack? Sheet thickness: hypertextbook.com 'Thickness of a Piece of Paper' lists copy paper at about 0.004 inches (0.1 mm) and 500 sheets of 75 g/m² paper measured at 51.5 mm (0.103 mm a sheet); the film says 'a tenth of a millimetre'. Each fold doubles the thickness, so after n folds it is 0.1 mm × 2^n: 2^10 = 1,024 gives 102.4 mm (said 'ten centimetres', HUD 10.2 cm); 2^20 = 1,048,576 gives 104.9 m (said 'over one hundred metres', shown '≈ 105 metres'); 2^30 = 1,073,741,824 gives 107.4 km (said 'one hundred and seven kilometres'); 2^40 gives 109,951 km (said 'over one hundred thousand kilometres', shown '≈ 110,000 km'); 2^42 gives 439,805 km (said 'about four hundred and forty thousand kilometres'). Moon: average distance 384,400 km (Royal Museums Greenwich; Caltech Cool Cosmos), so 42 folds passes it and 41 folds (219,902 km) does not. 'Space begins near 100 km' is the conventional Kármán line, shown as 'near 100 km' and not sourced beyond that convention. Record: Guinness World Records, 'Most times to fold a piece of paper': Britney Gallivan folded one piece of paper in half 12 times on 27 January 2002 in Pomona, California, using tissue paper 4,000 ft (1,219 m) long; the film says 'the record is just twelve folds' and 'over a kilometre of paper' and names nobody. 'The stack gets too thick to bend' is the plain reason folding stops. Honest limits, labelled on screen: the stack's height is to scale in every scene but its width is not; in the city the buildings are invented (none taller than 80 m); in the Earth-Moon scene distances are to scale and the Earth and Moon are drawn larger; 0.1 mm is a typical sheet, so every total is 'about'. All sums are asserted in audio_paper.py and in the page. Voice: Kokoro (no Gemini key in this run and huggingface.co not reachable); every line passed the Whisper check.",
+   "sources": [
+    "https://hypertextbook.com/facts/2001/JuliaSherlis.shtml",
+    "https://guinnessworldrecords.com/world-records/494571-most-times-to-fold-a-piece-of-paper",
+    "https://www.rmg.co.uk/stories/space-astronomy/how-far-away-moon",
+    "https://coolcosmos.ipac.caltech.edu/ask/166-How-far-away-is-the-Moon-"
+   ]
   }
  ]
 }

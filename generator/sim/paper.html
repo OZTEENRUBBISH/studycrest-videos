@@ -1,0 +1,213 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// What if you folded a sheet of paper 42 times?  Told as a problem being solved: one sheet is about 0.1 mm thick and every fold doubles it.
+// 0.1 mm x 2^10 = 102.4 mm (about 10 cm); x 2^20 = 104.9 m; x 2^30 = 107.4 km (space begins at about 100 km); x 2^40 = 109,951 km;
+// x 2^42 = 439,805 km, further than the Moon (384,400 km on average). In real life the record is 12 folds (2002, 1,219 m of tissue paper).
+// The stack's height is to scale in every scene; its width is not (labelled). In the last scene distances are to scale and the Earth and Moon are drawn larger (labelled).
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, fbm, mat, box, shadowAll, person, cloud, skyDome, stars, globe, overlay, capAt, proj, makePost, tower, lamp } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/51.0/*END*/;
+const L = /*L*/[0.35, 2.656, 5.102, 7.166, 9.182, 11.581, 14.09, 16.432, 19.097, 21.991, 24.196, 26.126, 29.2, 32.047, 35.27, 37.292, 38.758, 40.688, 42.645, 45.204, 47.913]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[5.05, 6.96, "One sheet is a <em>tenth<br>of a millimetre</em>."], [7.12, 8.97, "Every fold <em>doubles</em><br>the thickness."], [9.13, 11.37, "<em>Ten folds</em>, and it's<br><em>ten centimetres</em> thick."], [11.53, 13.48, "Still nothing special.<br><em>Keep going.</em>"], [14.04, 16.22, "<em>Twenty folds</em>: over<br><em>one hundred metres</em>."], [16.38, 18.49, "Now it's <em>taller</em> than the<br>buildings around you."], [19.05, 21.78, "<em>Thirty folds</em>: one hundred<br>and <em>seven kilometres</em>."], [21.94, 23.59, "Your paper is<br>now <em>in space</em>."], [24.15, 25.92, "And every fold<br>keeps <em>doubling</em> it."], [26.08, 28.99, "<em>Forty folds</em>: over one hundred<br><em>thousand kilometres</em>."], [29.15, 31.45, "Two more folds. <em>Double</em> it,<br>and <em>double</em> again."], [32.0, 34.86, "About <em>four hundred and forty<br>thousand kilometres</em>!"], [35.22, 36.58, "That's further<br>than <em>the Moon</em>!"], [37.24, 38.55, "So why <em>can't</em><br>you do it?"], [38.71, 40.48, "The stack gets<br><em>too thick to bend</em>."], [40.64, 42.44, "The record is just<br><em>twelve folds</em>."], [42.6, 44.49, "It took over a<br><em>kilometre</em> of paper."], [45.15, 47.4, "Doubling starts slow.<br>Then it <em>runs away</em>."]]/*END*/;
+const MM = 0.1, TH = (n) => MM * Math.pow(2, n), MOON = 384400, RKM = 6371;      // thickness in millimetres after n folds
+if (TH(10) !== 102.4 || Math.round(TH(20) / 1000) !== 105 || Math.round(TH(30) / 1e6) !== 107 || Math.round(TH(40) / 1e6) !== 109951 || Math.round(TH(42) / 1e6) !== 439805 || !(TH(42) / 1e6 > MOON && TH(41) / 1e6 < MOON)) throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:548px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.76);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.7),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{background:rgba(8,12,30,.6);padding:6px 12px 8px;border-radius:14px;font-size:19px;letter-spacing:1.5px;max-width:150px} .lab b{font-size:38px}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const labA = document.createElement('div'), labB = document.createElement('div'); for (const l of [labA, labB]) { l.className = 'lab'; O.labels.appendChild(l); }
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xdfeeff, 160, 1500);
+const cam = new THREE.PerspectiveCamera(44, W / H, 0.02, 6000);
+const sky = skyDome(0x2f6fd0, 0xa9d3ff, 0xdfeeff); world.add(sky); const hemi = new THREE.HemisphereLight(0xffffff, 0x554433, 1.0); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+const starP = stars(rng(9), 2600, 700); world.add(starP);
+const cyl = (r0, r1, h, col, n = 10, opt) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), mat(col, opt)); m.castShadow = true; m.receiveShadow = true; return m; };
+const basic = (col, o = {}) => new THREE.MeshBasicMaterial({ color: col, fog: false, ...o });
+const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const SKIN = 0xe0ac7e, PAPER = 0xfbfaf4;
+// a block of stacked paper: white, with fine page lines on its sides
+const pageTex = () => { const t = canvasTex(32, 64, (x) => { x.fillStyle = '#fbfaf4'; x.fillRect(0, 0, 32, 64); x.fillStyle = '#c9c6ba'; for (let i = 0; i < 8; i++) x.fillRect(0, i * 8 + 6, 32, 1.4); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+const stackMesh = (w, d) => { const tx = pageTex(), side = new THREE.MeshLambertMaterial({ map: tx, emissive: 0xffffff, emissiveIntensity: 0.06 }), top = mat(PAPER); const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1, d).translate(0, 0.5, 0), [side, side, top, top, side, side]); m.castShadow = true; m.receiveShadow = true; m.userData.tx = tx; return m; };
+// the five places, 2000 units apart: 0 your desk (1 unit = 1 m), 1 the stack beside a ruler (1 unit = 1 cm), 2 the street (1 unit = 1 m), 3 the edge of space (Earth radius 10), 4 Earth to Moon (1 unit = one Earth radius)
+const SX = [0, 2000, 4000, 6000, 8000];
+const sets = SX.map((x) => { const g = new THREE.Group(); g.position.x = x; world.add(g); return g; });
+
+// =====================================================  0: your room and your desk
+const hero = person(rng(2), 'sit', { shirt: 0x2f56d6, pants: 0x2c3e50, shorts: false, skin: SKIN, hair: 0x3b2416, shoe: 0x222222 });
+const sheet = new THREE.Group(), sheetA = box(1, 1, 1, PAPER), flapPivot = new THREE.Group(), sheetB = box(1, 1, 1, PAPER), wad = new THREE.Group(); let lampBulb;
+{ const g = sets[0], R = rng(42);
+  const floorT = canvasTex(512, 512, (x) => { for (let i = 0; i < 8; i++) { x.fillStyle = ['#b98b5e', '#b08152', '#c1946a', '#a97a4c'][i % 4]; x.fillRect(i * 64, 0, 64, 512); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(i * 64, 0, 2, 512); x.fillRect(i * 64, (i * 150) % 512, 64, 2); } }); floorT.wrapS = floorT.wrapT = THREE.RepeatWrapping; floorT.repeat.set(3, 3);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: floorT })); floor.receiveShadow = true; g.add(floor);
+  g.add(box(12, 4.6, 0.2, 0xe6ddcb, 0, 2.3, -2.3)); g.add(box(12, 0.16, 0.24, 0xffffff, 0, 0.08, -2.2)); g.add(box(0.2, 4.6, 12, 0xddd3bf, -6, 2.3, 0)); g.add(box(0.2, 4.6, 12, 0xddd3bf, 6, 2.3, 0));
+  { const rg = box(3.4, 0.02, 2.4, 0x2f6f73, 0, 0.012, 0.1); rg.castShadow = false; g.add(rg); const r2 = box(3.0, 0.022, 2.0, 0x3d8a8f, 0, 0.014, 0.1); r2.castShadow = false; g.add(r2); }
+  // window with the afternoon sky, curtains
+  g.add(box(1.9, 1.7, 0.1, 0xffffff, -1.9, 2.25, -2.2)); { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.5), basic(0xa9d6ff)); p.position.set(-1.9, 2.25, -2.14); g.add(p); const c1 = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), basic(0xffffff)); c1.position.set(-2.2, 2.5, -2.13); c1.scale.x = 1.8; g.add(c1); const c2 = c1.clone(); c2.position.set(-1.55, 2.1, -2.13); c2.scale.set(1.4, 0.7, 1); g.add(c2); }
+  g.add(box(0.05, 1.5, 0.06, 0xffffff, -1.9, 2.25, -2.12)); g.add(box(1.7, 0.05, 0.06, 0xffffff, -1.9, 2.25, -2.12)); g.add(box(0.4, 1.95, 0.08, 0xe2574c, -3.0, 2.2, -2.1)); g.add(box(0.4, 1.95, 0.08, 0xe2574c, -0.8, 2.2, -2.1)); g.add(box(2.8, 0.06, 0.08, 0x6b4a2c, -1.9, 3.2, -2.1));
+  // bookshelf
+  for (let s = 0; s < 4; s++) { g.add(box(1.7, 0.05, 0.34, 0x6b4a2c, 2.0, 0.5 + s * 0.62, -2.0)); let x = 1.22; while (x < 2.72) { const w = 0.05 + R() * 0.07, h = 0.3 + R() * 0.22; g.add(box(w, h, 0.24, [0x2f56d6, 0xe2574c, 0x2bb673, 0xf2c94c, 0x9b59b6, 0xf2994a, 0xffffff, 0x34495e][Math.floor(R() * 8)], x + w / 2, 0.525 + s * 0.62 + h / 2, -2.0)); x += w + 0.008; if (R() < 0.12) x += 0.2; } }
+  g.add(box(0.06, 2.6, 0.34, 0x5a3d22, 1.15, 1.3, -2.0)); g.add(box(0.06, 2.6, 0.34, 0x5a3d22, 2.85, 1.3, -2.0));
+  // posters, a wall clock, a plant
+  g.add(box(0.9, 1.2, 0.03, 0x22303f, 0.25, 2.5, -2.18)); { const p = new THREE.Mesh(new THREE.CircleGeometry(0.26, 20), basic(0x79b3ff)); p.position.set(0.25, 2.62, -2.16); g.add(p); const q = new THREE.Mesh(new THREE.CircleGeometry(0.07, 12), basic(0xe8e8e8)); q.position.set(0.5, 2.2, -2.16); g.add(q); }
+  { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.05, 20).rotateX(Math.PI / 2), mat(0xffffff)); c.position.set(3.6, 3.0, -2.18); g.add(c); g.add(box(0.03, 0.18, 0.02, 0x222222, 3.6, 3.07, -2.14)); g.add(box(0.13, 0.03, 0.02, 0x222222, 3.65, 3.0, -2.14)); }
+  { const p = cyl(0.24, 0.18, 0.42, 0xb5651d, 8); p.position.set(-3.6, 0.21, -1.5); g.add(p); for (let k = 0; k < 8; k++) { const l = new THREE.Mesh(new THREE.ConeGeometry(0.15, 1.0 + R() * 0.6, 4), mat(k % 2 ? 0x2e8b4a : 0x3fa35a)); l.position.set(-3.6 + (R() - 0.5) * 0.3, 0.95, -1.5 + (R() - 0.5) * 0.3); l.rotation.set((R() - 0.5) * 0.7, R() * 6, (R() - 0.5) * 0.7); g.add(l); } }
+  // the desk and what is on it
+  g.add(box(1.9, 0.06, 0.9, 0x8a5a2b, 0, 0.75, 0.1)); for (const [x, z] of [[-0.88, -0.28], [0.88, -0.28], [-0.88, 0.48], [0.88, 0.48]]) g.add(box(0.07, 0.72, 0.07, 0x5a3d22, x, 0.36, z)); g.add(box(0.5, 0.42, 0.8, 0x7a4f26, 0.66, 0.5, 0.1));
+  { const b = cyl(0.09, 0.11, 0.03, 0x22303f, 12); b.position.set(-0.7, 0.795, -0.15); g.add(b); const a = box(0.03, 0.46, 0.03, 0x22303f, -0.7, 1.02, -0.15); a.rotation.z = -0.25; g.add(a); const s = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.18, 10, 1, true), mat(0xf2c94c, { side: THREE.DoubleSide })); s.position.set(-0.6, 1.24, -0.15); s.rotation.z = -0.5; g.add(s); lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), basic(0xfff2c8)); lampBulb.position.set(-0.58, 1.2, -0.15); g.add(lampBulb); }
+  { const m = cyl(0.045, 0.04, 0.1, 0xe2574c, 10); m.position.set(0.62, 0.83, 0.3); g.add(m); const c = cyl(0.05, 0.05, 0.12, 0x34495e, 10); c.position.set(0.78, 0.84, -0.12); g.add(c); for (let k = 0; k < 4; k++) { const p = box(0.012, 0.2, 0.012, [0xf2c94c, 0xe2574c, 0x2bb673, 0x2f56d6][k], 0.78 + (k - 1.5) * 0.018, 0.92, -0.12 + (k % 2) * 0.02); p.rotation.z = (k - 1.5) * 0.12; g.add(p); } }
+  for (let k = 0; k < 3; k++) g.add(box(0.3 - k * 0.02, 0.04, 0.22, [0x2bb673, 0xf2994a, 0x9b59b6][k], -0.62, 0.8 + k * 0.04, 0.3));
+  { const st = box(0.24, 0.006, 0.32, PAPER, 0.38, 0.784, 0.28); st.rotation.y = 0.2; g.add(st); const st2 = box(0.24, 0.006, 0.32, PAPER, 0.4, 0.79, 0.27); st2.rotation.y = -0.1; g.add(st2); }
+  // chair and you
+  g.add(box(0.5, 0.07, 0.5, 0x34495e, 0, 0.555, -0.55)); g.add(box(0.5, 0.6, 0.07, 0x34495e, 0, 0.95, -0.8)); for (const [x, z] of [[-0.22, -0.35], [0.22, -0.35], [-0.22, -0.77], [0.22, -0.77]]) g.add(box(0.05, 0.54, 0.05, 0x22303f, x, 0.27, z));
+  hero.scale.setScalar(1.0); hero.position.set(0, 0.45, -0.52); hero.userData.pose(0, 'sit'); g.add(hero);
+  // the sheet being folded (thickness exaggerated so you can see it) and the wad that will not bend any more
+  sheet.add(sheetA); flapPivot.add(sheetB); sheet.add(flapPivot); sheet.position.set(0, 0.781, 0.22); g.add(sheet);
+  wad.add(box(0.075, 0.05, 0.06, PAPER, 0, 0.025, 0)); for (let k = 0; k < 6; k++) wad.add(box(0.077, 0.0015, 0.062, 0xc9c6ba, 0, 0.006 + k * 0.0078, 0)); wad.position.set(0, 0.781, 0.22); wad.rotation.y = 0.3; g.add(wad);
+  g.add(box(0.03, 0.9, 0.03, 0x333333, 1.2, 4.1, 0.2)); { const s = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.3, 10, 1, true), mat(0x22303f, { side: THREE.DoubleSide })); s.position.set(1.2, 3.6, 0.2); g.add(s); const bl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), basic(0xfff2c8)); bl.position.set(1.2, 3.52, 0.2); g.add(bl); }
+  shadowAll(g); g.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') { o.castShadow = false; o.receiveShadow = false; } }); }
+// the sheet's size after each of the three folds you see (metres), and where its fixed half sits
+function foldSheet(t) {
+  const F = [[0.7, 1.4], [1.6, 2.3], [L[1] + 0.7, L[1] + 1.4]]; let w = 0.297, d = 0.21, cx = 0, cz = 0, th = 0.0015, u = 0, ax = 0;
+  for (let i = 0; i < 3; i++) { const p = seg(t, F[i][0], F[i][1]); if (p <= 0) break; if (p >= 1) { if (i % 2 === 0) { cx -= w / 4; w /= 2; } else { cz -= d / 4; d /= 2; } th *= 2; continue; } u = easeIO(p); ax = i % 2; break; }
+  if (u > 0) { if (ax === 0) { sheetA.scale.set(w / 2, th, d); sheetA.position.set(cx - w / 4, th / 2, cz); flapPivot.position.set(cx, th, cz); flapPivot.rotation.set(0, 0, u * Math.PI); sheetB.scale.set(w / 2, th, d); sheetB.position.set(w / 4, -th / 2, 0); }
+    else { sheetA.scale.set(w, th, d / 2); sheetA.position.set(cx, th / 2, cz - d / 4); flapPivot.position.set(cx, th, cz); flapPivot.rotation.set(-u * Math.PI, 0, 0); sheetB.scale.set(w, th, d / 2); sheetB.position.set(0, -th / 2, d / 4); } sheetB.visible = true; }
+  else { sheetA.scale.set(w, th, d); sheetA.position.set(cx, th / 2, cz); sheetB.visible = false; }
+}
+
+// =====================================================  1: the stack beside a ruler (1 unit = 1 cm; the stack's width is not to scale)
+const stack1 = stackMesh(6, 8);
+{ const g = sets[1], R = rng(77);
+  const woodT = canvasTex(512, 512, (x) => { x.fillStyle = '#9a6836'; x.fillRect(0, 0, 512, 512); for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(${R() < 0.5 ? '70,40,15' : '190,140,90'},${0.08 + R() * 0.12})`; x.fillRect(0, R() * 512, 512, 1 + R() * 5); } }); woodT.wrapS = woodT.wrapT = THREE.RepeatWrapping; woodT.repeat.set(2, 2);
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(190, 130).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: woodT })); top.receiveShadow = true; top.position.z = -25; g.add(top);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(500, 260), basic(0xe6ddcb)); back.position.set(0, 80, -95); g.add(back);
+  // the ruler: one tick per millimetre, numbered every centimetre
+  const rt = canvasTex(256, 1536, (x) => { x.fillStyle = '#f7f3e6'; x.fillRect(0, 0, 256, 1536); x.fillStyle = '#1b2233'; const pc = 1536 / 17.5;
+    for (let mm = 0; mm <= 170; mm++) { const y = 1536 - 0.5 * pc - mm * pc / 10, len = mm % 10 === 0 ? 110 : mm % 5 === 0 ? 70 : 42; x.fillRect(256 - len, y - (mm % 10 === 0 ? 3 : 1.5), len, mm % 10 === 0 ? 6 : 3); }
+    x.font = '800 60px Inter, Arial'; x.textAlign = 'left'; x.textBaseline = 'middle'; for (let c = 0; c <= 17; c++) x.fillText(String(c), 22, 1536 - 0.5 * pc - c * pc); x.font = '800 34px Inter, Arial'; x.fillText('cm', 60, 110); });
+  const ruler = new THREE.Mesh(new THREE.BoxGeometry(2.9, 17.5, 0.25), [mat(0xd8d2c0), mat(0xd8d2c0), mat(0xd8d2c0), mat(0xd8d2c0), new THREE.MeshLambertMaterial({ map: rt }), mat(0xd8d2c0)]); ruler.position.set(3.4, 8.25, 1.5); ruler.castShadow = true; g.add(ruler);
+  stack1.position.set(-1.6, 0, 0); g.add(stack1);
+  // desk things behind, out of focus of the story: a mug, a pencil, an eraser, books
+  { const m = cyl(4.2, 3.8, 9.5, 0xe2574c, 14); m.position.set(-17, 4.75, -22); g.add(m); const h = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.7, 6, 12), mat(0xe2574c)); h.position.set(-21.4, 4.8, -22); g.add(h); }
+  { const p = cyl(0.4, 0.4, 17, 0xf2c94c, 6); p.rotation.z = Math.PI / 2; p.rotation.y = 0.5; p.position.set(13, 0.4, -12); g.add(p); const tip = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.6, 6), mat(0x3b2416)); tip.rotation.z = -Math.PI / 2; tip.position.set(13 + 8.2, 0.4, -12 - 4.4); tip.rotation.y = 0.5; g.add(tip); }
+  g.add(box(4.5, 1.2, 2.2, 0xff7eb6, 14, 0.6, 4)); for (let k = 0; k < 3; k++) { const b = box(22 - k * 1.5, 3, 16, [0x2bb673, 0xf2994a, 0x9b59b6][k], 20, 1.5 + k * 3, -30); b.rotation.y = 0.2 * k - 0.2; g.add(b); }
+  g.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') { o.castShadow = false; o.receiveShadow = false; } }); }
+
+// =====================================================  2: the street (1 unit = 1 m). The stack stands in the road (width not to scale)
+const stack2 = stackMesh(6, 6), walkers = [];
+{ const g = sets[2], R = rng(15);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(14, 3400).rotateX(-Math.PI / 2), mat(0x6a7078)); road.position.set(0, 0, -1500); road.receiveShadow = true; g.add(road);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 3400).rotateX(-Math.PI / 2), mat(0x8d9a7a)); ground.position.set(0, -0.05, -1500); ground.receiveShadow = true; g.add(ground);
+  for (const sx of [-1, 1]) { const pv = box(7, 0.18, 3400, 0xbdb8ae, sx * 10.5, 0.09, -1500); pv.castShadow = false; g.add(pv); const ln = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 3400).rotateX(-Math.PI / 2), basic(0xf2f2f2, { fog: true })); ln.position.set(sx * 3.4, 0.012, -1500); g.add(ln); }
+  for (let i = 0; i < 60; i++) for (const sx of [-1, 1]) { const w = 15 + R() * 12, d = 16 + R() * 12, t = tower(R, w, 14 + Math.pow(R(), 1.5) * 50, d, {}); t.position.set(sx * (15.5 + w / 2), 0, 110 - i * 38 + R() * 5); t.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2; g.add(t); }
+  for (let i = 0; i < 60; i++) { const w = 18 + R() * 14, t = tower(R, w, 12 + Math.pow(R(), 1.6) * 48, w, {}); t.position.set((i % 2 ? 1 : -1) * (62 + R() * 160), 0, 60 - R() * 700); g.add(t); }
+  for (let i = 0; i < 30; i++) { const lp = lamp(); lp.position.set(i % 2 ? 7.4 : -7.4, 0, 60 - i * 26); lp.rotation.y = i % 2 ? Math.PI : 0; g.add(lp); }
+  for (let i = 0; i < 40; i++) { const t = new THREE.Group(), tr = cyl(0.16, 0.2, 2.2, 0x6b4a2c, 6); tr.position.y = 1.1; t.add(tr); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5 + R() * 0.6, 1), mat(i % 3 ? 0x3fa35a : 0x2e8b4a)); c.position.y = 3.2; c.castShadow = true; t.add(c); t.position.set((i % 2 ? 1 : -1) * 12.6, 0.18, 70 - i * 21 + R() * 6); g.add(t); }
+  for (let i = 0; i < 20; i++) { const c = new THREE.Group(), col = [0xe2574c, 0x2f56d6, 0xf2c94c, 0xffffff, 0x2bb673, 0x34495e][i % 6]; c.add(box(1.8, 0.7, 4.2, col, 0, 0.6, 0)); c.add(box(1.6, 0.6, 2.2, 0x9fc3e8, 0, 1.2, -0.1)); for (const [wx, wz] of [[-0.9, 1.3], [0.9, 1.3], [-0.9, -1.3], [0.9, -1.3]]) c.add(box(0.25, 0.6, 0.6, 0x111111, wx, 0.3, wz)); c.position.set((i % 2 ? 1 : -1) * 5.6, 0, 40 - i * 31 - R() * 9); g.add(shadowAll(c)); }
+  for (let i = 0; i < 40; i++) { const p = person(R, i < 9 ? 'stand' : 'walk'); if (i < 9) { const a = i / 9 * 6.283; p.position.set(Math.cos(a) * (6.5 + R() * 2), 0.0, -70 + Math.sin(a) * (6.5 + R() * 2)); p.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); if (Math.abs(p.position.x) > 7) p.position.y = 0.18; } else { p.position.set((i % 2 ? 1 : -1) * (9 + R() * 2.6), 0.18, 40 - (i - 9) * 8.5 - R() * 4); p.rotation.y = R() < 0.5 ? 0 : Math.PI; } g.add(p); walkers.push(p); }
+  { const Rc = rng(3); for (let i = 0; i < 14; i++) { const c = cloud(Rc); c.position.set((Rc() - 0.5) * 1100, 190 + Rc() * 110, -300 - Rc() * 1500); c.scale.setScalar(2 + Rc() * 2.5); g.add(c); } }
+  stack2.position.set(0, 0, -70); g.add(stack2);
+  g.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') { o.castShadow = false; o.receiveShadow = false; } }); }
+
+// =====================================================  3: the edge of space: the Earth (radius 10 = 6,371 km), the stack as a line whose height is to scale
+const RE = 10, earth3 = globe(RE, 40), U3 = RE / RKM; const line3 = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 1, 8).translate(0, 0.5, 0), basic(0xffffff)), tick3 = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.0016, 0.0016), basic(0xffd64a));
+const N3 = V(0.1, 0.32, 1).normalize(), C3 = N3.clone().multiplyScalar(RE), E3 = V(0, 1, 0).cross(N3).normalize(), NO3 = N3.clone().cross(E3).normalize();
+{ const g = sets[3]; earth3.traverse(o => { if (o.material) o.material.fog = false; }); earth3.userData.atm.scale.setScalar((1 + 100 / RKM) / 1.09); earth3.userData.atm.material.uniforms.k.value = 0.45; g.add(earth3);
+  const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), N3); line3.quaternion.copy(q); line3.position.copy(C3); g.add(line3);
+  tick3.quaternion.setFromUnitVectors(V(1, 0, 0), E3); tick3.position.copy(C3).addScaledVector(N3, 100 * U3); g.add(tick3); }
+
+// =====================================================  4: Earth to Moon (1 unit = one Earth radius; distances to scale, the two bodies drawn larger)
+const earth4 = globe(4, 14), moon4 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 3), new THREE.MeshStandardMaterial({ color: 0xc9c9cf, flatShading: true, roughness: 1 })), line4 = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 8).translate(0, 0.5, 0), basic(0xffffff));
+const MOONY = MOON / RKM, K4 = 1 / RKM;
+{ const g = sets[4]; earth4.traverse(o => { if (o.material) o.material.fog = false; }); earth4.userData.atm.visible = false; g.add(earth4); moon4.position.set(2.6, MOONY, 0); g.add(moon4); g.add(line4);
+  { const pos = moon4.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { const v = V(pos.getX(i), pos.getY(i), pos.getZ(i)), k = 1 + (fbm(v.x * 2, v.y * 2, v.z * 2, 3) - 0.5) * 0.12; pos.setXYZ(i, v.x * k, v.y * k, v.z * k); } moon4.geometry.computeVertexNormals(); } }
+const post = makePost(renderer, world, cam, { bloom: 0.26, bloomThreshold: 0.9, warm: 0.02, sat: 1.14 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { one: L[2] - 0.3, city: L[6] - 0.3, space: L[8] - 0.3, moon: L[10] - 0.3, rev: L[13], home: L[15] - 0.3, end: L[20] - 0.25 };
+const setAt = (t) => t < T.one ? 0 : t < T.city ? 1 : t < T.space ? 2 : t < T.moon ? 3 : t < T.home ? 4 : 0;
+// the folds: [start, end, how many, folds already done]; the same windows drive the sound in audio_paper.py
+const FOLDS = [[L[3] + 0.3, L[4] + 1.6, 10, 0], [L[6] + 0.2, L[6] + 2.6, 10, 10], [L[8] + 0.2, L[8] + 2.8, 10, 20], [L[10], L[11] + 1.8, 10, 30], [L[12] + 0.3, L[13] + 0.6, 2, 40]];
+function NF(t) { let n = 0; for (const [a, b, nn, n0] of FOLDS) { if (t < a) break; const x = seg(t, a, b) * nn, f = Math.floor(x); n = n0 + (x >= nn ? nn : f + easeIO(clamp((x - f) * 1.5))); } return n; }
+const done = (t) => Math.floor(NF(t) + 0.02);
+const num = (v) => Math.round(v).toLocaleString('en-US');
+function fmt(n) { const mm = TH(n); if (mm < 10) return mm.toFixed(1) + ' mm'; if (mm < 1000) return (mm / 10).toFixed(1) + ' cm'; if (mm < 1e6) { const m = mm / 1000; return (m < 100 ? m.toFixed(1) : num(m)) + ' m'; } const km = mm / 1e6; return (km < 100 ? km.toFixed(1) : num(km)) + ' km'; }
+function camPath(keys, t, ox) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); cam.position.x += ox; const l = a[2].clone().lerp(b[2], u); l.x += ox; cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const SET = [
+  { sky: [0xe6ddcb, 0xe6ddcb, 0x6b4a2c], fog: [0xe6ddcb, 60, 400], hemi: [0xfff6e6, 0x6b5a4a, 1.25], sun: [0xfff0d8, 2.0, V(3, 7, 6)], r: 7 },
+  { sky: [0xe6ddcb, 0xe6ddcb, 0x9a6836], fog: [0xe6ddcb, 150, 600], hemi: [0xffffff, 0x9a7a5a, 1.15], sun: [0xfff2dd, 2.3, V(-5, 9, 8)], r: 40 },
+  { sky: [0x2f6fd0, 0xa9d3ff, 0xdfeeff], fog: [0xcfe2f7, 220, 1700], hemi: [0xdfeaff, 0x6a6a5a, 1.1], sun: [0xfff2dd, 2.5, V(-6, 9, 5)], r: 150 },
+  { sky: [0x000000, 0x03050c, 0x000000], fog: [0x000000, 800, 5000], hemi: [0xaebcf0, 0x2a2a3a, 0.9], sun: [0xffffff, 2.8, V(-6, 5, 9)], r: 20 },
+  { sky: [0x000000, 0x03050c, 0x000000], fog: [0x000000, 800, 5000], hemi: [0xaebcf0, 0x2a2a3a, 0.75], sun: [0xffffff, 2.8, V(-7, 2, 9)], r: 20 }];
+function frame(t) {
+  const k = setAt(t), S = SET[k], ox = SX[k], nf = NF(t);
+  const U = sky.material.uniforms; U.top.value.set(S.sky[0]); U.mid.value.set(S.sky[1]); U.bot.value.set(S.sky[2]); world.fog.color.set(S.fog[0]); world.fog.near = S.fog[1]; world.fog.far = S.fog[2];
+  hemi.color.set(S.hemi[0]); hemi.groundColor.set(S.hemi[1]); hemi.intensity = S.hemi[2]; sun.color.set(S.sun[0]); sun.intensity = S.sun[1]; sun.castShadow = k < 3;
+  for (let i = 0; i < 5; i++) sets[i].visible = i === k;
+  let focus = V(0, 0, 0), sr = S.r;
+  if (k === 0 && t < T.one) { camPath([[0, V(1.1, 2.55, 2.5), V(0, 1.2, -0.1), 44], [T.one, V(0.75, 2.2, 2.0), V(0, 1.12, -0.05), 44]], t, ox); focus = V(0, 0.8, 0); }
+  else if (k === 0) { camPath([[T.home, V(0.45, 2.15, 2.0), V(-0.27, 0.98, -0.05), 44], [DUR, V(0.75, 2.5, 2.5), V(-0.3, 1.02, -0.1), 44]], t, ox); focus = V(0, 0.8, 0); }
+  else if (k === 1) { camPath([[T.one, V(-5.4, 9.5, 52), V(-3.4, 5.6, 0), 40], [T.city, V(-4.4, 8.8, 48), V(-3.2, 5.7, 0), 40]], t, ox); focus = V(0, 6, 0); }
+  else if (k === 2) { const u = easeIO(seg(t, L[6] + 0.9, L[6] + 2.9)), d = seg(t, T.city, T.space); camPath([[T.city, V(lerp(5, 4, u) + d, lerp(2.4, 40, u), lerp(-34, 46, u)), V(lerp(-3, -15, u), lerp(2.2, 66, u), -70), lerp(50, 58, u)], [T.space, V(lerp(5, 4, u) + d, lerp(2.4, 40, u), lerp(-34, 46, u)), V(lerp(-3, -15, u), lerp(2.2, 66, u), -70), lerp(50, 58, u)]], t, ox); focus = V(0, 0, -60); }
+  else if (k === 3) { const d = seg(t, T.space, T.moon), p = C3.clone().addScaledVector(N3, 0.07).addScaledVector(NO3, -0.55 - 0.03 * d).addScaledVector(E3, 0.02 * d); cam.position.copy(p); cam.position.x += ox; cam.fov = 38; cam.up.copy(N3); const l = C3.clone().addScaledVector(N3, 0.064).addScaledVector(E3, -0.03); l.x += ox; cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+  else { const len = TH(nf) / 1e6 * K4, Sp = Math.max(30, len / 0.46) * (1 + 0.03 * seg(t, T.rev, T.home)), yc = Sp * 0.16, D = Sp / 2 / Math.tan(20 * Math.PI / 180), xo = -0.15 * Sp * 0.5625; camPath([[T.moon, V(xo, yc, D), V(xo, yc, 0), 40], [T.home, V(xo, yc, D), V(xo, yc, 0), 40]], t, ox);
+    const wpx = Sp / 1920; line4.scale.set(Math.max(0.035, wpx * 3.2), Math.max(len, 0.001), Math.max(0.035, wpx * 3.2)); moon4.rotation.y = 0.4; cam.far = 20000; cam.updateProjectionMatrix(); }
+  { const r = sr; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: r * 8 }); sun.shadow.camera.updateProjectionMatrix(); sun.target.position.set(ox + focus.x, focus.y, focus.z); sun.position.copy(S.sun[2]).normalize().multiplyScalar(r * 3).add(sun.target.position); sun.target.updateMatrixWorld(); }
+  sky.position.copy(cam.position); sky.visible = k < 3; starP.position.copy(cam.position); starP.visible = k >= 3; starP.rotation.y = t * 0.004;
+  // 0: your desk. At the start you fold the sheet three times; at the end the wad will not bend
+  if (k === 0) { const home = t >= T.home; sheet.visible = !home; wad.visible = home; if (!home) foldSheet(t); const hu = hero.userData; hu.pose(0, 'sit'); hu.aL.rotation.x = -1.15 + 0.08 * Math.sin(t * 3.1); hu.aR.rotation.x = -1.15 + 0.08 * Math.sin(t * 3.1 + 1.4); hu.aL.rotation.z = 0.18; hu.aR.rotation.z = -0.18; hu.hips.rotation.x = 0.1; hu.hips.rotation.y = 0.05 * Math.sin(t * 0.8); }
+  // 1: the stack doubles beside the ruler (centimetres)
+  if (k === 1) { const h = Math.max(0.012, TH(nf) / 10); stack1.scale.y = h; stack1.userData.tx.repeat.set(1, Math.max(0.25, h * 1.5)); }
+  // 2: the stack doubles in the street (metres)
+  if (k === 2) { const h = TH(nf) / 1000; stack2.scale.y = h; stack2.userData.tx.repeat.set(2, Math.max(1, h * 0.9)); walkers.forEach((p, i) => { if (i >= 9) p.userData.pose(t * 6 + i, 'walk'); else { p.userData.pose(t * 1.5 + i, 'stand'); p.userData.hips.rotation.x = -0.35 * easeIO(seg(t, L[6] + 0.9, L[6] + 2.4)); } }); }
+  // 3: the line climbs past where space begins
+  if (k === 3) { line3.scale.set(1, Math.max(TH(nf) / 1e6 * U3, 0.0004), 1); earth3.userData.mesh.rotation.y = 0; }
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const k = setAt(t), win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b)), n = done(t);
+  const ta = t < T.one - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, L[2] - 0.7, L[2] - 0.3)) : 0;
+  O.set(O.title, 'What if you<br><em>folded</em> paper<br><em>42 times</em>?'); O.show(O.title, ta); O.title.style.top = '330px'; O.title.style.fontSize = '88px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; if (k === 1) { chip = 'Stack width not to scale'; cha = win(T.one + 0.3, T.city); } else if (k === 2) { chip = 'Height to scale · width is not'; cha = win(T.city + 0.3, T.space); } else if (k === 3) { chip = 'Height to scale'; cha = win(T.space + 0.3, T.moon); } else if (k === 4) { chip = 'Distance to scale · sizes are not'; cha = win(T.moon + 0.3, T.home); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-150px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '24px'; O.chip.firstChild.style.letterSpacing = '2.5px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (k === 1) { ca2 = win(L[2] + 0.3, T.city); html = '<div class="h">Every fold doubles it</div>' + row(seg(t, L[2] + 0.5, L[2] + 0.8), 'One sheet: <b>0.1 mm</b>') + row(seg(t, L[3] + 0.4, L[3] + 0.7), 'Each fold: <b>× 2</b>') + row(seg(t, L[4] + 0.3, L[4] + 0.6), '10 folds: 0.1 mm × 1,024') + row(seg(t, L[4] + 1.5, L[4] + 1.8), '≈ <b>10 cm</b>'); }
+  else if (k === 2) { ca2 = win(T.city + 0.2, T.space); html = '<div class="h">20 folds</div>' + row(seg(t, L[6] + 0.4, L[6] + 0.7), '0.1 mm × 1,048,576') + row(seg(t, L[6] + 1.5, L[6] + 1.8), '≈ <b>105 metres</b>'); }
+  else if (k === 3) { ca2 = win(T.space + 0.2, T.moon); html = '<div class="h">30 folds</div>' + row(seg(t, L[8] + 0.4, L[8] + 0.7), '0.1 mm × 1,073,741,824') + row(seg(t, L[8] + 1.6, L[8] + 1.9), '≈ <b>107 km</b>') + row(seg(t, L[9] + 0.3, L[9] + 0.6), '<i>space begins near 100 km</i>'); }
+  else if (k === 4) { ca2 = win(T.moon + 0.2, T.home); html = '<div class="h">42 folds</div>' + row(seg(t, L[11] + 0.5, L[11] + 0.8), '40 folds ≈ 110,000 km') + row(seg(t, L[12] + 0.5, L[12] + 0.8), '× 2, then × 2 again') + row(seg(t, L[13] + 0.3, L[13] + 0.6), '≈ <b>440,000 km</b>') + row(seg(t, L[14] + 0.3, L[14] + 0.6), '<i>Moon: 384,400 km away</i>'); }
+  else if (t >= T.home && t < L[19] - 0.3) { ca2 = win(L[16] + 0.2, L[19] - 0.3); html = '<div class="h">In real life</div>' + row(seg(t, L[16] + 0.4, L[16] + 0.7), 'Too thick to bend') + row(seg(t, L[17] + 0.4, L[17] + 0.7), 'Record: <b>12 folds</b>') + row(seg(t, L[18] + 0.4, L[18] + 0.7), '<i>with 1,219 m of paper</i>'); }
+  else if (t >= L[19] - 0.3 && t < T.end) { ca2 = win(L[19] - 0.2, T.end + 0.3); html = '<div class="h">Doubling, added up</div>' + row(seg(t, L[19] + 0.1, L[19] + 0.4), '10 folds: <b>10 cm</b>') + row(seg(t, L[19] + 0.5, L[19] + 0.8), '20 folds: <b>105 m</b>') + row(seg(t, L[19] + 0.9, L[19] + 1.2), '30 folds: <b>107 km</b>') + row(seg(t, L[19] + 1.3, L[19] + 1.6), '42 folds: <b>440,000 km</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // the HUD: the fold count and the thickness in every scene
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '830px';
+  if (t < T.one) { O.hudSet('After 42 folds', '? thick', 'One sheet · folded in half each time'); ha = win(L[0] + 0.6, T.one); }
+  else if (k === 1) { O.hudSet('Fold ' + n + ' of 42', fmt(n), 'Thickness of the stack'); ha = win(T.one + 0.3, T.city); }
+  else if (k === 2) { O.hudSet('Fold ' + n + ' of 42', fmt(n), 'Height of the stack'); ha = win(T.city + 0.3, T.space); O.hud.style.top = '700px'; }
+  else if (k === 3) { O.hudSet('Fold ' + n + ' of 42', fmt(n), 'Height of the stack'); ha = win(T.space + 0.3, T.moon); O.hud.style.top = '760px'; }
+  else if (k === 4) { O.hudSet('Fold ' + n + ' of 42', fmt(n), n >= 42 ? 'Past the Moon' : 'Height of the stack'); ha = win(T.moon + 0.3, T.home); O.hud.style.top = '800px'; }
+  else if (t >= L[17] && t < T.end) { O.hudSet('World record', '12 folds', 'Set in 2002'); ha = win(L[17] + 0.3, T.end); O.hud.style.top = '860px'; }
+  O.show(O.hud, ha);
+  // labels: where space begins; the Earth and the Moon
+  let la = 0, lb = 0;
+  if (k === 3) { la = win(L[8] + 1.2, T.moon); const [x, y] = proj(V(SX[3], 0, 0).add(C3).addScaledVector(N3, 100 * 10 / RKM).addScaledVector(E3, 0.006), cam); labA.innerHTML = '<b>100 km</b>space begins'; labA.style.left = (x + 14) + 'px'; labA.style.top = (y - 46) + 'px'; }
+  if (k === 4) { lb = win(T.moon + 0.4, T.home); const [x, y] = proj(V(SX[4] - 4, 0, 0), cam); labB.innerHTML = '<b>Earth</b>'; labB.style.left = Math.max(40, x - 190) + 'px'; labB.style.top = (y - 36) + 'px';
+    const [mx, my] = proj(V(SX[4] + 2.6, MOONY, 0), cam); la = my > 300 ? win(L[12], T.home) : 0; labA.innerHTML = '<b>Moon</b>384,400 km'; labA.style.left = (mx + 26) + 'px'; labA.style.top = (my - 46) + 'px'; }
+  for (const [el, a] of [[labA, la], [labB, lb]]) { el.style.opacity = a; el.style.visibility = a > 0.001 ? 'visible' : 'hidden'; }
+  let fl = 0; for (const [a, d, kk] of [[T.one, 0.35, 0.8], [T.city, 0.35, 0.8], [T.space, 0.35, 0.8], [T.moon, 0.35, 0.7], [T.rev + 0.25, 0.25, 0.3], [T.home, 0.35, 0.8]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>
