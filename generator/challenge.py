@@ -176,6 +176,15 @@ CH = {
     fix_say="Fix it, and it's three hundred units.", fix_show="Fix it, and it's 300 units.",
     result=["*300 units*,", "not 150."],
     hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#accounting #accountingstudent #breakeven #business"),
+ # 25% of 80 = 0.25 x 80 = 20; sale price = 80 − 20 = $60. Wrong: 80 − 25 = $55 (25% taken off as $25).
+ "finance-discount": dict(tag="FINANCE · DISCOUNTS", hook="teacher",
+    q="An $80 jacket is 25% off. Find the sale price.",
+    lines=["price = 80 − 25% of 80", "= 80 − 25", "= $55"], wrong=1,
+    hint="25% of 80 is 20, not 25", fix="= 80 − 20", final="= $60",
+    why="Twenty-five percent of eighty is twenty.", why_show="25% of 80 is 20.",
+    fix_say="Fix it, and the answer is sixty dollars.", fix_show="Fix it, and the answer is $60.",
+    result=["*$60*,", "not $55."],
+    hook_caption="Your teacher would take marks here. Where?", hashtags="#finance #maths #percentages #businessstudent"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
