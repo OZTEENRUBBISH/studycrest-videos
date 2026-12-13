@@ -160,13 +160,19 @@ Make a new one:
 
 ## Voice and sound (`voice.py`, `soundlib.py`)
 
-Owner's instruction, 9 Dec 2026: a more human, higher-quality voice, free (budget $0). The narrator is now Google Gemini
-TTS on the free Google AI Studio tier, read in a natural "showing a mate a trick" style. The voice and style live in
-`voice/gemini.json` (default `en-au-training-8`, a Sydney English male voice from Google's extended voice library).
-- The API key is NEVER stored in this public repo. Each scheduled run writes it to `~/.studycrest_gemini_key`.
-- Free tier: 10 requests a day per model (resets about 7pm Sydney). A whole narration is ONE request; `voice.py`
-  cuts it into lines (checking each cut with Whisper) and caches every answer in `voice/cache`, so re-rendering costs
-  nothing. Order: gemini-3.8-flash-tts, then gemini-3.8-flash-lite-tts, then gemini-3.1-flash-tts-preview, then Kokoro.
+Owner's instruction, 9 Dec 2026: a more human, higher-quality voice, free (budget $0). The narrator is Google Gemini
+TTS on the free Google AI Studio tier. Owner's instruction, 13 Dec 2026: make it more engaging, in the style of viral 3D
+explainer shorts (Zack D Films style). The voice is `Puck`, read with the style in `voice/gemini.json` (fast, punchy and
+curious, a little suspense on the setup, real excitement on the twist). It is an original Gemini voice: never clone or
+imitate a real person's or creator's voice, and never use the "Zack D Films" voice copies on Fish Audio or similar sites
+(fan-made copies of a real person, and their free plans forbid business use). Do not change voice or style unless Max asks.
+The same narrator reads @studycrest, bedside.bay and startup.legacy (OZTEENRUBBISH/bedside-bay-videos kit/gvoice.py).
+- The API key is NEVER stored in this public repo. Each scheduled run writes it to `~/.gemini_tts_key` (the scheduled
+  task's prompt holds it); `voice.py` reads that file (or `~/.studycrest_gemini_key`, or GEMINI_API_KEY).
+- Free tier: 10 requests a day per model (resets about 7pm Sydney), shared by every channel. A whole narration is ONE
+  request; `voice.py` cuts it into lines (checking each cut with Whisper) and caches every answer in `voice/cache`, so
+  re-rendering costs nothing. Order: gemini-3.8-flash-tts, then gemini-3.8-flash-lite-tts, then
+  gemini-3.1-flash-tts-preview, then Kokoro. Say in every report which one read the video.
 - `python3 voice.py sample <voice> ...` writes the challenge narration in each voice to `voice/sample-<voice>.wav`.
 - The Kokoro notes below still apply whenever Gemini is not available.
 
