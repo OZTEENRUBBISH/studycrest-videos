@@ -659,6 +659,27 @@ FIX = {
             ("The real volume? Eight litres!", "reveal", "final", "The real volume? 8 litres!"),
             ("You caught it before it cost you marks.", "explain", "result")] + OFFER,
     hook_caption="Right formula, wrong units, and the marks are gone? 😩", hashtags="#chemistry #chemistrystudent #gaslaws"),
+ # problem: leaving study to the night before. subject: physics. Wavelength = speed ÷ frequency needs hertz: 340 ÷ 2 = 170 m (wrong, kHz); 2 kHz = 2000 Hz, 340 ÷ 2000 = 0.17 m = 17 cm.
+ "physics-wave-night-before": dict(tag="PHYSICS · WAVES", problem="leaving study to the night before", subject="physics",
+    q="A speaker plays a 2 kHz note. Sound travels at 340 m/s. Find the wavelength of the note.",
+    lines=["wavelength = speed ÷ frequency", "= 340 ÷ 2", "= 170 m"], wrong=1,
+    hint="Hint: is the frequency in hertz?", fix="= 340 ÷ 2000", final="= 0.17 m",
+    hook=Q3("Physics exam", "tomorrow.", "Just started?"), cover=("Physics exam", "tomorrow.", "Just started?"),
+    heads=dict(problem=("One night left.", "You're rushing it."), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Fixed tonight:", "0.17 m, not 170 m.")),
+    script=[("Physics exam tomorrow, and you only just started?", "hook", "hook"),
+            ("Sound from a speaker. Find its wavelength.", "explain", "q"),
+            ("It's late, so you race through it.", "explain", "w0"),
+            ("And you get one hundred and seventy metres.", "explain", "w2", "And you get 170 metres."),
+            ("That's longer than a football field!", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint says, check the frequency units.", "explain", "hint"),
+            ("Two kilohertz means two thousand hertz.", "explain", "fix", "2 kHz means 2,000 hertz."),
+            ("The real wavelength? Seventeen centimetres!", "reveal", "final", "The real wavelength? 17 centimetres!"),
+            ("You caught it tonight, before the exam.", "explain", "result")] + OFFER,
+    hook_caption="Physics exam tomorrow, and you only just started? 😬", hashtags="#physics #physicsstudent #waves"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
