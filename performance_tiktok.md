@@ -155,3 +155,52 @@ Outside this window: sim-01-gravity (15 Nov) stood at 127,853 views at the 22 No
 - Simulations: more "a number about you or your room, worked out with everyday things", fewer slow historical build-ups. Tonight's is the weight of the air in your bedroom, taken ahead of plan order for that reason. Three ideas added in that vein: how fast you are moving while sitting still, how many times your heart beats in a lifetime, what you would weigh on the Moon, Mars and Jupiter.
 - Real events stay in the plan at about one in three, but the what-ifs with a personal number go first while views are this low.
 - Worth the owner's attention: every post since 26 Nov has stopped under about 400 views whatever its kind, so the limit looks like the account's reach rather than any one format. Two simulation slots were missed this week and four slots a day only hold if a run finishes both videos each night.
+
+## Week to Monday 14 December 2026 (reviewed 14 Dec, about 1:40am Sydney)
+
+29 posts went out through Buffer between 7 Dec 12:03am and 14 Dec 12:04am: 15 simulations and 14 Problem → Fix ads. Every slot of the week was filled and no post has status error. Buffer last refreshed the numbers at 3:28pm on 13 December, so the posts of 13 Dec have early readings and sim-54-glass and sim-55-blink have none.
+
+| Rank | Post | Kind | Sent (Sydney) | Views | Likes | Comments | Shares | Avg watch |
+|---|---|---|---|---|---|---|---|---|
+| 1 | studycrest-52-fix-engineering-night-before | ad, fix | 08 Dec 12:02pm | 234 | 3 | 0 | 0 | 3.7 s of 33 s |
+| 2 | studycrest-50-fix-physics-kinetic-energy | ad, fix | 07 Dec 12:01pm | 231 | 2 | 0 | 0 | 5.5 s of 35 s |
+| 3 | studycrest-68-fix-finance-dividend-yield | ad, fix | 12 Dec 12:01pm | 223 | 4 | 0 | 0 | 4.4 s of 33 s |
+| 4 | studycrest-53-fix-economics-gdp-per-person | ad, fix | 09 Dec 6:03am | 210 | 3 | 0 | 0 | 3.9 s of 33 s |
+| 5 | studycrest-51-fix-nursing-drip-rate | ad, fix | 08 Dec 6:02am | 193 | 3 | 0 | 0 | 1.9 s of 33 s |
+| 6 | studycrest-63-fix-nursing-night-before | ad, fix | 11 Dec 12:01pm | 184 | 3 | 0 | 0 | 2.6 s of 35 s |
+| 7 | sim-45-horizon (How far away is the horizon?) | simulation | 09 Dec 12:14am | 182 | 5 | 0 | 0 | 8.4 s of 48 s |
+| 7 | studycrest-57-fix-maths-night-before | ad, fix | 10 Dec 6:02am | 182 | 3 | 0 | 0 | 3.1 s of 34 s |
+| 9 | sim-44-speed (You're sitting still. So how fast are you really moving?) | simulation | 08 Dec 6:02pm | 179 | 7 | 0 | 0 | 5.5 s of 50 s |
+| 10 | sim-42-air (How much does the air in your bedroom weigh?) | simulation | 07 Dec 6:01pm | 178 | 4 | 0 | 0 | 9.0 s of 47 s |
+| 11 | sim-53-cloud (How much does a cloud weigh?) | simulation | 13 Dec 12:03am | 174 | 10 | 0 | 0 | 7.9 s of 47 s (early) |
+| 12 | sim-47-mirror (How tall a mirror do you need to see your whole body?) | simulation | 10 Dec 12:04am | 173 | 3 | 0 | 0 | 9.3 s of 46 s |
+| 13 | sim-46-weigh (How much would you weigh on the Moon, Mars and Jupiter?) | simulation | 09 Dec 6:02pm | 171 | 5 | 0 | 0 | 9.9 s of 47 s |
+| 14 | sim-48-walk (How long would it take to walk to the Moon?) | simulation | 10 Dec 6:02pm | 170 | 10 | 0 | 0 | 12.1 s of 51 s |
+| 15 | sim-51-billion (How long would it take to count to a billion?) | simulation | 12 Dec 12:03am | 169 | 1 | 1 | 0 | 7.8 s of 45 s |
+| 16 | studycrest-62-fix-physics-pressure | ad, fix | 11 Dec 6:03am | 167 | 1 | 0 | 0 | 2.2 s of 33 s |
+| 17 | studycrest-54-fix-accounting-markup | ad, fix | 09 Dec 12:01pm | 164 | 1 | 0 | 0 | 3.3 s of 35 s |
+| 18 | sim-50-straw (How long a straw could you drink through?) | simulation | 11 Dec 6:02pm | 161 | 5 | 1 | 0 | 7.4 s of 48 s |
+| 19 | sim-41-lightspeed (You fly at 99% of the speed of light for one year. How much time has passed on Earth?) | simulation | 07 Dec 12:03am | 158 | 5 | 0 | 0 | 8.5 s of 48 s |
+| 20 | sim-49-wright (The Wright brothers' first flight, second by second) | simulation | 11 Dec 12:04am | 153 | 5 | 0 | 0 | 6.3 s of 58 s |
+| 21 | sim-52-choc (How high could one chocolate bar lift you?) | simulation | 12 Dec 6:03pm | 151 | 8 | 0 | 0 | 9.4 s of 47 s |
+| 22 | sim-43-heart (How many times will your heart beat in your life?) | simulation | 08 Dec 12:04am | 141 | 4 | 0 | 0 | 7.4 s of 47 s |
+| 23 | studycrest-58-fix-chemistry-percent-yield | ad, fix | 10 Dec 12:02pm | 116 | 0 | 0 | 0 | 2.9 s of 33 s |
+| 23 | studycrest-67-fix-engineering-power | ad, fix | 12 Dec 6:02am | 116 | 0 | 0 | 0 | 3.3 s of 32 s |
+| 25 | studycrest-49-fix-chemistry-night-before | ad, fix | 07 Dec 6:02am | 112 | 2 | 0 | 0 | 1.9 s of 32 s |
+| 26 | studycrest-72-fix-accounting-night-before | ad, fix | 13 Dec 6:02am | 107 | 2 | 0 | 0 | 3.0 s of 35 s (early) |
+| 27 | studycrest-73-fix-maths-distance-minutes | ad, fix | 13 Dec 12:01pm | 27 | 0 | 0 | 0 | 2.9 s of 33 s (early) |
+| – | sim-54-glass (How many atoms are in a glass of water?) | simulation | 13 Dec 6:02pm | no reading yet | | | | |
+| – | sim-55-blink (How long are your eyes shut from blinking each day?) | simulation | 14 Dec 12:04am | no reading yet | | | | |
+
+### What it says
+- Fix ads against simulations, posts sent before 13 Dec (settled readings): 12 fix ads had 112 to 234 views (middle value 183) and 12 simulations had 141 to 182 (middle value 169.5). The two kinds reach the same small audience, as last week (158 against 178); nothing passed 240 views.
+- Watch time is still where they differ. Fix ads: 1.9 to 5.5 s (middle 3.2 s, up from 2.5 s last week). Simulations: 5.5 to 12.1 s (middle 8.5 s, down from 10.5 s).
+- Likes: 62 on the 12 settled simulations (3.1% of views, up from 2.4%), 25 on the 12 settled fix ads (1.2%, unchanged). The week's only two comments were on simulations (the straw and counting to a billion).
+- Best ads: engineering-night-before (234 views), physics-kinetic-energy (231 views and the longest ad watch, 5.5 s) and finance-dividend-yield (223). All three are unit slips that make the answer absurd (94,000 V, 3,110,400 J, a 250% yield). The two weakest settled ads were both chemistry (112 and 116 views).
+- Best simulations: walking to the Moon (10 likes, 12.1 s average watch, the best of the week on both) and, on early readings, the weight of a cloud (10 likes) and the chocolate bar climb (8 likes). All three put a number on an everyday thing or on you. The one real event, the Wright Flyer, had a short watch for its length (6.3 s of 58 s).
+
+### Changes to the plan
+- Ads: keep to line-by-line check ads on a unit slip with an absurd wrong answer, and keep rotating subjects; tonight's (chemistry, temperatures left in °C in a gas law, 28.2 L where the answer is 8 L) is that kind. Chemistry has had the two weakest ads, so the next chemistry ad waits until the other subjects have had a turn.
+- Simulations: more everyday things added up to a surprising total. Tonight's is how far all your hair grows in a year. Five ideas added in that vein: a lifetime of drinking water against a swimming pool, a lifetime asleep, a sheet of paper folded 42 times, the turns of a bike wheel on the way to school, and the DNA in your body laid end to end.
+- Real events stay in the plan but go after the what-ifs with a personal number while reach is this low.
+- Worth the owner's attention: views have now sat between about 110 and 240 for two full weeks whatever the kind, subject or hook, so the ceiling looks like the account's reach, not the videos. The new narrator (13 Dec) has no settled reading yet; next week's review is the first that can compare it.

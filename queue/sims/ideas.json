@@ -615,6 +615,46 @@
    "setting": "The open sky above a patchwork of fields and a coastline, with an altitude tape on the side and a stopwatch running",
    "the surprising true point": "You do not keep speeding up: air resistance holds a falling person at a steady top speed of a few hundred kilometres an hour, so the fall takes minutes, not seconds; cruising height and terminal speed must be sourced and stated when the video is made",
    "status": "planned"
+  },
+  {
+   "title": "Would a lifetime of drinking water fill a swimming pool?",
+   "kind": "what-if",
+   "hook": "You drink water every day of your life. Would it all fill an Olympic swimming pool? Work it out from the litres you drink in a day",
+   "setting": "An empty low-poly Olympic pool at a sunny aquatic centre, with one glass after another pouring in and a litre counter running",
+   "the surprising true point": "A lifetime of drinking water is tens of thousands of litres, yet it only covers the bottom of an Olympic pool, which holds millions; the daily intake, lifespan and pool volume must be sourced and stated when the video is made",
+   "status": "planned"
+  },
+  {
+   "title": "How many years of your life will you spend asleep?",
+   "kind": "what-if",
+   "hook": "You sleep every single night. Add it all up: how many years of your life are spent asleep? Work it out from the hours you sleep in a day",
+   "setting": "A bedroom at night with a clock spinning through the hours, then a long timeline of a life with the sleeping part shaded",
+   "the surprising true point": "At about eight hours a night, a third of every day is sleep, so a third of a whole life is too: decades, not years; the hours of sleep used must be sourced and stated when the video is made",
+   "status": "planned"
+  },
+  {
+   "title": "What if you folded a sheet of paper 42 times?",
+   "kind": "what-if",
+   "hook": "Fold a sheet of paper in half, again and again. After 42 folds, how thick is the stack? Work it out by doubling",
+   "setting": "A desk with one sheet of paper, then the stack rising past the ceiling, the city, the clouds and out into space beside a height counter",
+   "the surprising true point": "Each fold doubles the thickness, and 42 doublings turn a tenth of a millimetre into hundreds of thousands of kilometres, about the distance to the Moon; in real life nobody can fold paper more than a handful of times, which the film must say",
+   "status": "planned"
+  },
+  {
+   "title": "How many times does your bike wheel turn on the way to school?",
+   "kind": "what-if",
+   "hook": "You ride five kilometres to school. How many times does your front wheel go round? Work it out from the size of the wheel",
+   "setting": "A suburban street on a sunny morning, a rider on a bike with one painted spot on the tyre and a turn counter running",
+   "the surprising true point": "One turn of the wheel carries you forward by its circumference, a little over two metres, so a few kilometres takes thousands of turns; the wheel diameter used must be stated",
+   "status": "planned"
+  },
+  {
+   "title": "How long is all the DNA in your body, laid end to end?",
+   "kind": "what-if",
+   "hook": "Every cell in your body holds a tiny thread of DNA. Lay them all end to end: how far does it reach? Work it out from one cell and the number of cells",
+   "setting": "One cell opened up on a lab bench, its DNA drawn out beside a ruler, then the line running out past the Moon, the Sun and the planets (not to scale, labelled)",
+   "the surprising true point": "About two metres of DNA in one cell, times tens of trillions of cells, gives a length far longer than the distance from the Earth to the Sun and back; the DNA per cell and the cell count must be taken from published sources (for example the US National Human Genome Research Institute) when the video is made",
+   "status": "planned"
   }
  ]
 }
