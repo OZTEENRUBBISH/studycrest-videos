@@ -594,13 +594,13 @@
    "kind": "sim",
    "due_at": "2026-12-14T00:00:00+11:00",
    "buffer_post_id": "6b1d7e986424bceeb22b381c"
+  },
+  {
+   "file": "studycrest-77-fix-chemistry-gas-kelvin",
+   "kind": "fix",
+   "due_at": "2026-12-14T06:00:00+11:00",
+   "buffer_post_id": "6b1ea9e42efac0defc20d0df"
   }
  ],
- "making": [
-  {
-   "key": "chemistry-gas-kelvin",
-   "status": "making",
-   "claimed_at": "2026-12-14T01:20:00+11:00"
-  }
- ]
+ "making": []
 }
