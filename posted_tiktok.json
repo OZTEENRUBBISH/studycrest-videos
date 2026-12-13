@@ -600,6 +600,12 @@
    "kind": "fix",
    "due_at": "2026-12-14T06:00:00+11:00",
    "buffer_post_id": "6b1ea9e42efac0defc20d0df"
+  },
+  {
+   "file": "sim-56-hair",
+   "kind": "sim",
+   "due_at": "2026-12-14T18:00:00+11:00",
+   "buffer_post_id": "6b1eaf464e5641fbcccad0ea"
   }
  ],
  "making": []
