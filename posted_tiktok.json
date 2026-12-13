@@ -596,5 +596,11 @@
    "buffer_post_id": "6b1d7e986424bceeb22b381c"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "chemistry-gas-kelvin",
+   "status": "making",
+   "claimed_at": "2026-12-14T01:20:00+11:00"
+  }
+ ]
 }
