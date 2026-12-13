@@ -606,13 +606,13 @@
    "kind": "sim",
    "due_at": "2026-12-14T18:00:00+11:00",
    "buffer_post_id": "6b1eaf464e5641fbcccad0ea"
+  },
+  {
+   "file": "studycrest-78-fix-physics-wave-night-before",
+   "kind": "fix",
+   "due_at": "2026-12-14T12:00:00+11:00",
+   "buffer_post_id": "6b1ec6cbcc218f1d97b65385"
   }
  ],
- "making": [
-  {
-   "key": "physics-wave-night-before",
-   "status": "making",
-   "claimed_at": "2026-12-14T03:20:00+11:00"
-  }
- ]
+ "making": []
 }
