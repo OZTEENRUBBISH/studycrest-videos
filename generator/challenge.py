@@ -194,6 +194,15 @@ CH = {
     fix_say="Fix it, and it's eighty percent.", fix_show="Fix it, and it's 80 percent.",
     result=["*80%*,", "not 125%."],
     hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#engineering #engineeringstudent #physics #stem"),
+ # Median of 7, 3, 9, 5, 1: sorted 1, 3, 5, 7, 9, middle = 5. Wrong: middle of the unsorted list = 9.
+ "statistics-median": dict(tag="STATISTICS · THE MEDIAN", hook="one-line",
+    q="Find the median of the scores 7, 3, 9, 5, 1.",
+    lines=["median = middle value", "list: 7, 3, 9, 5, 1", "= 9"], wrong=1,
+    hint="Sort the list first", fix="sorted: 1, 3, 5, 7, 9", final="= 5",
+    why="The scores aren't in order yet.", why_show="The scores aren't in order yet.",
+    fix_say="Sort them, and the median is five.", fix_show="Sort them, and the median is 5.",
+    result=["*5*,", "not 9."],
+    hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#statistics #maths #median #statsstudent"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
