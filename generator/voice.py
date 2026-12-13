@@ -91,8 +91,9 @@ def gemini_cfg():
     if os.environ.get("GEMINI_STYLE"): c["style"] = os.environ["GEMINI_STYLE"]
     return c
 
-KEY_FILE = os.path.expanduser("~/.studycrest_gemini_key")      # written by each scheduled run, outside the repo
-if not os.environ.get("GEMINI_API_KEY") and os.path.exists(KEY_FILE): os.environ["GEMINI_API_KEY"] = open(KEY_FILE).read().strip()
+KEY_FILES = [os.path.expanduser("~/.gemini_tts_key"), os.path.expanduser("~/.studycrest_gemini_key")]      # written by each scheduled run, outside the repo
+for KEY_FILE in KEY_FILES:
+    if not os.environ.get("GEMINI_API_KEY") and os.path.exists(KEY_FILE): os.environ["GEMINI_API_KEY"] = open(KEY_FILE).read().strip()
 
 _gm = None
 def gemini_available():
