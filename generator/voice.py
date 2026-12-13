@@ -257,7 +257,7 @@ def _year(m):
 def _norm(text, years=False):
     t = text.lower()
     if years: t = re.sub(r"(?<![\d.,$])(1[1-9]|20)\d\d(?!\d)", _year, t)      # 1971 -> nineteen seventy one
-    t = t.replace("study crest", "studycrest").replace("%", " percent ").replace("$", " dollars ").replace("’", "'")
+    t = t.replace("study crest", "studycrest").replace("start up", "startup").replace("%", " percent ").replace("$", " dollars ").replace("’", "'")
     t = re.sub(r"(\d),(\d{3})", r"\1\2", t); t = re.sub(r"(\d)\s*[x×]\s*(\d)", r"\1 times \2", t);      # Whisper can write a spoken sum as "60 x 0.377"
     t = re.sub(r"dollars\s+([\d.]+)(\s+(?:hundred|thousand|million|billion|trillion)\b)?", r"\1\2 dollars", t);      # "$1.5 trillion" is read "one point five trillion dollars"
     t = re.sub(r"(\d)\s*km/s\b", r"\1 kilometers a second", t); t = re.sub(r"(\d)\s*m/s\b", r"\1 meters a second", t); t = re.sub(r"(\d)\s*km/h\b", r"\1 kilometers an hour", t); t = re.sub(r"(\d)\s*km\b", r"\1 kilometers", t); t = re.sub(r"(\d)\s*m\b", r"\1 meters", t)      # Whisper writes units short: 8 km, 5 m, 28,000 km/h (done before the decimals, so "4.7 km" is read too)
@@ -283,12 +283,22 @@ def transcribe(a):
     x = signal.resample_poly(a, 16000, SR).astype(np.float32); x = np.concatenate([np.zeros(3200, np.float32), x / max(1e-9, np.max(np.abs(x))) * 0.8, np.zeros(8000, np.float32)])
     s = _asr.create_stream(); s.accept_waveform(16000, x); _asr.decode_stream(s); return s.result.text.strip()
 
+_NUMWORDS = {"hundred", "thousand", "dollar", "dollars", "and"}
+def _in_order(w, h):
+    """Every scripted word heard in order, the only extras being number words: Whisper writes a spoken "five twenty" as "$520"."""
+    i = 0; extra = 0
+    for x in h:
+        if i < len(w) and x == w[i]: i += 1
+        elif x in _NUMWORDS: extra += 1
+        else: return False
+    return i == len(w) and extra <= 3
+
 def check(a, text, tol=0.93):
     """(ok, heard): ok when every word of the line is heard, in order (numbers and spellings normalised)."""
     heard = transcribe(a); w = _norm(text)
     if len(w) == 1 and set(_norm(heard)) == set(w): return True, heard      # a one-word line ("Four."): Whisper can loop on a very short clip and write the word several times
     if tol < 0.9:      # Gemini reads (natural delivery, accents): compare letters, so "apps" for "amps" is a near miss, a missing word is not
-        return any(difflib.SequenceMatcher(None, " ".join(w), " ".join(h)).ratio() >= 0.88 for h in (_norm(heard), _norm(heard, years=True))), heard
+        return any(difflib.SequenceMatcher(None, " ".join(w), " ".join(h)).ratio() >= 0.88 or _in_order(w, h) for h in (_norm(heard), _norm(heard, years=True))), heard
     return any(w == h or difflib.SequenceMatcher(None, w, h).ratio() >= tol for h in (_norm(heard), _norm(heard, years=True))), heard
 
 def speak(text, role="explain", verify=True):
