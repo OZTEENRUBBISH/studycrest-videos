@@ -612,6 +612,12 @@
    "kind": "fix",
    "due_at": "2026-12-14T12:00:00+11:00",
    "buffer_post_id": "6b1ec6cbcc218f1d97b65385"
+  },
+  {
+   "file": "sim-57-paper",
+   "kind": "sim",
+   "due_at": "2026-12-15T00:00:00+11:00",
+   "buffer_post_id": "6b1ecbeacc218f1d97b7ad99"
   }
  ],
  "making": []
