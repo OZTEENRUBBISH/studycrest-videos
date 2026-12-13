@@ -638,6 +638,27 @@ FIX = {
             ("The real break-even? Six hundred units!", "reveal", "final", "The real break-even? 600 units!"),
             ("You caught it tonight, before the exam.", "explain", "result")] + OFFER,
     hook_caption="Accounting exam tomorrow, and you just started? 😬", hashtags="#accounting #accountingstudent #breakeven"),
+ # problem: silly slips losing marks. subject: chemistry. Charles's law needs kelvin: 6.0 × 127 ÷ 27 = 28.2 L (wrong, Celsius); 27 + 273 = 300 K, 127 + 273 = 400 K, 6.0 × 400 ÷ 300 = 8.0 L.
+ "chemistry-gas-kelvin": dict(tag="CHEMISTRY · GAS LAWS", problem="silly slips losing marks", subject="chemistry",
+    q="A gas fills 6.0 L at 27 °C. It is heated to 127 °C at constant pressure. Find its new volume.",
+    lines=["V2 = V1 × T2 ÷ T1", "= 6.0 × 127 ÷ 27", "= 28.2 L"], wrong=1,
+    hint="Hint: are the temperatures in kelvin?", fix="= 6.0 × 400 ÷ 300", final="= 8.0 L",
+    hook=Q3("Right formula.", "Wrong units.", "Marks gone?"), cover=("Right formula.", "Wrong units.", "Marks gone?"),
+    heads=dict(problem=("The formula was right.", "So why is it so big?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right answer:", "8 L, not 28.2 L.")),
+    script=[("Right formula, wrong units, and the marks are gone?", "hook", "hook"),
+            ("Six litres of gas gets heated up.", "explain", "q", "6 litres of gas gets heated up."),
+            ("Volume follows temperature, so you plug them in.", "explain", "w0"),
+            ("And you get about twenty-eight litres.", "explain", "w2", "And you get about 28 litres."),
+            ("Nearly five times bigger? That can't be right.", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is the temperature in kelvin?", "explain", "hint"),
+            ("Add two hundred and seventy-three to both.", "explain", "fix", "Add 273 to both."),
+            ("The real volume? Eight litres!", "reveal", "final", "The real volume? 8 litres!"),
+            ("You caught it before it cost you marks.", "explain", "result")] + OFFER,
+    hook_caption="Right formula, wrong units, and the marks are gone? 😩", hashtags="#chemistry #chemistrystudent #gaslaws"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
