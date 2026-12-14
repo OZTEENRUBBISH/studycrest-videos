@@ -702,6 +702,28 @@ FIX = {
             ("The real dose? Thirty-five milligrams!", "reveal", "final", "The real dose? 35 milligrams!"),
             ("Now you know exactly which line was wrong.", "explain", "result")] + OFFER,
     hook_caption="Wrong answer, and you can't see why? 🤔", hashtags="#nursing #nursingstudent #dosagecalculations"),
+ # problem: silly slips losing marks. subject: engineering. Torque = force × distance: 30 cm = 0.3 m, so 200 × 0.3 = 60 N m.
+ # wrong: the spanner length left in centimetres, 200 × 30 = 6,000 N m (a hundred times too big); the hint asks about metres.
+ "engineering-torque-cm": dict(tag="ENGINEERING · TORQUE", problem="silly slips losing marks", subject="engineering",
+    q="A 200 N force pushes on the end of a 30 cm spanner. Find the torque on the bolt in N m.",
+    lines=["torque = F × d", "= 200 × 30", "= 6,000 N m"], wrong=1,
+    hint="Hint: is the distance in metres?", fix="= 200 × 0.3", final="= 60 N m",
+    hook=Q3("Simple question.", "Silly slip.", "Marks gone?"), cover=("Simple question.", "Silly slip.", "Marks gone?"),
+    heads=dict(problem=("You knew the formula.", "So why is it so huge?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right answer:", "60 N m, not 6,000.")),
+    script=[("A silly slip, and the marks are gone?", "hook", "hook"),
+            ("A two hundred newton push on a spanner.", "explain", "q", "A 200 newton push on a spanner."),
+            ("Torque is force times distance, so you multiply.", "explain", "w0"),
+            ("The answer comes out as six thousand.", "explain", "w2", "The answer comes out as 6,000."),
+            ("Six thousand? From just one hand?", "explain", "doubt", "6,000? From just one hand?"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is the distance in metres?", "explain", "hint"),
+            ("Thirty centimetres is zero point three metres.", "explain", "fix", "30 centimetres is 0.3 metres."),
+            ("The real torque? Sixty newton metres!", "reveal", "final", "The real torque? 60 newton metres!"),
+            ("Caught on the line where it happened.", "explain", "result")] + OFFER,
+    hook_caption="A silly slip, and the marks are gone? 😩", hashtags="#engineering #engineeringstudent #torque"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
