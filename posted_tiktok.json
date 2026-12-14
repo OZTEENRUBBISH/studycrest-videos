@@ -620,5 +620,11 @@
    "buffer_post_id": "6b1ecbeacc218f1d97b7ad99"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "nursing-weight-grams",
+   "status": "making",
+   "claimed_at": "2026-12-15T01:20:00+11:00"
+  }
+ ]
 }
