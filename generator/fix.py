@@ -680,6 +680,28 @@ FIX = {
             ("The real wavelength? Seventeen centimetres!", "reveal", "final", "The real wavelength? 17 centimetres!"),
             ("You caught it tonight, before the exam.", "explain", "result")] + OFFER,
     hook_caption="Physics exam tomorrow, and you only just started? 😬", hashtags="#physics #physicsstudent #waves"),
+ # problem: not knowing why an answer is wrong. subject: nursing dosage. Dose = mg per kg × weight in kg: 3,500 g = 3.5 kg, so 10 × 3.5 = 35 mg.
+ # wrong: the weight left in grams, 10 × 3,500 = 35,000 mg (a thousand times too big); the answer key disagrees and the hint asks about kilograms.
+ "nursing-weight-grams": dict(tag="NURSING · DOSE BY WEIGHT", problem="not knowing why an answer is wrong", subject="nursing dosage",
+    q="A newborn weighs 3,500 g. The order is 10 mg of a medicine per kg. Find the dose in mg.",
+    lines=["dose = mg per kg × weight", "= 10 × 3,500", "= 35,000 mg"], wrong=1,
+    hint="Hint: is the weight in kg?", fix="= 10 × 3.5", final="= 35 mg",
+    hook=Q3("Wrong answer.", "Can't see", "why?"), cover=("Wrong answer.", "Can't see", "why?"),
+    heads=dict(problem=("The answer key says 35 mg.", "So where's the mistake?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Now you know why:", "35 mg, not 35,000.")),
+    script=[("Wrong answer, and you can't see why?", "hook", "hook"),
+            ("A newborn weighs three thousand five hundred grams.", "explain", "q", "A newborn weighs 3,500 grams."),
+            ("The order is ten milligrams per kilogram.", "explain", "w0", "The order is 10 milligrams per kilogram."),
+            ("You multiply, and get thirty-five thousand.", "explain", "w2", "You multiply, and get 35,000."),
+            ("The answer key says thirty-five. But why?", "explain", "doubt", "The answer key says 35. But why?"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is the weight in kilograms?", "explain", "hint"),
+            ("That baby weighs three point five kilograms.", "explain", "fix", "That baby weighs 3.5 kilograms."),
+            ("The real dose? Thirty-five milligrams!", "reveal", "final", "The real dose? 35 milligrams!"),
+            ("Now you know exactly which line was wrong.", "explain", "result")] + OFFER,
+    hook_caption="Wrong answer, and you can't see why? 🤔", hashtags="#nursing #nursingstudent #dosagecalculations"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
