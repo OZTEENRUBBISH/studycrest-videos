@@ -618,13 +618,13 @@
    "kind": "sim",
    "due_at": "2026-12-15T00:00:00+11:00",
    "buffer_post_id": "6b1ecbeacc218f1d97b7ad99"
+  },
+  {
+   "file": "studycrest-82-fix-nursing-weight-grams",
+   "kind": "fix",
+   "due_at": "2026-12-15T06:00:00+11:00",
+   "buffer_post_id": "6b1ffa45fbcd0651a0c1d9cb"
   }
  ],
- "making": [
-  {
-   "key": "nursing-weight-grams",
-   "status": "making",
-   "claimed_at": "2026-12-15T01:20:00+11:00"
-  }
- ]
+ "making": []
 }
