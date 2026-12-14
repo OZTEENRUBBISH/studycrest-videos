@@ -759,6 +759,20 @@
     "https://www.rmg.co.uk/stories/space-astronomy/how-far-away-moon",
     "https://coolcosmos.ipac.caltech.edu/ask/166-How-far-away-is-the-Moon-"
    ]
+  },
+  {
+   "file": "sim-58-pool.mp4",
+   "title": "Could you drink a whole swimming pool in a lifetime?",
+   "made": "2026-12-15",
+   "caption": "Could you drink a whole swimming pool in your lifetime? Work it out: you drink about 2 litres a day, which is about 8 glasses. 2 L × 365 days = 730 L a year. Keep going for 80 years: 730 × 80 = 58,400 litres, about 58 tonnes of water. An Olympic-size pool (50 m × 25 m, 2 m deep) holds 2,500,000 litres. Pour your whole lifetime in and it's only 2.3% full: a layer under 5 cm deep that wouldn't reach your ankles. To fill it you'd need about 43 lifetimes. 💧\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #maths #water #swimmingpool #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): would everything you drink in a lifetime fill an Olympic-size swimming pool? Daily drinks: healthdirect (Australian Government, reviewed Dec 2025) gives about 8 cups (2.1 L) of fluids a day for women and about 10 cups (2.6 L) for men, with 1 cup about 250 mL, from the NHMRC Nutrient Reference Values (Adequate Intake of fluids 2.1 and 2.6 L/day); the NHS says to aim for 6 to 8 cups or glasses of fluid a day. The film says 'about two litres' and 'about eight glasses' (8 × 250 mL = 2 L); needs vary with body size, heat and exercise, so every total is 'about'. Sum: 2 L × 365 = 730 L a year; 730 × 80 years = 58,400 L (80 years is the round lifetime used in sim-56-hair). A litre of water weighs a kilogram, so that is 58.4 tonnes (said 'fifty-eight tonnes') and 58.4 m³, a cube 3.88 m on a side (drawn to scale beside a person, chip 'Cube to scale · 3.9 m wide'). Pool: an Olympic-size pool is 50 m × 25 m; at the nominal 2 m depth that is 2,500 m³ = 2,500,000 L, the figure commonly used for 'an Olympic-size pool' (the older FINA facilities rules gave 2.0 m minimum depth). The film says 'an Olympic-size pool' and shows '50 m × 25 m × 2 m deep'. Note: the current World Aquatics event certification (in force 1 Jan 2024) requires a minimum depth of 2.5 m for Olympic Games and World Championships 50 m pools, so a pool at the Games holds more (3,125,000 L at 2.5 m) and the answer only gets smaller; the film does not claim to show a Games pool. Answer: 58,400 ÷ 2,500,000 = 2.3%; depth = 58.4 m³ ÷ (50 × 25 = 1,250 m²) = 0.0467 m = 4.7 cm (said 'under five centimetres', drawn to scale against a centimetre stick and a person's shoes; 'won't even reach your ankles'); 2,500,000 ÷ 58,400 = 42.8 (said 'about forty-three lifetimes'). All sums are asserted in audio_pool.py and in the page. Honest limits: the aquatic centre and city are invented; water drunk does not stay as one body of water, it is a running total. Voice: Kokoro (no Gemini key in this run and huggingface.co not reachable); every line passed the Whisper check.",
+   "sources": [
+    "https://www.healthdirect.gov.au/drinking-water-and-your-health",
+    "https://www.eatforhealth.gov.au/sites/default/files/2022-04/n35-water_0.pdf",
+    "https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/",
+    "https://resources.fina.org/fina/document/2025/11/04/519bd3d7-d991-45ba-9efb-b624d2d5dc36/WA-Event-Certification-Swimming.pdf",
+    "https://en.wikipedia.org/wiki/Olympic-size_swimming_pool"
+   ]
   }
  ]
 }

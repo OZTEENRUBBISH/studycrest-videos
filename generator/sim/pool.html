@@ -1,0 +1,170 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// Could you drink a whole swimming pool in a lifetime?  Told as a problem being solved, all of it at one aquatic centre (1 unit = 1 m):
+// about 2 litres of drinks a day (8 glasses of 250 mL: Australian Nutrient Reference Values via healthdirect, NHS "6 to 8 glasses");
+// 2 L x 365 = 730 L a year (730 one-litre bottles on the deck); x 80 years = 58,400 L = 58.4 m3 = 58.4 tonnes (a cube 3.88 m wide, to scale);
+// an Olympic-size pool, 50 m x 25 m at the nominal 2 m depth, holds 2,500,000 L, so a lifetime of water lies 58.4 / 1,250 = 4.7 cm deep
+// on its floor (to scale), and it takes 2,500,000 / 58,400 = about 43 lifetimes to fill it.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, fbm, mat, box, shadowAll, person, palm, umbrella, cloud, skyDome, overlay, capAt, proj, makePost, tower } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/48.3/*END*/;
+const L = /*L*/[0.35, 2.138, 4.522, 6.078, 8.072, 10.304, 11.814, 15.026, 17.65, 19.633, 21.875, 24.179, 26.939, 29.215, 32.08, 34.856, 36.818, 39.251, 42.565, 45.235]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.47, 5.87, "Start with just<br><em>one day</em>."], [6.03, 7.86, "You drink about<br><em>two litres</em> of water."], [8.02, 9.69, "That's about<br><em>eight glasses</em> a day."], [10.25, 11.6, "Now count<br>a <em>whole year</em>."], [11.76, 14.82, "<em>Two litres</em>, times three<br>hundred and sixty-five days."], [14.98, 17.04, "That's <em>seven hundred<br>and thirty</em> litres."], [17.6, 19.42, "Now keep drinking<br>for <em>eighty years</em>."], [19.58, 21.66, "Seven hundred and thirty,<br>times <em>eighty</em>."], [21.82, 23.97, "<em>Fifty-eight thousand<br>four hundred</em> litres."], [24.13, 26.23, "That's <em>fifty-eight tonnes</em><br>of water, through you."], [26.89, 29.0, "Now pour it into an<br><em>Olympic-size pool</em>."], [29.16, 31.38, "It holds <em>two point five<br>million</em> litres."], [32.03, 34.15, "Your whole life<br><em>barely covers the floor</em>!"], [34.81, 36.61, "It's under<br><em>five centimetres</em> deep."], [36.77, 38.54, "That won't even<br>reach your <em>ankles</em>."], [39.2, 41.85, "To fill it, you'd need about<br><em>forty-three lifetimes</em>."], [42.52, 44.73, "A lifetime of water.<br><em>Barely a puddle</em>."]]/*END*/;
+const DAYL = 2, YEARL = DAYL * 365, LIFEL = YEARL * 80, PL = 50, PW = 25, PD = 2, POOLL = PL * PW * PD * 1000, DEPTH = LIFEL / 1000 / (PL * PW), LIVES = POOLL / LIFEL, SIDE = Math.cbrt(LIFEL / 1000), PCT = LIFEL / POOLL * 100;
+if (YEARL !== 730 || LIFEL !== 58400 || POOLL !== 2500000 || Math.round(DEPTH * 1000) !== 47 || Math.round(LIVES) !== 43 || Math.abs(SIDE - 3.88) > 0.01 || PCT.toFixed(1) !== '2.3') throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:548px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.76);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.7),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{background:rgba(8,12,30,.6);padding:8px 16px 10px;border-radius:14px;white-space:nowrap}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const labs = [0, 1, 2].map(() => { const l = document.createElement('div'); l.className = 'lab'; O.labels.appendChild(l); return l; });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xd5e8fa, 160, 1300);
+const cam = new THREE.PerspectiveCamera(48, W / H, 0.05, 4000);
+const sky = skyDome(0x2a6bd0, 0xa6d2ff, 0xdfeeff); world.add(sky); const hemi = new THREE.HemisphereLight(0xe6f0ff, 0x6a6a55, 1.1); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+const cyl = (r0, r1, h, col, n = 10, opt) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), mat(col, opt)); m.castShadow = true; m.receiveShadow = true; return m; };
+const basic = (col, o = {}) => new THREE.MeshBasicMaterial({ color: col, ...o });
+const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const g = new THREE.Group(); world.add(g);
+const HX = PW / 2, HZ = PL / 2, DECK = 0xd9d2c2;
+
+// =====================================================  the aquatic centre: the empty pool, the deck, the grandstand and the park around it
+{ const R = rng(58);
+  for (const [w, d, x, z] of [[600, 1400, -324, 0], [600, 1400, 324, 0], [48, 665, 0, 367.5], [48, 665, 0, -367.5]]) { const gr = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), mat(0x7fae62)); gr.position.set(x, -0.3, z); gr.receiveShadow = true; g.add(gr); }
+  for (const sx of [-1, 1]) g.add(box(11.3, 0.4, 70, DECK, sx * 18.35, -0.2, 0));
+  for (const sz of [-1, 1]) g.add(box(25.4, 0.4, 9.8, DECK, 0, -0.2, sz * 30.1));
+  // the basin: tiled floor with lane lines, walls, white coping
+  const ft = canvasTex(500, 1000, (x) => { x.fillStyle = '#c4ecf4'; x.fillRect(0, 0, 500, 1000); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1.5; for (let i = 0; i <= 25; i++) { x.beginPath(); x.moveTo(i * 20, 0); x.lineTo(i * 20, 1000); x.stroke(); } for (let j = 0; j <= 50; j++) { x.beginPath(); x.moveTo(0, j * 20); x.lineTo(500, j * 20); x.stroke(); }
+    x.fillStyle = '#1d3f8f'; for (let i = 0; i < 8; i++) { const px = (3.75 + 2.5 * i) * 20; x.fillRect(px - 2.5, 40, 5, 920); x.fillRect(px - 10, 40, 20, 5); x.fillRect(px - 10, 955, 20, 5); } });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(PW, PL).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: ft })); floor.position.y = -PD; floor.receiveShadow = true; g.add(floor);
+  for (const sx of [-1, 1]) { g.add(box(0.2, PD, PL + 0.4, 0xb2e2ee, sx * (HX + 0.1), -PD / 2, 0)); g.add(box(0.5, 0.06, PL + 1.0, 0xf6f6f2, sx * (HX + 0.25), 0.03, 0)); }
+  for (const sz of [-1, 1]) { g.add(box(PW + 0.4, PD, 0.2, 0xb2e2ee, 0, -PD / 2, sz * (HZ + 0.1))); g.add(box(PW + 1.0, 0.06, 0.5, 0xf6f6f2, 0, 0.03, sz * (HZ + 0.25))); }
+  // depth marks on the wall, starting blocks, ladders, backstroke flags
+  for (let i = 0; i < 8; i++) { const x = -8.75 + 2.5 * i; g.add(box(0.6, 0.45, 0.7, 0xf2f2f2, x, 0.28, HZ + 0.6)); g.add(box(0.62, 0.06, 0.72, [0x2f56d6, 0xe2574c, 0xf2c94c, 0x2bb673][i % 4], x, 0.53, HZ + 0.6)); g.add(box(0.25, 1.1, 0.03, 0x1d3f8f, x, -0.7, -HZ + 0.02)); g.add(box(0.25, 1.1, 0.03, 0x1d3f8f, x, -0.7, HZ - 0.02)); }
+  for (const [x, z] of [[HX - 0.05, 18], [HX - 0.05, -18], [-HX + 0.05, 18], [-HX + 0.05, -18]]) for (const dz of [-0.3, 0.3]) { const r = box(0.06, 1.0, 0.06, 0xc8ccd2, x + Math.sign(x) * 0.3, 0.5, z + dz, { metalness: 0.8, roughness: 0.3 }); g.add(r); g.add(box(0.06, 2.0, 0.06, 0xc8ccd2, x - Math.sign(x) * 0.08, -0.4, z + dz, { metalness: 0.8, roughness: 0.3 })); g.add(box(0.5, 0.06, 0.06, 0xc8ccd2, x + Math.sign(x) * 0.1, 1.0, z + dz, { metalness: 0.8, roughness: 0.3 })); }
+  for (const z of [-20, 20]) { for (const sx of [-1, 1]) g.add(box(0.1, 2.4, 0.1, 0xf2f2f2, sx * 13.6, 1.2, z)); g.add(box(27.2, 0.03, 0.03, 0xffffff, 0, 2.38, z)); for (let i = 0; i < 44; i++) { const f = box(0.34, 0.3, 0.02, [0xe2574c, 0xffffff, 0x2f56d6, 0xf2c94c][i % 4], -13 + i * 0.6 + 0.3, 2.2, z); f.castShadow = false; g.add(f); } }
+  // the grandstand with a few people, and a lifeguard's chair
+  for (let i = 0; i < 6; i++) { const h = 0.55 * (i + 1) + 0.3; g.add(box(1.6, h, 58, 0xb9bcc0, -25.6 - i * 1.6, -0.3 + h / 2, 0)); const s = box(0.55, 0.12, 57, i % 2 ? 0x2f56d6 : 0x3f6ae0, -25.6 - i * 1.6 - 0.3, -0.3 + h + 0.06, 0); s.castShadow = false; g.add(s); }
+  g.add(box(0.4, 6, 58, 0xe9e6df, -35.4, 2.7, 0)); g.add(box(11, 0.3, 58, 0xf4f4f6, -30.4, 6.4, 0)); for (let i = 0; i < 7; i++) g.add(box(0.25, 6.4, 0.25, 0xb8bcc4, -25.2, 2.9, -27 + i * 9));
+  for (let i = 0; i < 22; i++) { const tier = Math.floor(R() * 6), p = person(R, 'sit'); p.position.set(-25.7 - tier * 1.6 - 0.25, 0.55 * (tier + 1) - 0.02, -26 + R() * 52); p.rotation.y = Math.PI / 2; p.userData.pose(0, 'sit'); g.add(p); }
+  { const c = new THREE.Group(); for (const [x, z] of [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]]) c.add(box(0.08, 2.2, 0.08, 0xf2f2f2, x, 1.1, z)); c.add(box(1.0, 0.1, 1.0, 0xf2f2f2, 0, 2.2, 0)); c.add(box(1.0, 0.9, 0.1, 0xe2574c, 0, 2.7, -0.45)); for (let k = 0; k < 4; k++) c.add(box(0.7, 0.05, 0.08, 0xf2f2f2, 0, 0.5 + k * 0.45, 0.42)); const lg = person(rng(4), 'sit', { shirt: 0xe2574c, pants: 0xe2574c, shorts: true }); lg.position.set(0, 2.25, -0.1); lg.userData.pose(0, 'sit'); c.add(lg); c.position.set(-15.2, 0, -6); c.rotation.y = Math.PI / 2; g.add(shadowAll(c)); }
+  // umbrellas and loungers, bins, a few people on the deck
+  for (const [x, z] of [[21.3, -21], [21.3, -27], [21.5, 30.5], [-20.5, 30], [-20.5, -30]]) { const u = umbrella(R); u.position.set(x, 0, z); g.add(u); for (const dz of [-0.9, 0.9]) { g.add(box(0.7, 0.12, 1.9, 0xffffff, x - 1.3, 0.3, z + dz)); g.add(box(0.7, 0.5, 0.1, 0xffffff, x - 1.3, 0.5, z + dz - 0.9)); g.add(box(0.6, 0.04, 1.2, [0x2f56d6, 0xf2994a, 0x2bb673][Math.floor(R() * 3)], x - 1.3, 0.38, z + dz + 0.1)); } }
+  for (const [x, z, ry] of [[-17, 14, 0.4], [-18.5, 15, -2.6], [-16, -20, 1.2], [3, 31.5, 3.0], [-4, -30, 0.2], [20, -33, 2.2], [-19, 2, 1.6]]) { const p = person(R, 'stand'); p.position.set(x, 0, z); p.rotation.y = ry; g.add(p); }
+  // light towers at the corners, the clubhouse, the city behind, trees and palms, clouds
+  for (const [x, z] of [[30, 40], [30, -40], [-40, 40], [-40, -40]]) { g.add(box(0.5, 22, 0.5, 0x8a9097, x, 10.7, z)); const b = box(4.4, 2.2, 0.4, 0x3a3f47, x, 22.4, z); b.rotation.y = Math.atan2(-x, -z); g.add(b); for (let i = 0; i < 8; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.7, 0.1), basic(0xfff6d8)); l.position.set((i % 4 - 1.5) * 1.0, (i < 4 ? 0.5 : -0.5), 0.22); b.add(l); } }
+  { const c = tower(R, 46, 7, 12, { style: 'white' }); c.position.set(0, -0.3, -50); g.add(c); g.add(box(48, 0.5, 14, 0x2f6f73, 0, 6.95, -50)); }
+  for (let i = 0; i < 26; i++) { const w = 16 + R() * 16, t = tower(R, w, 24 + Math.pow(R(), 1.6) * 110, 16 + R() * 14, {}); t.position.set(-330 + i * 26 + R() * 8, -0.3, -150 - R() * 130); g.add(t); }
+  for (let i = 0; i < 14; i++) { const w = 16 + R() * 14, t = tower(R, w, 20 + Math.pow(R(), 1.8) * 70, 16 + R() * 12, {}); t.position.set(-150 - R() * 170, -0.3, -110 + i * 26 + R() * 8); t.rotation.y = Math.PI / 2; g.add(t); }
+  const tree = (x, z) => { const t = new THREE.Group(), s = 0.9 + R() * 0.7, tr = cyl(0.2, 0.26, 2.6, 0x6b4a2c, 6); tr.position.y = 1.3; t.add(tr); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7 - k * 0.3 + R() * 0.5, 1), mat([0x3fa35a, 0x2e8b4a, 0x4fb267][Math.floor(R() * 3)])); c.position.set((R() - 0.5) * 1.2, 3.4 + k * 1.0, (R() - 0.5) * 1.2); c.castShadow = true; t.add(c); } t.scale.setScalar(s); t.position.set(x, -0.3, z); g.add(t); };
+  for (let i = 0; i < 26; i++) { tree(-45 - R() * 60, -90 + i * 8 + R() * 4); tree(30 + R() * 50, -100 + i * 7 + R() * 4); tree(-80 + i * 7 + R() * 4, -64 - R() * 40); }
+  for (const [x, z] of [[34, -30], [35, -14], [34, 2], [35, 18], [33.5, 36], [-22.5, 38.5], [-8, 39], [9, 38.5]]) { const p = palm(R); p.position.set(x, -0.3, z); g.add(p); }
+  { const Rc = rng(3); for (let i = 0; i < 12; i++) { const c = cloud(Rc); c.position.set((Rc() - 0.5) * 900, 150 + Rc() * 90, -250 - Rc() * 700); c.scale.setScalar(2 + Rc() * 2.5); g.add(c); } }
+}
+// the table by the pool with eight glasses and a jug
+const TBL = V(17, 0, 20), glasses = [];
+{ g.add(box(1.7, 0.06, 0.85, 0xf4f1ea, TBL.x, 0.75, TBL.z)); for (const [dx, dz] of [[-0.75, -0.35], [0.75, -0.35], [-0.75, 0.35], [0.75, 0.35]]) g.add(box(0.06, 0.74, 0.06, 0x8a9097, TBL.x + dx, 0.37, TBL.z + dz));
+  const gm = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }), wm = new THREE.MeshStandardMaterial({ color: 0x35a6f0, transparent: true, opacity: 0.88, roughness: 0.1, emissive: 0x0a4a8a, emissiveIntensity: 0.3 });
+  for (let i = 0; i < 8; i++) { const gl = new THREE.Group(), sh = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.115, 14, 1, true).translate(0, 0.0575, 0), gm), wt = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.028, 1, 14).translate(0, 0.5, 0), wm), bs = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.006, 14), mat(0xdfeaf2)); sh.renderOrder = 2; wt.castShadow = true; gl.add(bs); gl.add(wt); gl.add(sh);
+    gl.position.set(TBL.x - 0.45 + (i % 4) * 0.3, 0.782, TBL.z + (i < 4 ? 0.2 : -0.08)); g.add(gl); glasses.push(wt); }
+  const jug = cyl(0.07, 0.08, 0.26, 0xdfeaf2, 12, { transparent: true, opacity: 0.55 }); jug.position.set(TBL.x + 0.66, 0.91, TBL.z - 0.2); g.add(jug); g.add(box(0.03, 0.14, 0.03, 0xdfeaf2, TBL.x + 0.76, 0.93, TBL.z - 0.2)); }
+// a year of drinks: 730 one-litre bottles on the deck, 10 across and 73 rows deep
+const NB = YEARL, bottles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 8).translate(0, 0.1, 0), new THREE.MeshLambertMaterial({ color: 0x5cbcf5, emissive: 0x0d4f96, emissiveIntensity: 0.25 }), NB), caps = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.05, 6).translate(0, 0.225, 0), mat(0xf4f6fa), NB);
+bottles.castShadow = true; g.add(bottles); g.add(caps); const BZ0 = 12, bpos = (i) => V(15.37 + (i % 10) * 0.14, 0, BZ0 - Math.floor(i / 10) * 0.14);
+// the water: one block that is the lifetime cube on the deck, then the film on the pool floor, then the full pool
+const waterM = new THREE.MeshStandardMaterial({ color: 0x1e9be0, transparent: true, opacity: 0.8, roughness: 0.1, metalness: 0.05, emissive: 0x0a4a8a, emissiveIntensity: 0.28 });
+const water = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), waterM); water.receiveShadow = true; g.add(water);
+const CUBE = V(17.5, 0, -10), DROP = V(9.5, -PD, -10);
+const ropes = new THREE.Group(); for (let i = 0; i < 9; i++) for (let k = 0; k < 25; k++) { const r = box(0.14, 0.14, 2, k % 2 ? 0xffffff : [0x2f56d6, 0xe2574c, 0xf2c94c][i % 3], -10 + 2.5 * i, 0, -24 + k * 2); r.castShadow = false; ropes.add(r); } g.add(ropes);
+// the depth stick for the close-up: a tick every centimetre
+const stick = new THREE.Group(); { const tx = canvasTex(128, 1024, (x) => { x.fillStyle = '#fff7d6'; x.fillRect(0, 0, 128, 1024); x.fillStyle = '#1b2233'; const pc = 1024 / 32; for (let c = 0; c <= 32; c++) { const y = 1024 - c * pc; x.fillRect(128 - (c % 5 === 0 ? 70 : 38), y - (c % 5 === 0 ? 3 : 1.5), 70, c % 5 === 0 ? 6 : 3); } x.font = '800 44px Inter, Arial'; x.textBaseline = 'middle'; for (let c = 5; c <= 30; c += 5) x.fillText(String(c), 6, 1024 - c * pc); });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.32, 0.02), [mat(0xe8dfb8), mat(0xe8dfb8), mat(0xe8dfb8), mat(0xe8dfb8), new THREE.MeshLambertMaterial({ map: tx }), mat(0xe8dfb8)]); m.position.y = 0.16; m.castShadow = true; stick.add(m); g.add(stick); }
+// you
+const hero = person(rng(2), 'stand', { shirt: 0xf2994a, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x3b2416, shoe: 0xf4f4f6 }); hero.scale.setScalar(1.0); g.add(hero);
+const handGlass = new THREE.Group(); { const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.034, 0.13, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false })); const wt = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.031, 0.09, 12), new THREE.MeshStandardMaterial({ color: 0x35a6f0, emissive: 0x0a4a8a, emissiveIntensity: 0.3 })); wt.position.y = -0.015; handGlass.add(wt); handGlass.add(sh); handGlass.position.set(0, -0.66, 0.05); hero.userData.aR.add(handGlass); }
+g.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') { o.castShadow = false; o.receiveShadow = false; } });
+const post = makePost(renderer, world, cam, { bloom: 0.24, bloomThreshold: 0.92, warm: 0.02, sat: 1.16 });
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = V(1, 1, 1);
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { day: L[2] - 0.3, year: L[5] - 0.3, life: L[8] - 0.3, pour: L[12] - 0.3, air: L[13] - 0.25, close: L[15] - 0.3, fill: L[17] - 0.3, sum: L[18] - 0.3, end: L[19] - 0.25 };
+function camPath(keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const glassU = (t) => seg(t, L[3] + 0.4, L[5] - 0.7), bottleU = (t) => easeIO(seg(t, L[5] + 0.3, L[7] + 1.2)), yearsU = (t) => easeIO(seg(t, L[8] + 0.4, L[10] + 1.3)), spreadU = (t) => easeIO(seg(t, L[12] + 1.7, L[14] + 0.9)), fillU = (t) => easeIO(seg(t, L[17] + 0.4, L[18] - 0.2));
+const WIDE = [V(25, 15.5, 51), V(1.5, -1, 3), 50];
+function frame(t) {
+  let focus = V(0, 0, 0), sr = 46; const hu = hero.userData; hero.visible = true; handGlass.visible = false; hu.pose(t * 1.4, 'stand'); hu.aR.rotation.z = 0; hu.aL.rotation.z = 0;
+  if (t < T.day) { camPath([[0, WIDE[0], WIDE[1], WIDE[2]], [T.day, V(22, 11.5, 45), V(3, -0.6, 6), 50]], t); hero.position.set(14.6, 0, 28.2); hero.rotation.y = 0.5; }
+  else if (t < T.year) { camPath([[T.day, V(18.25, 1.62, 22.15), V(16.92, 0.98, 20), 44], [T.year, V(18.0, 1.5, 21.75), V(16.95, 0.95, 20), 44]], t); hero.position.set(16.55, 0, 18.7); hero.rotation.y = 0.2; focus = V(17, 0.8, 20); sr = 5; }
+  else if (t < T.life) { camPath([[T.year, V(19.0, 2.7, 15.4), V(16.0, 0.2, 8.6), 50], [T.life, V(18.7, 3.6, 16.2), V(16.0, 0.1, 7.6), 50]], t); hero.position.set(17.75, 0, 11.3); hero.rotation.y = -1.75; focus = V(16.3, 0, 8); sr = 9; }
+  else if (t < T.air) { camPath([[T.life, V(26.5, 2.6, 0.2), V(16.6, 1.7, -9.0), 50], [L[11] + 0.5, V(28.2, 3.6, 2.4), V(16.4, 2.0, -9.2), 50], [T.pour + 0.2, V(28.2, 3.6, 2.4), V(16.4, 2.0, -9.2), 50], [T.air, V(29, 12, 5), V(9, -1.4, -9.5), 50]], t); hero.position.set(15.0, 0, -6.6); hero.rotation.y = 2.4 + 0.5 * smooth(seg(t, T.pour, T.pour + 1.2)); focus = V(15, 0, -9); sr = 16; }
+  else if (t < T.close) { camPath([[T.air, V(15, 56, 33), V(0, -2, -1), 50], [T.close, V(13, 52, 30), V(0, -2, -1), 50]], t); hero.position.set(15.0, 0, -6.6); hero.rotation.y = 2.9; }
+  else if (t < T.fill) { camPath([[T.close, V(0.9, -0.85, 11.4), V(1.55, -1.3, 6), 40], [L[15] + 0.9, V(1.0, -0.95, 11.0), V(1.6, -1.34, 6), 40], [L[16] + 0.1, V(1.7, -1.42, 9.5), V(2.15, -1.74, 6), 40], [T.fill, V(1.8, -1.48, 9.2), V(2.15, -1.76, 6), 40]], t); hero.position.set(2.05, -PD, 6); hero.rotation.y = 0.35; focus = V(2.2, -PD, 6); sr = 5; }
+  else { camPath([[T.fill, V(22, 11.5, 45), V(3, -0.6, 6), 50], [DUR, WIDE[0], WIDE[1], WIDE[2]]], t); hero.position.set(14.6, 0, 28.2); hero.rotation.y = 0.5; }
+  if (t < T.day || t >= T.fill) { handGlass.visible = true; const a = -1.35 - 0.85 * Math.pow(Math.max(0, Math.sin(t * 1.5 - 0.6)), 3); hu.aR.rotation.x = a; handGlass.rotation.x = -a; }
+  if (t >= T.life && t < T.pour) { hu.aL.rotation.x = -0.9 - 0.5 * yearsU(t); }
+  { const r = sr; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: r * 8 }); sun.shadow.camera.updateProjectionMatrix(); sun.target.position.copy(focus); sun.position.copy(V(7, 10, 5.5)).normalize().multiplyScalar(r * 3).add(focus); sun.target.updateMatrixWorld(); }
+  sky.position.copy(cam.position);
+  // eight glasses fill one after another
+  { const u = glassU(t) * 8; glasses.forEach((w, i) => { const f = t < T.day ? 0 : clamp(u - i); w.scale.y = Math.max(0.001, 0.074 * easeOut(f)); w.visible = f > 0.01; }); }
+  // 730 bottles pop up, two for each day
+  { const on = t >= T.year && t < T.life; bottles.visible = caps.visible = on; if (on) { const n = bottleU(t) * (NB + 12); for (let i = 0; i < NB; i++) { const k = easeOut(clamp((n - i) / 12)); _s.set(k, k, k); _m.compose(bpos(i), _q, _s); bottles.setMatrixAt(i, _m); caps.setMatrixAt(i, _m); } bottles.instanceMatrix.needsUpdate = true; caps.instanceMatrix.needsUpdate = true; } }
+  // the water block: cube of a lifetime -> slides in and drops -> spreads over the floor -> the pool fills
+  water.visible = t >= T.life + 0.5; ropes.visible = false; waterM.opacity = 0.8;
+  if (t < T.pour + 0.6) { const s = Math.max(0.02, Math.cbrt(YEARL / 1000 * 80 * yearsU(t))); water.scale.set(s, s, s); water.position.copy(CUBE); }
+  else if (t < T.fill) { const sl = easeIO(seg(t, L[12] + 0.3, L[12] + 1.2)), dr = easeIn(seg(t, L[12] + 1.2, L[12] + 1.7)), u = spreadU(t), wx = Math.min(PW, SIDE * Math.pow(PW / SIDE, u)), wz = SIDE * Math.pow(PL / SIDE, u), h = LIFEL / 1000 / (wx * wz);
+    const cx = sl < 1 ? lerp(CUBE.x, DROP.x, sl) : clamp(DROP.x, -HX + wx / 2, HX - wx / 2), cz = clamp(DROP.z, -HZ + wz / 2, HZ - wz / 2);
+    water.scale.set(wx, h, wz); water.position.set(cx, lerp(0, -PD, dr) + 0.002, cz); }
+  else { const f = fillU(t), h = lerp(DEPTH, PD - 0.12, f); water.scale.set(PW, h, PL); water.position.set(0, -PD + 0.002, 0); ropes.visible = f > 0.5; ropes.position.y = -PD + h + 0.02; waterM.opacity = lerp(0.8, 0.9, f); }
+  stick.visible = t >= T.close && t < T.fill; stick.position.set(2.5, -PD, 6.2); stick.rotation.y = -0.05;
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const num = (v) => Math.round(v).toLocaleString('en-US');
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b)), r = (k, d, html) => row(seg(t, L[k] + d, L[k] + d + 0.3), html);
+  const ta = t < T.day - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, L[2] - 0.7, L[2] - 0.3)) : 0;
+  O.set(O.title, 'Could you <em>drink</em><br>a whole<br><em>swimming pool</em>?'); O.show(O.title, ta); O.title.style.top = '330px'; O.title.style.fontSize = '84px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; if (t >= T.day && t < T.year) { chip = '8 glasses · 250 mL each'; cha = win(T.day + 0.3, T.year); } else if (t >= T.year && t < T.life) { chip = '730 one-litre bottles'; cha = win(T.year + 0.3, T.life); } else if (t >= T.life && t < T.pour) { chip = 'Cube to scale · 3.9 m wide'; cha = win(L[10], T.pour); } else if (t >= T.air && t < T.close) { chip = 'Pool and water to scale'; cha = win(T.air + 0.3, T.close); } else if (t >= T.close && t < T.fill) { chip = 'Depth to scale'; cha = win(T.close + 0.3, T.fill); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-170px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '25px'; O.chip.firstChild.style.letterSpacing = '3px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (t >= T.day && t < T.year) { ca2 = win(L[3] + 0.3, T.year); html = '<div class="h">One day</div>' + r(3, 0.5, 'About <b>2 litres</b> of drinks') + r(4, 0.4, '8 glasses × 250 mL') + r(4, 1.0, '= <b>2 L</b> a day'); }
+  else if (t >= T.year && t < T.life) { ca2 = win(L[6] + 0.2, T.life); html = '<div class="h">One year</div>' + r(6, 0.4, '2 L × 365 days') + r(7, 0.4, '= <b>730 L</b> a year'); }
+  else if (t >= T.life && t < T.pour) { ca2 = win(L[9] + 0.2, T.pour); html = '<div class="h">One lifetime</div>' + r(9, 0.4, '730 L × 80 years') + r(10, 0.4, '= <b>58,400 L</b>') + r(11, 0.5, '≈ <b>58 tonnes</b> of water'); }
+  else if (t >= T.pour && t < T.close) { ca2 = win(L[12] + 0.9, T.close); html = '<div class="h">Olympic-size pool</div>' + r(12, 1.1, '50 m × 25 m × 2 m deep') + r(13, 0.5, '= <b>2,500,000 L</b>') + r(14, 0.5, 'Your lifetime: <b>2.3%</b>'); }
+  else if (t >= T.close && t < T.fill) { ca2 = win(L[15] + 0.2, T.fill); html = '<div class="h">How deep?</div>' + r(15, 0.4, '58.4 m³ ÷ 1,250 m²') + r(15, 1.0, '= <b>4.7 cm</b> deep'); }
+  else if (t >= T.fill && t < T.sum) { ca2 = win(L[17] + 0.3, T.sum); html = '<div class="h">To fill it</div>' + r(17, 0.5, '2,500,000 ÷ 58,400') + r(17, 1.2, '≈ <b>43 lifetimes</b>'); }
+  else if (t >= T.sum && t < T.end) { ca2 = win(T.sum + 0.1, T.end + 0.3); html = '<div class="h">Your water, added up</div>' + r(18, 0.2, 'One day: <b>2 L</b>') + r(18, 0.7, 'A lifetime: <b>58,400 L</b>') + r(18, 1.2, 'One pool: <b>2,500,000 L</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // the HUD: a running count in every scene
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '830px';
+  if (t < T.day) { O.hudSet('A lifetime of drinks', '? litres', 'Would it fill the pool?'); ha = win(L[0] + 0.6, T.day); }
+  else if (t < T.year) { const u = glassU(t); O.hudSet('Today', (DAYL * u).toFixed(2) + ' L', 'Glass ' + Math.min(8, Math.floor(u * 8) + 1) + ' of 8'); ha = win(T.day + 0.3, T.year); }
+  else if (t < T.life) { const n = Math.min(NB, Math.round(bottleU(t) * NB)); O.hudSet('This year', num(n) + ' L', 'Day ' + Math.max(1, Math.ceil(n / 2)) + ' of 365'); ha = win(T.year + 0.3, T.life); }
+  else if (t < T.pour) { const y = 80 * yearsU(t); O.hudSet('Your lifetime', num(Math.round(YEARL * y / 10) * 10) + ' L', 'Year ' + Math.max(1, Math.round(y)) + ' of 80'); ha = win(T.life + 0.3, T.pour); }
+  else if (t < T.close) { O.hudSet('Pool filled', t >= L[14] ? '2.3%' : '?', '58,400 of 2,500,000 L'); ha = win(L[13], T.close); O.hud.style.top = '860px'; }
+  else if (t < T.fill) { O.hudSet('Water depth', '4.7 cm', 'One lifetime · in the pool'); ha = win(T.close + 0.3, T.fill); }
+  else if (t < T.end) { const f = fillU(t), n = Math.max(1, Math.round(lerp(1, 43, f))); O.hudSet('Lifetimes poured in', String(n), f >= 1 ? 'Now the pool is full' : 'Still filling…'); ha = win(T.fill + 0.3, T.end); }
+  O.show(O.hud, ha);
+  // labels: the size of the pool from above, the water line on the depth stick
+  const set = (el, on, p, html, dx, dy) => { if (on > 0) { const [x, y] = proj(p, cam); el.innerHTML = html; el.style.left = (x + dx) + 'px'; el.style.top = (y + dy) + 'px'; } el.style.opacity = on; el.style.visibility = on > 0.001 ? 'visible' : 'hidden'; };
+  const air = t >= T.air && t < T.close ? win(T.air + 0.3, T.close) : 0, cl = t >= T.close && t < T.fill ? win(L[15] + 1.4, T.fill) : 0;
+  if (cl > 0) { set(labs[0], cl, V(2.5, -PD, 6.24), '<b>4.7 cm</b>', -150, 34); set(labs[1], 0, V(0, 0, 0), '', 0, 0); set(labs[2], 0, V(0, 0, 0), '', 0, 0); }
+  else { set(labs[0], air, V(HX, 0, 3), '<b>50 m long</b>', -250, -36); set(labs[1], air, V(0, 0, 7), '<b>25 m wide</b>', -120, -36); set(labs[2], 0, V(0, 0, 0), '', 0, 0); }
+  let fl = 0; for (const [a, d, kk] of [[T.day, 0.35, 0.8], [T.year, 0.35, 0.8], [T.life, 0.35, 0.8], [T.air, 0.35, 0.7], [L[14] + 0.25, 0.25, 0.3], [T.close, 0.35, 0.8], [T.fill, 0.35, 0.8]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>
