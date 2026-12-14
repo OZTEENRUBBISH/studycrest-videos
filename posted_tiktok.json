@@ -630,13 +630,13 @@
    "kind": "sim",
    "due_at": "2026-12-15T18:00:00+11:00",
    "buffer_post_id": "6b2001628f81ea77ce78458e"
+  },
+  {
+   "file": "studycrest-83-fix-engineering-torque-cm",
+   "kind": "fix",
+   "due_at": "2026-12-15T12:00:00+11:00",
+   "buffer_post_id": "6b2017743cf0e436772f702e"
   }
  ],
- "making": [
-  {
-   "key": "engineering-torque-cm",
-   "status": "making",
-   "claimed_at": "2026-12-15T03:14:00+11:00"
-  }
- ]
+ "making": []
 }
