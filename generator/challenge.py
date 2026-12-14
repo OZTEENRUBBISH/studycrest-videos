@@ -203,6 +203,15 @@ CH = {
     fix_say="Sort them, and the median is five.", fix_show="Sort them, and the median is 5.",
     result=["*5*,", "not 9."],
     hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#statistics #maths #median #statsstudent"),
+ # KE = 0.5 x m x v² = 0.5 x 2 x 3² = 0.5 x 2 x 9 = 9 J. Wrong: 0.5 x 2 x 3 = 3 J (the speed not squared).
+ "physics-kinetic-energy": dict(tag="PHYSICS · KINETIC ENERGY", hook="looks-right",
+    q="A 2 kg ball moves at 3 m/s. Find its kinetic energy.",
+    lines=["KE = 0.5 × m × v²", "= 0.5 × 2 × 3", "= 3 J"], wrong=1,
+    hint="v² is 3 × 3 = 9, not 3", fix="= 0.5 × 2 × 9", final="= 9 J",
+    why="The speed has to be squared.", why_show="The speed has to be squared.",
+    fix_say="Square it, and the answer is nine.", fix_show="Square it, and the answer is 9 J.",
+    result=["*9 J*,", "not 3 J."],
+    hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#physics #physicsstudent #kineticenergy #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
