@@ -624,6 +624,12 @@
    "kind": "fix",
    "due_at": "2026-12-15T06:00:00+11:00",
    "buffer_post_id": "6b1ffa45fbcd0651a0c1d9cb"
+  },
+  {
+   "file": "sim-58-pool",
+   "kind": "sim",
+   "due_at": "2026-12-15T18:00:00+11:00",
+   "buffer_post_id": "6b2001628f81ea77ce78458e"
   }
  ],
  "making": []
