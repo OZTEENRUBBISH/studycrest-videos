@@ -212,6 +212,15 @@ CH = {
     fix_say="Square it, and the answer is nine.", fix_show="Square it, and the answer is 9 J.",
     result=["*9 J*,", "not 3 J."],
     hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#physics #physicsstudent #kineticenergy #stem"),
+ # y = x² − 4 at x = −3: (−3)² = 9, 9 − 4 = 5. Wrong: −9 − 4 = −13 (the square of a negative left negative).
+ "maths-negative-square": dict(tag="MATHS · SUBSTITUTION", hook="teacher",
+    q="Find the value of y = x² − 4 when x = −3.",
+    lines=["y = x² − 4", "= −9 − 4", "= −13"], wrong=1,
+    hint="(−3) × (−3) is +9, not −9", fix="= 9 − 4", final="= 5",
+    why="Squaring a negative gives a positive.", why_show="Squaring a negative gives a positive.",
+    fix_say="Fix it, and the answer is five.", fix_show="Fix it, and the answer is 5.",
+    result=["*5*,", "not −13."],
+    hook_caption="Your teacher would take marks here. Where?", hashtags="#maths #mathstudent #algebra #gcsemaths"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
