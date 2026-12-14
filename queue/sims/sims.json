@@ -773,6 +773,16 @@
     "https://resources.fina.org/fina/document/2025/11/04/519bd3d7-d991-45ba-9efb-b624d2d5dc36/WA-Event-Certification-Swimming.pdf",
     "https://en.wikipedia.org/wiki/Olympic-size_swimming_pool"
    ]
+  },
+  {
+   "file": "sim-59-sleep.mp4",
+   "title": "How many years of your life will you spend asleep?",
+   "made": "2026-12-15",
+   "caption": "Add up every night you'll ever sleep. How many years is that? Work it out: most adults need about 8 hours a night (some need 7, some need 9). 8 hours out of 24 is one third of every day. 8 × 365 = 2,920 hours a year, which is about 122 days: four whole months in bed. Keep going for 80 years and a third of them, nearly 27 years, are spent asleep. Even at 7 hours a night it's about 23 years. And as a newborn you slept even more: 14 to 17 hours a day. 😴\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #humanbody #sleep #maths #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): add up every night; how many years of an 80-year life are spent asleep? Sleep needed: the CDC's 'About Sleep' table (page dated 15 May 2024) recommends '7 or more hours' a day for adults aged 18 to 60, '7–9 hours' at 61 to 64 and '7–8 hours' at 65 and over; teens 13 to 17 need '8–10 hours' and newborns (0 to 3 months) '14–17 hours'. The film says 'most adults need about eight hours' and 'some need seven, some need nine', and shows 'Adults need 7 to 9'. Sums: 8 ÷ 24 = one third of a day (8 of the 24 hour blocks on the wall, 10 pm to 6 am, chosen only as an example night); 8 × 365 = 2,920 hours a year (said 'almost three thousand'), = 121.7 days, a third of the year (said 'four whole months', shown '≈ 122 days = 4 months'); one third of 80 years = 26.7 years (said 'nearly twenty-seven', shown 26.7; 80 years is the round lifetime used in sim-56-hair and sim-58-pool); at 7 hours a night 80 × 7 ÷ 24 = 23.3 years (said 'twenty-three years'), at 9 hours 30 years (HUD '23 to 30 years at 7 to 9 hours'); 80 − 26.7 = 53.3 years awake (said 'fifty-three'). Newborn: 'fourteen hours a day, or more' from the CDC's 14 to 17 hours. All sums are asserted in audio_sleep.py and in the page. Honest limits: the total assumes the same 8 hours every night for a whole life, while children and teenagers need more than adults (so the real share is, if anything, a little higher) and many adults get less than they need; the room and city are invented. A planned line about time spent dreaming was dropped because its source (NINDS) could not be opened in this run. Voice: Kokoro (no Gemini key in this run and huggingface.co not reachable); every line passed the Whisper check.",
+   "sources": [
+    "https://www.cdc.gov/sleep/about/index.html"
+   ]
   }
  ]
 }
