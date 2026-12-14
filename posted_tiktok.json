@@ -632,5 +632,11 @@
    "buffer_post_id": "6b2001628f81ea77ce78458e"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "engineering-torque-cm",
+   "status": "making",
+   "claimed_at": "2026-12-15T03:14:00+11:00"
+  }
+ ]
 }
