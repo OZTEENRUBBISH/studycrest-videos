@@ -1,0 +1,191 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How many times does your bike wheel turn on the way to school?  Told as a problem being solved, on one suburban street (1 unit = 1 m):
+// the wheel is 66 cm across with its tyre (a "26 inch" wheel), so one turn carries the bike pi x 0.66 = 2.07 m (wheel, ruler and roll to scale);
+// 5,000 m / 2.07 m = 2,411 turns; at 15 km/h that is 2 turns a second. A painted spot on the tyre traces a cycloid: at rest for an instant
+// where it touches the road, twice the bike's speed at the top, and each arch is 8r = 2.64 m long, 4/pi = 1.27 times the 2.07 m the bike moves,
+// so on a 5 km ride the spot travels 6.37 km. The wheel really rolls without slipping in every shot (angle = distance / radius).
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, cloud, skyDome, overlay, capAt, proj, makePost, tower, lamp } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/47.8/*END*/;
+const L = /*L*/[0.35, 2.277, 4.885, 6.579, 9.17, 11.816, 14.891, 16.893, 20.146, 22.937, 25.867, 28.143, 30.687, 32.961, 35.975, 38.182, 41.915, 44.737]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.83, 6.37, "Start with just<br><em>one turn</em>."], [6.53, 8.96, "Your wheel is <em>sixty-six<br>centimetres</em> across."], [9.12, 11.61, "Multiply that by <em>pi</em>,<br>three point one four."], [11.77, 14.08, "One turn rolls you<br><em>just over two metres</em>."], [14.84, 16.68, "Now ride all<br><em>five kilometres</em>."], [16.84, 19.35, "Divide <em>five thousand metres</em><br>by one turn."], [20.1, 22.23, "About <em>two thousand<br>four hundred</em> turns!"], [22.89, 24.96, "That's <em>two turns</em><br>every single second."], [25.82, 27.93, "Now watch the <em>painted spot</em><br>on your wheel."], [28.09, 30.38, "It doesn't go straight.<br>It loops in <em>arches</em>."], [30.64, 32.65, "For an instant, at the<br>bottom, <em>it stops</em>."], [32.91, 35.16, "At the very top, it moves<br><em>twice as fast</em> as you."], [35.93, 37.97, "So the spot travels<br><em>further than you do</em>."], [38.13, 41.01, "You ride five kilometres.<br>It travels <em>over six</em>."], [41.87, 44.23, "Same wheel. Same trip.<br><em>A longer journey</em>."]]/*END*/;
+const DIA = 0.66, RAD = DIA / 2, CIRC = Math.PI * DIA, TRIP = 5000, TURNS = TRIP / CIRC, KMH = 15, VEL = KMH / 3.6, RATE = VEL / CIRC, ARCH = 4 * DIA, RATIO = ARCH / CIRC, SPOTKM = TRIP * RATIO / 1000;
+if (CIRC.toFixed(2) !== '2.07' || Math.round(TURNS) !== 2411 || RATE.toFixed(1) !== '2.0' || ARCH.toFixed(2) !== '2.64' || RATIO.toFixed(2) !== '1.27' || SPOTKM.toFixed(2) !== '6.37') throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:548px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.76);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.7),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{background:rgba(8,12,30,.6);padding:8px 16px 10px;border-radius:14px;white-space:nowrap}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const labs = [0, 1, 2].map(() => { const l = document.createElement('div'); l.className = 'lab'; O.labels.appendChild(l); return l; });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xd5e8fa, 140, 900);
+const cam = new THREE.PerspectiveCamera(48, W / H, 0.05, 4000);
+const sky = skyDome(0x2a6bd0, 0xa6d2ff, 0xdfeeff); world.add(sky); const hemi = new THREE.HemisphereLight(0xe6f0ff, 0x6a6a55, 1.1); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+const cyl = (r0, r1, h, col, n = 10, opt) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), mat(col, opt)); m.castShadow = true; m.receiveShadow = true; return m; };
+const basic = (col, o = {}) => new THREE.MeshBasicMaterial({ color: col, ...o });
+const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const g = new THREE.Group(); world.add(g);
+const LANE = 1.5, X0 = -80, X1 = 520, XM = (X0 + X1) / 2, XL = X1 - X0, SCHOOL = 452;
+
+// =====================================================  the street: road, footpaths, houses with gardens, trees, lamps, parked cars, the school at the end
+const walkers = [];
+{ const R = rng(2411);
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(1600, 900).rotateX(-Math.PI / 2), mat(0x7fae62)); gr.position.set(XM, -0.06, 0); gr.receiveShadow = true; g.add(gr);
+  g.add(box(XL, 0.1, 7.4, 0x50555d, XM, -0.05, 0));
+  for (const sz of [-1, 1]) { g.add(box(XL, 0.16, 0.3, 0xbfc3c8, XM, 0.02, sz * 3.85)); g.add(box(XL, 0.12, 1.9, 0xd4cfc4, XM, 0.0, sz * 6.2)); }
+  for (let x = X0 + 2; x < X1; x += 6) { const d = box(2.2, 0.012, 0.13, 0xf2f2ee, x, 0.006, 0); d.castShadow = false; g.add(d); }
+  for (const sz of [-1, 1]) { const e = box(XL, 0.012, 0.1, 0xf2f2ee, XM, 0.006, sz * 3.4); e.castShadow = false; g.add(e); }
+  const tree = (x, z, s0 = 1) => { const t = new THREE.Group(), s = (0.9 + R() * 0.6) * s0, tr = cyl(0.2, 0.26, 2.6, 0x6b4a2c, 6); tr.position.y = 1.3; t.add(tr); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7 - k * 0.3 + R() * 0.5, 1), mat([0x3fa35a, 0x2e8b4a, 0x4fb267][Math.floor(R() * 3)])); c.position.set((R() - 0.5) * 1.2, 3.4 + k * 1.0, (R() - 0.5) * 1.2); c.castShadow = true; t.add(c); } t.scale.setScalar(s); t.position.set(x, -0.05, z); g.add(t); };
+  const WALLS = [0xf1e7d3, 0xe8d6c0, 0xd9e2ea, 0xf4f1ea, 0xe9c9a8, 0xcfd8c4, 0xe3d3d0], ROOFS = [0xa5503c, 0x6f7b88, 0x8a4b3a, 0x4f5d6b, 0x9b6a4a];
+  const house = (x, sz) => { const h = new THREE.Group(), w = 9 + R() * 3, d = 8 + R() * 2, ht = 3.1 + (R() < 0.3 ? 2.8 : 0), wc = WALLS[Math.floor(R() * WALLS.length)], rc = ROOFS[Math.floor(R() * ROOFS.length)];
+    h.add(box(w, ht, d, wc, 0, ht / 2, 0)); const rf = new THREE.Mesh(new THREE.ConeGeometry(0.76, 1, 4).rotateY(Math.PI / 4), mat(rc)); rf.scale.set(w * 1.02, 2.3, d * 1.02); rf.position.y = ht + 1.15; rf.castShadow = true; h.add(rf);
+    h.add(box(1.1, 2.1, 0.1, [0x7a4a2e, 0x2f56d6, 0xe2574c, 0x2bb673][Math.floor(R() * 4)], -w * 0.18, 1.05, d / 2 + 0.03)); for (const wx of [w * 0.22, -w * 0.38]) { h.add(box(1.7, 1.2, 0.08, 0x6f93b8, wx, 1.7, d / 2 + 0.03)); h.add(box(1.9, 0.1, 0.14, 0xf6f6f2, wx, 1.05, d / 2 + 0.05)); }
+    if (ht > 4) for (const wx of [w * 0.22, -w * 0.2]) h.add(box(1.5, 1.1, 0.08, 0x6f93b8, wx, 4.5, d / 2 + 0.03));
+    h.add(box(0.7, 1.1, 0.7, 0xb46a50, w * 0.3, ht + 1.6, -d * 0.15));
+    h.add(box(3.0, 0.04, 9.5, 0xc9c5bc, w * 0.36, 0.0, d / 2 + 4.6)); h.add(box(0.14, 1.0, 0.14, 0x8a9097, -w * 0.45, 0.5, d / 2 + 8.2)); h.add(box(0.36, 0.26, 0.5, [0xe2574c, 0x2f56d6, 0xf2c94c][Math.floor(R() * 3)], -w * 0.45, 1.1, d / 2 + 8.2));
+    if (R() < 0.7) for (let k = 0; k < 7; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55 + R() * 0.2, 0), mat(0x3f8f4f)); b.position.set(-w / 2 + 0.6 + k * 0.95, 0.45, d / 2 + 8.4); if (Math.abs(b.position.x - w * 0.36) > 1.9 && Math.abs(b.position.x + w * 0.45) > 0.6) h.add(b); }
+    h.position.set(x, -0.05, sz * 17.5); h.rotation.y = sz < 0 ? 0 : Math.PI; g.add(shadowAll(h)); };
+  for (let x = X0 + 8; x < SCHOOL - 34; x += 15.5) { house(x + R() * 2, -1); }
+  for (let x = X0 + 4; x < X1; x += 13) { if (Math.abs(x - SCHOOL) > 30 || true) tree(x + R() * 4, -4.75 - R() * 0.2, 0.85); tree(x + R() * 8, -27 - R() * 10, 1.4); tree(x + R() * 8, 34 + R() * 14, 1.4); }
+  for (let x = X0 + 10; x < X1; x += 31) { const l = lamp(); l.position.set(x, 0, -4.2); l.rotation.y = -Math.PI / 2; g.add(l); }
+  const car = (x, z, col, ry = 0) => { const c = new THREE.Group(); c.add(box(4.2, 0.7, 1.75, col, 0, 0.62, 0)); c.add(box(2.3, 0.62, 1.6, col, -0.2, 1.26, 0)); c.add(box(2.34, 0.44, 1.62, 0x2a3442, -0.2, 1.28, 0)); c.add(box(2.1, 0.08, 1.5, col, -0.2, 1.58, 0)); for (const [wx, wz] of [[-1.3, -0.82], [1.3, -0.82], [-1.3, 0.82], [1.3, 0.82]]) { const w = cyl(0.33, 0.33, 0.24, 0x1c1c1c, 12); w.rotation.x = Math.PI / 2; w.position.set(wx, 0.33, wz); c.add(w); } c.position.set(x, 0, z); c.rotation.y = ry; g.add(shadowAll(c)); };
+  { const CC = [0xe2574c, 0xf4f4f6, 0x2f56d6, 0x4a505a, 0xf2c94c, 0x2bb673, 0xb9bcc0]; for (let x = X0 + 20; x < SCHOOL - 30; x += 19 + R() * 22) car(x, -2.75, CC[Math.floor(R() * CC.length)]); for (let x = X0 + 30; x < SCHOOL - 30; x += 40 + R() * 40) car(x, -18 + 9.5, CC[Math.floor(R() * CC.length)], Math.PI / 2); }
+  // people on the far footpath (walking), a few standing in gardens
+  for (let i = 0; i < 26; i++) { const p = person(R, 'walk'); const dir = R() < 0.5 ? 1 : -1; p.userData.x0 = X0 + 20 + R() * (XL - 60); p.userData.dir = dir; p.userData.z = -6.2 + (R() - 0.5) * 1.0; p.rotation.y = dir * Math.PI / 2; g.add(p); walkers.push(p); }
+  // the school at the end of the street: brick building, sign, flag, crossing, fence, pupils at the gate
+  { const s = tower(R, 46, 9.5, 14, { style: 'brick' }); s.position.set(SCHOOL, -0.05, -26); g.add(s); const wg = tower(R, 16, 6.5, 22, { style: 'brick' }); wg.position.set(SCHOOL + 30, -0.05, -24); g.add(wg);
+    g.add(box(50, 0.05, 15, 0xc9c5bc, SCHOOL, 0.0, -12.5));
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(11, 1.9, 0.2), [mat(0x1d3f8f), mat(0x1d3f8f), mat(0x1d3f8f), mat(0x1d3f8f), new THREE.MeshLambertMaterial({ map: canvasTex(1024, 176, (x) => { x.fillStyle = '#1d3f8f'; x.fillRect(0, 0, 1024, 176); x.fillStyle = '#fff'; x.font = '800 104px Inter, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SCHOOL', 512, 94); }) }), mat(0x1d3f8f)]); sign.position.set(SCHOOL - 8, 2.6, -7.6); sign.castShadow = true; g.add(sign); for (const dx of [-4.6, 4.6]) g.add(box(0.2, 1.7, 0.2, 0x8a9097, SCHOOL - 8 + dx, 0.85, -7.6));
+    g.add(box(0.16, 10, 0.16, 0xdfe2e6, SCHOOL + 6, 5, -8)); { const f = box(2.2, 1.3, 0.05, 0xe2574c, SCHOOL + 7.2, 9.2, -8); g.add(f); }
+    for (let k = 0; k < 9; k++) { const z = box(2.6, 0.014, 0.5, 0xf6f6f2, SCHOOL - 22, 0.007, -3.2 + k * 0.8); z.castShadow = false; g.add(z); }
+    for (let x = SCHOOL - 22; x <= SCHOOL + 40; x += 2.2) if (Math.abs(x - (SCHOOL - 16)) > 3) { g.add(box(0.08, 1.1, 0.08, 0x3a3f47, x, 0.55, -7.4)); }
+    g.add(box(4.2, 0.07, 0.07, 0x3a3f47, SCHOOL - 20.6, 1.05, -7.4)); g.add(box(53, 0.07, 0.07, 0x3a3f47, SCHOOL + 13.5, 1.05, -7.4));
+    for (let k = 0; k < 6; k++) { const bk = box(0.08, 0.8, 1.2, 0x9aa3ad, SCHOOL - 30 + k * 0.7, 0.4, -9.5); g.add(bk); }
+    for (const [x, z, ry] of [[-17, -6.3, 0.6], [-15.4, -6.0, -2.4], [-13, -9, 1.0], [-18.2, -10, 2.0], [-9, -9.5, -0.5], [-24, -6.2, 1.57], [-5, -11, 0.3], [-11.5, -11.5, 2.8]]) { const p = person(R, 'stand'); p.scale.multiplyScalar(0.9); p.position.set(SCHOOL + x, 0.02, z); p.rotation.y = ry; p.userData.hips.add(box(0.36, 0.42, 0.16, [0xe2574c, 0x2f56d6, 0x2bb673, 0xf2c94c][Math.floor(R() * 4)], 0, 0.32, -0.2)); g.add(shadowAll(p)); } }
+  // the town behind the houses, and clouds
+  for (let i = 0; i < 30; i++) { const w = 16 + R() * 16, t = tower(R, w, 22 + Math.pow(R(), 1.7) * 90, 16 + R() * 14, {}); t.position.set(X0 - 60 + i * 26 + R() * 8, -0.05, -150 - R() * 130); g.add(t); }
+  { const Rc = rng(7); for (let i = 0; i < 16; i++) { const c = cloud(Rc); c.position.set(XM + (Rc() - 0.5) * 1300, 150 + Rc() * 90, -250 - Rc() * 600); c.scale.setScalar(2 + Rc() * 2.5); g.add(c); } }
+}
+// =====================================================  the bike (forward = local +z, turned to ride along world +x) and its rider
+const SPOT = 0xffd64a, bike = new THREE.Group(), wheels = [];
+{ const fr = 0xe2574c, bar = (a, b, r, col) => { const d = b.clone().sub(a), m = cyl(r, r, d.length(), col, 8, { metalness: 0.3, roughness: 0.5 }); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().normalize()); bike.add(m); return m; };
+  const RH = V(0, RAD, -0.5), FH = V(0, RAD, 0.52), BB = V(0, 0.29, -0.08), ST = V(0, 0.9, -0.24), HT = V(0, 0.93, 0.33), HB = V(0, 0.7, 0.38);
+  bar(BB, ST, 0.022, fr); bar(ST, HT, 0.022, fr); bar(BB, HB, 0.024, fr); bar(HT, HB, 0.024, fr); for (const sx of [-0.05, 0.05]) { bar(V(sx, RH.y, RH.z), V(sx * 0.4, BB.y, BB.z), 0.014, fr); bar(V(sx, RH.y, RH.z), V(sx * 0.4, ST.y - 0.06, ST.z), 0.014, fr); bar(V(sx, FH.y, FH.z), V(sx * 0.5, HB.y, HB.z), 0.016, 0xc8ccd2); }
+  bar(HT, V(0, 1.03, 0.31), 0.018, 0x3a3f47); bike.add(box(0.52, 0.035, 0.035, 0x3a3f47, 0, 1.03, 0.31)); for (const sx of [-1, 1]) bike.add(box(0.1, 0.045, 0.045, 0x1c1c1c, sx * 0.24, 1.03, 0.31));
+  bar(ST, V(0, 0.97, -0.26), 0.016, 0x3a3f47); bike.add(box(0.15, 0.05, 0.27, 0x1c1c1c, 0, 0.985, -0.27));
+  const ring = cyl(0.095, 0.095, 0.012, 0xb8bcc4, 16, { metalness: 0.7, roughness: 0.35 }); ring.rotation.z = Math.PI / 2; ring.position.set(0.05, BB.y, BB.z); bike.add(ring);
+  for (const [hub, front] of [[RH, false], [FH, true]]) { const w = new THREE.Group(); w.position.copy(hub);
+    const tyre = new THREE.Mesh(new THREE.TorusGeometry(RAD - 0.026, 0.026, 10, 36).rotateY(Math.PI / 2), mat(0x1b1b1d)); tyre.castShadow = true; w.add(tyre);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(RAD - 0.062, 0.012, 6, 36).rotateY(Math.PI / 2), mat(0xc8ccd2, { metalness: 0.7, roughness: 0.3 })); w.add(rim);
+    for (let i = 0; i < 8; i++) { const s = box(0.008, (RAD - 0.062) * 2, 0.008, 0xd8dce2, 0, 0, 0); s.rotation.x = i * Math.PI / 8; s.castShadow = false; w.add(s); }
+    const hb = cyl(0.03, 0.03, 0.1, 0x8a9097, 8); hb.rotation.z = Math.PI / 2; w.add(hb);
+    if (front) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.06, 0.13), basic(SPOT)); sp.position.y = -RAD + 0.012; w.add(sp); }
+    bike.add(w); wheels.push(w); }
+  bike.rotation.y = Math.PI / 2; g.add(bike); }
+const hero = person(rng(5), 'stand', { shirt: 0x2f56d6, pants: 0x34495e, shorts: true, skin: 0xe0ac7e, hair: 0x3b2416, shoe: 0xf4f4f6 }); hero.scale.setScalar(0.94);
+{ const hu = hero.userData; hu.hips.add(box(0.3, 0.13, 0.33, 0xf2c94c, 0, 1.0, 0.0)); hu.hips.add(box(0.2, 0.05, 0.1, 0xf2c94c, 0, 0.97, 0.19)); hu.hips.add(box(0.38, 0.46, 0.18, 0xe2574c, 0, 0.34, -0.22)); shadowAll(hero); hero.position.set(0, 0, -0.33); bike.add(hero); }
+// the ruler on the road for one turn, the bracket across the wheel, the ring of dots that is the circumference
+const HUB_B = 20 * CIRC, HUB_D = 100 * CIRC;                       // front-hub positions where the spot is exactly on the road
+const ruler = new THREE.Mesh(new THREE.BoxGeometry(CIRC, 0.02, 0.2), [mat(0xfff7d6), mat(0xfff7d6), new THREE.MeshLambertMaterial({ map: canvasTex(2073, 200, (x) => { x.fillStyle = '#fff7d6'; x.fillRect(0, 0, 2073, 200); x.fillStyle = '#1b2233'; for (let c = 0; c <= 207; c++) { const big = c % 10 === 0; x.fillRect(c * 10 - (big ? 3 : 1.5), 0, big ? 6 : 3, big ? 110 : 60); } x.font = '800 64px Inter, Arial'; x.textBaseline = 'alphabetic'; for (let c = 50; c <= 200; c += 50) x.fillText(String(c), c * 10 + 8, 185); }) }), mat(0xfff7d6), mat(0xfff7d6), mat(0xfff7d6)]);
+ruler.geometry.translate(CIRC / 2, 0, 0); ruler.position.set(HUB_B, 0.012, LANE + 0.42); ruler.castShadow = false; g.add(ruler);
+const dabs = [0, 1].map(k => { const d = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.012, 0.11), basic(SPOT)); d.position.set(HUB_B + k * CIRC, 0.008, LANE); g.add(d); return d; });
+const bracket = new THREE.Group(); { const m = basic(0xffffff); for (const [w, h, y] of [[0.022, DIA, RAD], [0.16, 0.022, 0], [0.16, 0.022, DIA]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.022), m); b.position.y = y; bracket.add(b); } bracket.position.set(HUB_B - RAD - 0.16, 0, LANE + 0.06); g.add(bracket); }
+const NRD = 72, ringDots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.02, 8, 6), basic(SPOT), NRD); g.add(ringDots);
+// the path of the spot: dots along the cycloid, and the straight strip the bike itself covers
+const NARCH = 8, PER = 110, NTD = NARCH * PER, trail = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 8, 6), basic(SPOT), NTD); trail.frustumCulled = false; g.add(trail);
+const strip = new THREE.Mesh(new THREE.BoxGeometry(1, 0.016, 0.09).translate(0.5, 0, 0), basic(0x6f9bff)); strip.position.set(HUB_D, 0.01, LANE + 0.34); g.add(strip);
+g.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') { o.castShadow = false; o.receiveShadow = false; } });
+const post = makePost(renderer, world, cam, { bloom: 0.24, bloomThreshold: 0.92, warm: 0.02, sat: 1.16 });
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = V(1, 1, 1), _p = V(0, 0, 0);
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { one: L[2] - 0.3, ride: L[6] - 0.3, spot: L[10] - 0.3, far: L[14] - 0.3, arr: L[16] - 0.3, end: L[17] - 0.25 };
+function camPath(keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const side = (cx, d, gy = 1250) => { const h = (gy - 960) * d * Math.tan(20 * Math.PI / 180) / 960; cam.position.set(cx, h, LANE + d); cam.fov = 40; cam.up.set(0, 1, 0); cam.lookAt(cx, h, LANE); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+const rollU = (t) => easeIO(seg(t, L[5] + 0.15, L[6] - 0.7)), rideP = (t) => easeIO(seg(t, L[6] + 0.5, L[8] + 1.0));
+const TD0 = L[10] + 0.9, VS = 1.0, slow = (t) => { const x = Math.max(0, t - TD0); return VS * (x < 0.6 ? x * x / 1.2 : x - 0.3); };
+const X_ARR = SCHOOL - 31, arrX = (t) => X_ARR - 26 * Math.pow(1 - seg(t, T.arr, L[17] + 0.6), 2);
+// where the front hub is at time t (the whole bike follows it)
+function hubAt(t) {
+  if (t < T.one) return 12 + VEL * t;
+  if (t < T.ride) return HUB_B + CIRC * rollU(t);
+  if (t < T.spot) return 96 + VEL * (t - T.ride);
+  if (t < T.arr) return HUB_D + slow(t);
+  return arrX(t);
+}
+function frame(t) {
+  const hub = hubAt(t), th = hub / RAD, hu = hero.userData; let focus = V(hub, 0, LANE), sr = 16;
+  bike.position.set(hub - 0.52, 0, LANE); for (const w of wheels) w.rotation.x = th;
+  { const ph = th * 0.42, moving = !(t >= T.one && t < T.ride && (rollU(t) <= 0 || rollU(t) >= 1)) && !(t >= T.spot && t < TD0) && !(t >= L[17] + 0.6);
+    hu.hips.position.y = 1.0; hu.hips.rotation.x = 0.42; hu.lL.rotation.x = -0.95 + 0.42 * Math.sin(ph); hu.lR.rotation.x = -0.95 - 0.42 * Math.sin(ph); hu.aL.rotation.x = hu.aR.rotation.x = -1.32; hu.aL.rotation.z = 0.12; hu.aR.rotation.z = -0.12;
+    if (!moving && t >= L[17] + 0.6) { hu.lL.rotation.x = -0.25; } }
+  for (const p of walkers) { const u = p.userData; p.position.set(u.x0 + u.dir * 1.25 * t, 0.02, u.z); u.pose(t * 6.2 + u.seed, 'walk'); }
+  if (t < T.one) { camPath([[0, V(hub + 6.2, 1.35, LANE + 5.2), V(hub - 0.2, 1.12, LANE), 46], [T.one, V(hub + 5.2, 1.3, LANE + 6.0), V(hub - 0.2, 1.1, LANE), 46]], t); sr = 14; }
+  else if (t < T.ride) { side(HUB_B + 0.85, lerp(8.7, 8.2, smooth(seg(t, T.one, L[5]))), 1255); focus = V(HUB_B + 1, 0, LANE); sr = 7; }
+  else if (t < T.spot) { const u = smooth(seg(t, T.ride, T.spot)); camPath([[T.ride, V(hub - 6 + 3.5 * u, 1.9, LANE + 6.4), V(hub + 0.3, 1.2, LANE - 0.3), 50], [T.spot, V(hub - 6 + 3.5 * u, 1.9, LANE + 6.4), V(hub + 0.3, 1.2, LANE - 0.3), 50]], t); sr = 22; }
+  else if (t < T.arr) { const w = smooth(seg(t, T.far - 0.2, T.far + 1.6)), d = lerp(10.2, 17.5, w); side(hub - lerp(0.85, 1.9, w), d, lerp(1250, 1235, w)); focus = V(hub - 3, 0, LANE); sr = lerp(12, 20, w); }
+  else { camPath([[T.arr, V(X_ARR - 15, 2.6, LANE + 9.5), V(X_ARR + 8, 3.4, -9), 52], [DUR, V(X_ARR - 12.5, 2.4, LANE + 8.5), V(X_ARR + 9, 3.5, -9), 52]], t); focus = V(X_ARR, 0, -2); sr = 34; }
+  { const r = sr; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: r * 8 }); sun.shadow.camera.updateProjectionMatrix(); sun.target.position.copy(focus); sun.position.copy(V(-5, 10, 7.5)).normalize().multiplyScalar(r * 3).add(focus); sun.target.updateMatrixWorld(); }
+  sky.position.copy(cam.position);
+  // one turn: the bracket across the wheel, the circumference lighting up dot by dot, the ruler unrolling under the tyre, the two dabs of paint
+  const inB = t >= T.one && t < T.ride, u = rollU(t);
+  bracket.visible = inB && t >= L[3] + 0.3 && u <= 0; bracket.scale.y = Math.max(0.001, easeOut(seg(t, L[3] + 0.3, L[3] + 0.8)));
+  ringDots.visible = inB && t >= L[4] + 0.2 && u < 1;
+  if (ringDots.visible) { const n = seg(t, L[4] + 0.3, L[5] - 0.2) * NRD; for (let i = 0; i < NRD; i++) { const a = i / NRD * Math.PI * 2, k = u > 0 ? (i / NRD >= u ? 1 : 0) : easeOut(clamp(n - i)); _s.setScalar(Math.max(0.0001, k)); _p.set(hub - RAD * Math.sin(a + th - HUB_B / RAD), RAD - RAD * Math.cos(a + th - HUB_B / RAD), LANE + 0.05); _m.compose(_p, _q, _s); ringDots.setMatrixAt(i, _m); } ringDots.instanceMatrix.needsUpdate = true; }
+  ruler.visible = inB && u > 0; ruler.scale.x = Math.max(0.001, u); if (ruler.material[2].map) { ruler.material[2].map.repeat.set(Math.max(0.001, u), 1); }
+  dabs[0].visible = inB && t >= L[5]; dabs[1].visible = inB && u >= 0.995;
+  // the spot's path in slow motion
+  const inD = t >= T.spot && t < T.arr; trail.visible = inD; strip.visible = inD && t >= T.far;
+  if (inD) { const thd = (hub - HUB_D) / RAD; for (let i = 0; i < NTD; i++) { const a = i / PER * Math.PI * 2; _s.setScalar(a <= thd ? 1 : 0.0001); _p.set(HUB_D + RAD * (a - Math.sin(a)), RAD * (1 - Math.cos(a)), LANE + 0.04); _m.compose(_p, _q, _s); trail.setMatrixAt(i, _m); } trail.instanceMatrix.needsUpdate = true; strip.scale.x = Math.max(0.001, (hub - HUB_D) * easeOut(seg(t, T.far + 0.3, T.far + 1.3))); }
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const num = (v) => Math.round(v).toLocaleString('en-US');
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b)), r = (k, d, html) => row(seg(t, L[k] + d, L[k] + d + 0.3), html);
+  const hub = hubAt(t), th = hub / RAD;
+  const ta = t < T.one - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, L[2] - 0.7, L[2] - 0.3)) : 0;
+  O.set(O.title, 'How many times<br>does your <em>wheel</em><br><em>turn</em>?'); O.show(O.title, ta); O.title.style.top = '330px'; O.title.style.fontSize = '84px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; if (t >= T.one && t < T.ride) { chip = 'Wheel and ruler to scale'; cha = win(T.one + 0.3, T.ride); } else if (t >= T.ride && t < T.spot) { chip = 'Counter sped up'; cha = win(T.ride + 0.3, L[9]); } else if (t >= T.spot && t < T.arr) { chip = 'Slow motion · path to scale'; cha = win(T.spot + 0.3, T.arr); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-170px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '25px'; O.chip.firstChild.style.letterSpacing = '3px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (t >= T.one && t < T.ride) { ca2 = win(L[3] + 0.2, T.ride); html = '<div class="h">One turn</div>' + r(3, 0.4, 'Wheel: <b>66 cm</b> across') + r(4, 0.5, '66 cm × π <i>(3.14)</i>') + r(5, 0.6, '= <b>2.07 m</b> a turn'); }
+  else if (t >= T.ride && t < T.spot) { ca2 = win(L[6] + 0.3, T.spot); html = '<div class="h">The whole ride</div>' + r(6, 0.5, '5 km = 5,000 m') + r(7, 0.4, '5,000 m ÷ 2.07 m') + r(8, 0.9, '≈ <b>2,411 turns</b>') + r(9, 0.5, '= <b>2 turns</b> a second'); }
+  else if (t >= T.spot && t < T.far) { ca2 = win(L[11] + 0.2, T.far); html = '<div class="h">The painted spot</div>' + r(11, 1.5, 'Its path: <b>arches</b>') + r(12, 0.8, 'Bottom: <b>0 km/h</b>') + r(13, 0.6, 'Top: <b>2 ×</b> your speed'); }
+  else if (t >= T.far && t < T.arr) { ca2 = win(L[14] + 0.3, T.arr); html = '<div class="h">One turn of the wheel</div>' + r(14, 0.5, 'You: <b>2.07 m</b> forward') + r(14, 1.3, 'Spot: one arch, <b>2.64 m</b>') + r(15, 0.4, '5 km × 1.27') + r(15, 1.9, '= <b>6.37 km</b> for the spot'); }
+  else if (t >= T.arr && t < T.end) { ca2 = win(T.arr + 0.3, T.end + 0.3); html = '<div class="h">Your ride, added up</div>' + r(16, 0.3, 'You: <b>5 km</b>') + r(16, 0.9, 'Wheel: <b>2,411 turns</b>') + r(16, 1.6, 'Spot: <b>6.37 km</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // the HUD: a running count in every scene
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '830px';
+  if (t < T.one) { O.hudSet('Ride to school', '5 km', 'How many turns?'); ha = win(L[0] + 0.6, T.one); }
+  else if (t < T.ride) { const u = rollU(t); O.hudSet('Rolled so far', (CIRC * u).toFixed(2) + ' m', u >= 1 ? 'One full turn' : (u > 0 ? 'Turning…' : 'One turn of the wheel')); ha = win(L[5] - 0.1, T.ride); O.hud.style.top = '815px'; }
+  else if (t < T.spot) { const p = rideP(t); O.hudSet('Turns so far', num(TURNS * p), (TRIP / 1000 * p).toFixed(1) + ' of 5 km · ' + KMH + ' km/h'); ha = win(T.ride + 0.3, T.spot); O.hud.style.top = '860px'; }
+  else if (t < T.far) { O.hudSet('Speed of the spot', Math.round(2 * KMH * Math.abs(Math.sin(th / 2))) + ' km/h', 'You: ' + KMH + ' km/h the whole way'); ha = win(L[11], T.far); }
+  else if (t < T.arr) { O.hudSet('Spot against you', '1.27 ×', 'As far again, plus a quarter'); ha = 0; }
+  else if (t < T.end) { O.hudSet('Turns to school', '2,411', '5 km · 20 minutes at ' + KMH + ' km/h'); ha = win(T.arr + 0.3, T.end); O.hud.style.top = '880px'; }
+  O.show(O.hud, ha);
+  // labels: the width of the wheel, the length of one turn, the two paths
+  const set = (el, on, p, html, dx, dy) => { if (on > 0) { const [x, y] = proj(p, cam); el.innerHTML = html; el.style.left = (x + dx) + 'px'; el.style.top = (y + dy) + 'px'; } el.style.opacity = on; el.style.visibility = on > 0.001 ? 'visible' : 'hidden'; };
+  const inB = t >= T.one && t < T.ride, u = rollU(t);
+  if (inB) { set(labs[0], u <= 0 ? win(L[3] + 0.6, L[5] + 0.3) : 0, V(HUB_B - RAD - 0.16, DIA, LANE), '<b>66 cm</b>', -40, -84); set(labs[1], u >= 1 ? seg(t, L[6] - 0.7, L[6] - 0.4) * (1 - seg(t, T.ride - 0.3, T.ride)) : 0, V(HUB_B + CIRC / 2, 0, LANE + 0.42), '<b>2.07 m</b>', -95, 22); set(labs[2], 0, V(0, 0, 0), '', 0, 0); }
+  else if (t >= T.far && t < T.arr) { const a = win(L[14] + 0.6, T.arr); set(labs[0], a, V(hub - 1.5 * CIRC, DIA, LANE), 'The spot: <b style="display:inline">2.64 m</b> an arch', -250, -120); set(labs[1], a, V(hub - 1.5 * CIRC, 0, LANE + 0.34), 'You: <b style="display:inline">2.07 m</b> a turn', -250, 22); set(labs[2], 0, V(0, 0, 0), '', 0, 0); }
+  else { for (const l of labs) set(l, 0, V(0, 0, 0), '', 0, 0); }
+  let fl = 0; for (const [a, d, kk] of [[T.one, 0.35, 0.8], [T.ride, 0.35, 0.8], [L[8] + 0.25, 0.25, 0.3], [T.spot, 0.35, 0.8], [T.arr, 0.35, 0.8]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

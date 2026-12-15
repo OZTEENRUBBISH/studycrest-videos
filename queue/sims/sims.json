@@ -783,6 +783,18 @@
    "sources": [
     "https://www.cdc.gov/sleep/about/index.html"
    ]
+  },
+  {
+   "file": "sim-60-bike.mp4",
+   "title": "How many times does your bike wheel turn on the way to school?",
+   "made": "2026-12-16",
+   "caption": "You ride 5 km to school. How many times does your wheel turn? Work it out: a 26-inch wheel is about 66 cm across, so one turn rolls you 66 cm × π ≈ 2.07 m. 5,000 m ÷ 2.07 m ≈ 2,411 turns, about 2 every second at 15 km/h. Now watch a spot of paint on the tyre: it doesn't travel in a straight line, it loops along in arches. For an instant at the bottom it isn't moving at all, and at the top it's going twice as fast as you. Each arch is 2.64 m long, so while you ride 5 km, the spot travels about 6.4 km. 🚲\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #maths #bike #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): you ride 5 km to school; how many times does your front wheel go round? The wheel: the film states its own wheel, 66 cm across with the tyre (a '26 inch' wheel: 26 × 2.54 = 66.04 cm; Sheldon Brown notes that '26 inch' is a traditional name based on the tyre's outside diameter, that real 26-inch tyres vary, and that the 26 × 2.125 size is 'very close to 26 inches in actual diameter', so the caption says 'about 66 cm'). Sums: one turn of a wheel rolling without slipping carries the bike one circumference, π × 0.66 = 2.073 m (said 'just over two metres', shown 2.07 m; wheel, ruler and roll are to scale and the wheel angle is distance ÷ radius in every shot); 5,000 ÷ 2.073 = 2,411 turns (said 'about two thousand four hundred', shown ≈ 2,411); at 15 km/h (an assumed steady pace, shown on screen: 4.17 m/s, 5 km in 20 minutes) that is 2.01 turns a second (said 'two turns every single second'). The painted spot: a point on the rim of a rolling wheel traces a cycloid; it is instantaneously at rest where it touches the road and moves at twice the bike's speed at the top (UNSW Physclips: 'The point at the bottom of a rolling wheel is instantaneously stationary', 'the top of the wheel is moving forwards at 2v'), so the HUD's spot speed runs 0 to 30 km/h as 2v·|sin(θ/2)|. One arch of a cycloid is 8r long (MathWorld, L = 8a) = 4 × 0.66 = 2.64 m, which is 4/π = 1.273 times the 2.073 m the bike moves, so over 5 km the spot travels 6.37 km (said 'over six', shown 6.37 km; HUD '1.27 ×'). All sums are asserted in audio_bike.py (which also adds up the arch numerically) and in the page. Honest limits: the turn count depends on the wheel (a bigger wheel turns fewer times), real tyres squash slightly under load so the rolling circumference is a little under π × diameter, and nobody holds exactly 15 km/h; the spot is treated as sitting on the tread at the full radius; the street, school and rider are invented. Voice: Kokoro (no Gemini key in this run and huggingface.co not reachable); every line passed the Whisper check.",
+   "sources": [
+    "https://www.sheldonbrown.com/26.html",
+    "https://mathworld.wolfram.com/Cycloid.html",
+    "https://animations.physics.unsw.edu.au/jw/rolling.htm"
+   ]
   }
  ]
 }
