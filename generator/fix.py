@@ -724,6 +724,28 @@ FIX = {
             ("The real torque? Sixty newton metres!", "reveal", "final", "The real torque? 60 newton metres!"),
             ("Caught on the line where it happened.", "explain", "result")] + OFFER,
     hook_caption="A silly slip, and the marks are gone? 😩", hashtags="#engineering #engineeringstudent #torque"),
+ # problem: leaving study to the night before. subject: economics. Unemployment rate = unemployed ÷ labour force × 100, both in the same units:
+ # 600 thousand = 0.6 million, so 0.6 ÷ 12 × 100 = 5%. wrong: the thousands left beside the millions, 600 ÷ 12 × 100 = 5,000%; the hint asks about millions.
+ "economics-night-before": dict(tag="ECONOMICS · UNEMPLOYMENT", problem="leaving study to the night before", subject="economics",
+    q="600 thousand people are unemployed. The labour force is 12 million. Find the unemployment rate.",
+    lines=["rate = unemployed ÷ labour force × 100", "= 600 ÷ 12 × 100", "= 5,000%"], wrong=1,
+    hint="Hint: are both numbers in millions?", fix="= 0.6 ÷ 12 × 100", final="= 5%",
+    hook=Q3("Economics exam", "tomorrow.", "Still cramming?"), cover=("Economics exam", "tomorrow.", "Still cramming?"),
+    heads=dict(problem=("Exam in the morning.", "You're racing through."), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Fixed tonight:", "5%, not 5,000%.")),
+    script=[("Economics exam tomorrow, and you're still cramming?", "hook", "hook"),
+            ("Find a country's unemployment rate.", "explain", "q"),
+            ("It's late, so you rush the numbers.", "explain", "w0"),
+            ("And you get five thousand percent.", "explain", "w2", "And you get 5,000 percent."),
+            ("Five thousand percent unemployed? That's impossible!", "explain", "doubt", "5,000 percent unemployed? That's impossible!"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, are both in millions?", "explain", "hint"),
+            ("Six hundred thousand is zero point six million.", "explain", "fix", "600 thousand is 0.6 million."),
+            ("The real rate? Five percent!", "reveal", "final", "The real rate? 5 percent!"),
+            ("You fixed it tonight, before the exam.", "explain", "result")] + OFFER,
+    hook_caption="Economics exam tomorrow, and you're still cramming? 😬", hashtags="#economics #economicsstudent #unemployment"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
