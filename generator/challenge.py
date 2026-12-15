@@ -221,6 +221,15 @@ CH = {
     fix_say="Fix it, and the answer is five.", fix_show="Fix it, and the answer is 5.",
     result=["*5*,", "not −13."],
     hook_caption="Your teacher would take marks here. Where?", hashtags="#maths #mathstudent #algebra #gcsemaths"),
+ # 1 L = 1000 mL; rate = 1000 ÷ 8 = 125 mL/h. Wrong: 1 ÷ 8 = 0.125 mL/h (litres used as millilitres).
+ "nursing-infusion-rate": dict(tag="NURSING · INFUSION RATE", hook="one-slip",
+    q="A patient needs 1 L of saline over 8 hours. Find the rate in mL per hour.",
+    lines=["Rate = volume ÷ time", "= 1 ÷ 8", "= 0.125 mL/h"], wrong=1,
+    hint="1 L is 1000 mL, not 1 mL", fix="= 1000 ÷ 8", final="= 125 mL/h",
+    why="The volume's in litres, not millilitres.", why_show="The volume's in litres, not millilitres.",
+    fix_say="Fix it, and you get one hundred and twenty-five.", fix_show="Fix it, and you get 125 mL/h.",
+    result=["*125 mL/h*,", "not 0.125."],
+    hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#nursing #nursingstudent #nursingschool #dosagecalculations"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
