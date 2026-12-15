@@ -660,6 +660,12 @@
    "kind": "fix",
    "due_at": "2026-12-16T12:00:00+11:00",
    "buffer_post_id": "6b216a89063e298edf1b729a"
+  },
+  {
+   "file": "sim-61-steps",
+   "kind": "sim",
+   "due_at": "2026-12-17T00:00:00+11:00",
+   "buffer_post_id": "6b216dcd060ce7107172e91d"
   }
  ],
  "making": []
