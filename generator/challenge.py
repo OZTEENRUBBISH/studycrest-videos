@@ -230,6 +230,15 @@ CH = {
     fix_say="Fix it, and you get one hundred and twenty-five.", fix_show="Fix it, and you get 125 mL/h.",
     result=["*125 mL/h*,", "not 0.125."],
     hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#nursing #nursingstudent #nursingschool #dosagecalculations"),
+ # 25 °C in kelvin: 25 + 273 = 298 K. Wrong: 25 − 273 = −248 K (273 subtracted instead of added; kelvin is never negative).
+ "chemistry-kelvin": dict(tag="CHEMISTRY · TEMPERATURE", hook="one-line",
+    q="A gas is at 25 °C. Convert this temperature to kelvin.",
+    lines=["K = °C + 273", "= 25 − 273", "= −248 K"], wrong=1,
+    hint="Add 273: 25 + 273, not 25 − 273", fix="= 25 + 273", final="= 298 K",
+    why="You add two hundred and seventy-three, not subtract.", why_show="You add 273, not subtract.",
+    fix_say="Fix it, and it's two hundred and ninety-eight kelvin.", fix_show="Fix it, and it's 298 kelvin.",
+    result=["*298 K*,", "not −248."],
+    hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#chemistry #chemistrystudent #science #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
