@@ -278,7 +278,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `physics-wave-night-before` (leaving study to the night before: exam tomorrow and rushing, the frequency left in kilohertz in wavelength = speed ÷ frequency, 170 m where the answer is 0.17 m, the hint asks whether the frequency is in hertz; 14 Dec 2026),
 `nursing-weight-grams` (not knowing why an answer is wrong: a newborn's weight left in grams in dose = mg per kg × weight, 35,000 mg where the answer key says 35 mg, the hint asks whether the weight is in kg; 15 Dec 2026),
 `engineering-torque-cm` (silly slips: a 30 cm spanner left in centimetres in torque = F × d, 6,000 N m where the answer is 60 N m, the hint asks whether the distance is in metres; 15 Dec 2026),
-`economics-night-before` (leaving study to the night before: exam tomorrow and still cramming, 600 thousand unemployed left beside a labour force of 12 million in an unemployment rate, 5,000% where the answer is 5%, the hint asks whether both numbers are in millions; 16 Dec 2026).
+`economics-night-before` (leaving study to the night before: exam tomorrow and still cramming, 600 thousand unemployed left beside a labour force of 12 million in an unemployment rate, 5,000% where the answer is 5%, the hint asks whether both numbers are in millions; 16 Dec 2026),
+`finance-present-value` (not knowing why an answer is wrong: $1,100 due in a year multiplied by 1.1 instead of divided in a present value, $1,210 where the answer key says $1,000, the hint asks times or divided by; 16 Dec 2026).
 
 ## Challenge reels (`challenge.py`): every new Instagram reel from 9 Dec 2026
 

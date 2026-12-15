@@ -658,7 +658,7 @@
  ],
  "making": [
   {
-   "key": "finance-monthly-interest",
+   "key": "finance-present-value",
    "status": "making",
    "claimed_at": "2026-12-16T03:20:00+11:00"
   }

@@ -746,6 +746,28 @@ FIX = {
             ("The real rate? Five percent!", "reveal", "final", "The real rate? 5 percent!"),
             ("You fixed it tonight, before the exam.", "explain", "result")] + OFFER,
     hook_caption="Economics exam tomorrow, and you're still cramming? 😬", hashtags="#economics #economicsstudent #unemployment"),
+ # problem: not knowing why an answer is wrong. subject: finance. Present value = future value ÷ (1 + r): 1,100 ÷ 1.1 = $1,000.
+ # wrong: multiplied instead of divided, 1,100 × 1.1 = $1,210 (more today than the money is worth in a year); the hint asks times or divide.
+ "finance-present-value": dict(tag="FINANCE · PRESENT VALUE", problem="not knowing why an answer is wrong", subject="finance",
+    q="You will receive $1,100 in one year. The interest rate is 10% p.a. Find its present value.",
+    lines=["PV = FV ÷ (1 + r)", "= 1100 × 1.1", "= $1,210"], wrong=1,
+    hint="Hint: times, or divided by?", fix="= 1100 ÷ 1.1", final="= $1,000",
+    hook=Q3("Answer key", "disagrees.", "Which line?"), cover=("Answer key", "disagrees.", "Which line?"),
+    heads=dict(problem=("The answer key says $1,000.", "So where's the mistake?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Now you know why:", "$1,000, not $1,210.")),
+    script=[("The answer key disagrees, and you can't see why?", "hook", "hook"),
+            ("One thousand one hundred dollars, coming in one year.", "explain", "q", "$1,100, coming in one year."),
+            ("You want its value today, at ten percent.", "explain", "w0", "You want its value today, at 10 percent."),
+            ("You get one thousand two hundred and ten dollars.", "explain", "w2", "You get $1,210."),
+            ("The answer key says one thousand. But why?", "explain", "doubt", "The answer key says $1,000. But why?"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, times, or divided by?", "explain", "hint"),
+            ("For today's value you divide, not multiply.", "explain", "fix"),
+            ("The real value today? One thousand dollars!", "reveal", "final", "The real value today? $1,000!"),
+            ("Now you know exactly which line was wrong.", "explain", "result")] + OFFER,
+    hook_caption="The answer key disagrees, and you can't see why? 🤔", hashtags="#finance #financestudent #presentvalue"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
