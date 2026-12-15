@@ -654,13 +654,13 @@
    "kind": "sim",
    "due_at": "2026-12-16T18:00:00+11:00",
    "buffer_post_id": "6b2150b06a6b90f60dda9617"
+  },
+  {
+   "file": "studycrest-87-fix-finance-present-value",
+   "kind": "fix",
+   "due_at": "2026-12-16T12:00:00+11:00",
+   "buffer_post_id": "6b216a89063e298edf1b729a"
   }
  ],
- "making": [
-  {
-   "key": "finance-present-value",
-   "status": "making",
-   "claimed_at": "2026-12-16T03:20:00+11:00"
-  }
- ]
+ "making": []
 }
