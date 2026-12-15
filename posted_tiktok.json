@@ -642,13 +642,13 @@
    "kind": "sim",
    "due_at": "2026-12-16T00:00:00+11:00",
    "buffer_post_id": "6b2021ced18d039725095109"
+  },
+  {
+   "file": "studycrest-86-fix-economics-night-before",
+   "kind": "fix",
+   "due_at": "2026-12-16T06:00:00+11:00",
+   "buffer_post_id": "6b214b86183f2a68c44a41ca"
   }
  ],
- "making": [
-  {
-   "key": "economics-night-before",
-   "status": "making",
-   "claimed_at": "2026-12-16T01:22:00+11:00"
-  }
- ]
+ "making": []
 }
