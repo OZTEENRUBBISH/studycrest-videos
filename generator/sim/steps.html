@@ -1,0 +1,155 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How far will you walk in your lifetime?  Told as a problem being solved: you set off down your street; a phone study of more than 717,000 people in
+// 111 countries found an average of about 5,000 steps a day (Althoff et al., Nature 2017); one step taken as 75 cm (the usual figure is 2.5 ft = 76 cm);
+// 5,000 x 0.75 m = 3.75 km a day; x 365 = 1,368.75 km a year; x 80 years = 109,500 km. The Earth is about 40,075 km around the equator, so that is
+// 2.73 laps; the Moon is on average 384,400 km away, so it is 28% of the way. The path round the globe is drawn thick (labelled not to scale).
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, fbm, mat, box, shadowAll, person, cloud, skyDome, stars, globe, lamp, overlay, capAt, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/47.3/*END*/;
+const L = /*L*/[0.35, 2.193, 4.157, 6.077, 8.127, 10.469, 12.909, 15.284, 17.37, 20.201, 23.075, 26.708, 28.723, 32.229, 34.672, 37.364, 39.711, 41.62, 44.181]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.11, 5.87, "Let's <em>work it out</em>,<br>step by step."], [6.03, 8.07, "One study used <em>phones</em><br>to count steps."], [8.08, 10.41, "Over <em>700,000 people</em><br>took part."], [10.42, 12.65, "The average was about<br><em>5,000 a day</em>."], [12.86, 15.22, "One step is about<br><em>75 centimetres</em>."], [15.23, 17.31, "Multiply the steps<br>by the <em>step length</em>."], [17.32, 19.84, "That's<br><em>3.75 kilometres a day</em>."], [20.15, 23.02, "Now multiply by<br><em>365 days</em>."], [23.02, 26.35, "About<br><em>1,370 kilometres a year</em>."], [26.66, 28.22, "Keep walking for<br><em>80 years</em>."], [28.67, 31.62, "That's about<br><em>110,000 kilometres</em>!"], [32.18, 34.61, "The Earth is<br><em>40,000 kilometres</em> around."], [34.62, 37.15, "More than <em>two and a half laps</em><br>of the planet."], [37.31, 39.25, "And over <em>a quarter</em> of<br>the way to the <em>Moon</em>."], [39.66, 41.56, "Your own number depends<br>on <em>your steps</em>."], [41.57, 43.67, "But small steps go<br>a <em>very long way</em>."]]/*END*/;
+const STEPS = 5000, STEP = 0.75, DAY = STEPS * STEP / 1000, YEAR = DAY * 365, LIFE = YEAR * 80, EARTH = 2 * Math.PI * 6378.137, LAPS = LIFE / EARTH, MOON = LIFE / 384400;
+if (DAY !== 3.75 || YEAR !== 1368.75 || LIFE !== 109500 || Math.round(EARTH) !== 40075 || Math.round(LAPS * 100) !== 273 || Math.round(MOON * 100) !== 28) throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:548px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.78);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #calc .bar{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.22);margin:14px 4px 6px}
+  #calc .bar u{position:absolute;left:0;top:0;height:14px;border-radius:7px;background:#ffd64a}
+  #calc .ends{display:flex;justify-content:space-between;font-weight:700;font-size:21px;letter-spacing:3px;text-transform:uppercase;color:#d5e2ff}
+  #cap{background:rgba(8,12,30,.55);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.74),rgba(8,12,30,.5) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xbfe0ff, 60, 420);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 6000);
+const sky = skyDome(0x2f7fd8, 0x8cc6ff, 0xe4f3ff); world.add(sky); const hemi = new THREE.HemisphereLight(0xdfeeff, 0x6f8a55, 1.25); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d0, 2.7); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+{ const r = 34; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); }
+const starP = stars(rng(9), 2600, 700); world.add(starP);
+const ico = (r, col, d = 0) => new THREE.Mesh(new THREE.IcosahedronGeometry(r, d), mat(col));
+const basic = (col, o = {}) => new THREE.MeshBasicMaterial({ color: col, fog: false, ...o });
+const SX = [0, 900];      // 0 your street by day, 1 the Earth from space
+const sets = SX.map((x) => { const g = new THREE.Group(); g.position.x = x; world.add(g); return g; });
+const GLOW = 0xffc23a;
+
+// =====================================================  0: your street. You stay at the origin; the street slides past (it repeats every SPAN metres)
+const SPAN = 192, scroll = [];      // [object, z0]
+const put = (o, x, z, y = 0) => { o.position.set(x, y, 0); sets[0].add(o); scroll.push([o, z]); return o; };
+function house(R) { const g = new THREE.Group(), w = 7 + R() * 2.5, h = 3.1 + R() * 0.8, d = 7 + R() * 2, two = R() < 0.35, hh = two ? h * 1.8 : h;
+  const wall = [0xf3ead8, 0xe8d3b0, 0xd9e4ec, 0xf0c9a8, 0xe9e6df, 0xcfe0c4, 0xf2dede][Math.floor(R() * 7)], roof = [0xb5523b, 0x7a4a36, 0x47566b, 0x9a3d34, 0x5d6b52][Math.floor(R() * 5)];
+  g.add(box(w, hh, d, wall, 0, hh / 2, 0)); const rf = new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(w, d) * 0.56, 2.4, 4), mat(roof)); rf.rotation.y = Math.PI / 4; rf.scale.set(1, 1, d / w); rf.position.y = hh + 1.2; g.add(rf);
+  g.add(box(0.5, 1.2, 0.5, 0x8a6a55, w * 0.28, hh + 1.5, 0));
+  g.add(box(0.1, 2.1, 1.0, [0x2f56d6, 0xb5523b, 0x2e7d5b, 0x5a3825][Math.floor(R() * 4)], w / 2 + 0.05, 1.05, 0)); g.add(box(0.5, 0.16, 1.6, 0xbdb7ab, w / 2 + 0.3, 0.08, 0));
+  for (const z of [-d * 0.3, d * 0.3]) for (let f = 0; f < (two ? 2 : 1); f++) { g.add(box(0.1, 1.2, 1.5, 0x9fd0f2, w / 2 + 0.04, 1.7 + f * h * 0.85, z, { emissive: 0x4a7a9a, emissiveIntensity: 0.35 })); g.add(box(0.12, 0.1, 1.7, 0xffffff, w / 2 + 0.05, 1.05 + f * h * 0.85, z)); }
+  return g; }
+function tree(R) { const g = new THREE.Group(), h = 2.2 + R() * 1.6; g.add(box(0.3, h, 0.3, 0x6b4a32, 0, h / 2, 0)); const c = [0x4f9d4a, 0x3f8a45, 0x67b057, 0x2f7d4a][Math.floor(R() * 4)];
+  for (let i = 0; i < 3; i++) { const k = ico(1.2 + R() * 0.8, c, 1); k.position.set((R() - 0.5) * 1.2, h + 0.5 + R() * 1.2, (R() - 0.5) * 1.2); g.add(k); } return g; }
+function car(R) { const g = new THREE.Group(), c = [0xe2574c, 0x2f56d6, 0xf2c94c, 0xe9e6df, 0x3a3f47, 0x2bb673][Math.floor(R() * 6)]; g.add(box(1.8, 0.7, 4.2, c, 0, 0.65, 0)); g.add(box(1.6, 0.6, 2.2, 0xcfe6f5, 0, 1.3, -0.2)); g.add(box(1.62, 0.08, 2.24, c, 0, 1.63, -0.2));
+  for (const x of [-0.9, 0.9]) for (const z of [-1.3, 1.3]) g.add(box(0.25, 0.6, 0.6, 0x1c1c1c, x, 0.3, z)); return g; }
+{ const g = sets[0], R = rng(2026);
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), mat(0x79b858)); grass.position.set(0, -0.02, -300); grass.receiveShadow = true; g.add(grass);
+  const pathM = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 900).rotateX(-Math.PI / 2), mat(0xd9d4c8)); pathM.position.set(0, 0.01, -380); pathM.receiveShadow = true; g.add(pathM);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(8, 900).rotateX(-Math.PI / 2), mat(0x4b4f58)); road.position.set(7.4, 0.005, -380); road.receiveShadow = true; g.add(road);
+  g.add(box(0.22, 0.16, 900, 0xc9c4b8, 3.3, 0.08, -380)); g.add(box(0.22, 0.16, 900, 0xc9c4b8, 11.5, 0.08, -380));
+  for (let z = 0; z < SPAN; z += 2.4) put(box(2.4, 0.012, 0.05, 0xb3ad9f), 0, z, 0.016);                                            // seams in the footpath
+  for (let z = 0; z < SPAN; z += 8) put(box(0.18, 0.012, 3.2, 0xf2f2ee), 7.4, z, 0.012);                                            // lane marks
+  for (let i = 0; i < 12; i++) { const z = i * 16; const hL = house(R); put(hL, -10.5 - R() * 1.5, z + R() * 2); const hR = house(R); hR.rotation.y = Math.PI; put(hR, 22 + R() * 1.5, z + 6 + R() * 2);
+    put(box(0.12, 0.9, 13.5, [0xffffff, 0x8a6a55, 0x5d8a4a][i % 3], 0, 0, 0), -3.6, z + 0.5, 0.45);                                  // front fence or hedge
+    put(box(4.6, 0.02, 1.3, 0xcfc8b8), -5.6, z + R() * 2, 0.012); if (R() < 0.7) put(tree(R), -5.5 - R() * 2, z + 5 + R() * 4); if (R() < 0.6) put(tree(R), 16 + R() * 2, z + R() * 10);
+    if (R() < 0.75) { const b = new THREE.Group(); for (let k = 0; k < 5; k++) { const f = ico(0.28 + R() * 0.2, [0xff7eb6, 0xf2c94c, 0xffffff, 0xe2574c][k % 4]); f.position.set((R() - 0.5) * 1.6, 0.25, (R() - 0.5) * 3); b.add(f); } put(b, -4.6, z + 9 + R() * 3); }
+    if (i % 2 === 0) put(tree(R), 2.3, z + 3); else { const l = lamp(); l.rotation.y = 0; put(l, 2.4, z + 3); }
+    if (R() < 0.55) { const c = car(R); put(c, 4.6, z + 8 + R() * 4); }
+    if (R() < 0.4) { const mb = new THREE.Group(); mb.add(box(0.1, 1.0, 0.1, 0x6f7a8c, 0, 0.5, 0)); mb.add(box(0.3, 0.26, 0.45, 0xe2574c, 0, 1.1, 0)); put(mb, -2.0, z + 11); }
+    if (R() < 0.5) { const p = person(rng(100 + i), 'stand'); p.rotation.y = R() * 6; put(p, R() < 0.5 ? -6.5 - R() * 2 : 13.5 + R() * 1.5, z + 12 + R() * 3, 0.03); } }
+  for (let i = 0; i < 16; i++) { const c = cloud(R); c.position.set((R() - 0.5) * 520, 80 + R() * 70, -120 - R() * 520); c.scale.setScalar(1.4 + R() * 1.6); g.add(c); }
+  shadowAll(g); g.traverse(o => { if (o.isMesh && (o.material.type === 'MeshBasicMaterial' || o.geometry.type === 'PlaneGeometry')) o.castShadow = false; }); }
+
+// =====================================================  1: the Earth, with your lifetime of walking wound round it (path not to scale)
+const RE = 18, earth = globe(RE, 6); earth.traverse(o => { if (o.material) o.material.fog = false; }); const earthG = new THREE.Group(); earthG.rotation.set(0.42, 0, -0.18); earthG.add(earth); sets[1].add(earthG);
+const eq = new THREE.Mesh(new THREE.TorusGeometry(RE + 0.35, 0.07, 6, 140).rotateX(Math.PI / 2), basic(0xffffff, { transparent: true, opacity: 0.55 })); earthG.add(eq);
+const NR = 150, rings = []; for (let j = 0; j < 3; j++) { const rg = new THREE.Group(); rg.rotation.set((j - 1) * 0.13, 0, (j - 1) * 0.1); const dots = [];
+  for (let i = 0; i < NR; i++) { const a = -i / NR * Math.PI * 2 + 1.2, d = new THREE.Mesh(new THREE.SphereGeometry(0.33, 8, 6), basic([0xffc23a, 0xffd86a, 0xfff0b0][j])); d.position.set(Math.cos(a) * (RE + 0.7 + j * 0.25), 0, Math.sin(a) * (RE + 0.7 + j * 0.25)); rg.add(d); dots.push(d); } earthG.add(rg); rings.push(dots); }
+const walker = new THREE.Mesh(new THREE.SphereGeometry(0.85, 14, 10), basic(0xffffff)); earthG.add(walker);
+
+// =====================================================  you
+const COLS = { shirt: 0xe2574c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12, shoe: 0xffffff };
+const mkHero = (hair) => { const p = person(rng(2), 'stand', { ...COLS, hair }); p.scale.setScalar(1.0); const h = p.userData.hips; h.add(box(0.36, 0.44, 0.2, 0x2bb673, 0, 0.36, -0.22)); h.add(box(0.26, 0.16, 0.06, 0xf2c94c, 0, 0.3, -0.34)); world.add(p); return p; };
+const hero = mkHero(0x2b1b12), old = mkHero(0xb5b0aa);
+const post = makePost(renderer, world, cam, { bloom: 0.2, bloomThreshold: 0.9, warm: 0.06, sat: 1.14 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { walk: L[2] - 0.3, year: L[9] - 0.3, life: L[11] - 0.2, rev: L[12], globe: L[13] - 0.3, laps: L[14] + 0.2, moon: L[15], home: L[16] - 0.3, stop: L[17] + 1.0, end: L[18] - 0.25 };
+const setAt = (t) => t >= T.globe && t < T.home ? 1 : 0;
+function camPath(keys, t, ox) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); cam.position.x += ox; const l = a[2].clone().lerp(b[2], u); l.x += ox; cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const SP = 4.2;      // the street slides at 4.2 m/s so the motion reads (a real walk is about 1.4 m/s)
+const dist = (t) => SP * (clamp(t, T.walk, T.globe) - T.walk + clamp(t, T.home, T.stop) - T.home);
+const SET = [
+  { sky: [0x2f7fd8, 0x8cc6ff, 0xe4f3ff], fog: [0xc4e2ff, 60, 420], hemi: [0xdfeeff, 0x6f8a55, 1.25], sun: [0xfff0d0, 2.7, V(-6, 9, 5)], star: 0 },
+  { sky: [0x000000, 0x03050c, 0x000000], fog: [0x000000, 800, 5000], hemi: [0xffffff, 0x555566, 1.25], sun: [0xffffff, 2.6, V(-8, 6, 10)], star: 1.0 }];
+function frame(t) {
+  const k = setAt(t), S = SET[k], ox = SX[k];
+  const U = sky.material.uniforms; U.top.value.set(S.sky[0]); U.mid.value.set(S.sky[1]); U.bot.value.set(S.sky[2]); world.fog.color.set(S.fog[0]); world.fog.near = S.fog[1]; world.fog.far = S.fog[2];
+  hemi.color.set(S.hemi[0]); hemi.groundColor.set(S.hemi[1]); hemi.intensity = S.hemi[2]; sun.color.set(S.sun[0]); sun.intensity = S.sun[1]; sun.target.position.set(ox, 0, -8); sun.position.copy(S.sun[2]).multiplyScalar(6).add(V(ox, 0, -8)); sun.target.updateMatrixWorld();
+  for (let i = 0; i < 2; i++) sets[i].visible = i === k;
+  if (k === 0 && t < T.walk) camPath([[0, V(-0.75, 2.0, 7.4), V(-1.6, 1.0, -8), 46], [T.walk, V(-0.7, 1.9, 6.4), V(-1.5, 1.0, -8), 46]], t, ox);
+  else if (k === 0 && t < T.year) camPath([[T.walk, V(-0.9, 2.5, 8.8), V(-1.9, 1.1, -8), 46], [T.year, V(-0.8, 2.3, 7.6), V(-1.8, 1.1, -8), 46]], t, ox);
+  else if (k === 0 && t < T.globe) camPath([[T.year, V(-1.3, 4.4, 10.8), V(-2.2, 0.9, -8), 46], [T.globe, V(-1.2, 3.6, 9.2), V(-2.1, 1.0, -8), 46]], t, ox);
+  else if (k === 1) { const a = 0.25 * seg(t, T.globe, T.home) - 0.12; cam.position.set(ox + Math.sin(a) * 167, 12, Math.cos(a) * 167); cam.fov = 44; cam.up.set(0, 1, 0); cam.lookAt(ox, 9.5, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+  else camPath([[T.home, V(-0.8, 2.2, 7.8), V(-1.7, 1.0, -8), 46], [DUR, V(-0.9, 2.6, 9.6), V(-1.8, 1.0, -8), 46]], t, ox);
+  sky.position.copy(cam.position); starP.position.copy(cam.position); starP.visible = k === 1; starP.material.opacity = S.star; starP.rotation.y = t * 0.004;
+  // the street slides past
+  if (k === 0) { const d = dist(t); for (const [o, z0] of scroll) o.position.z = 34 - ((((z0 - d) % SPAN) + SPAN) % SPAN); }
+  // the Earth: one lap is the equator, then your lifetime winds round 2.73 times
+  if (k === 1) { earth.rotation.y = 2.2 + (t - T.globe) * 0.05; const u = LAPS * easeIO(seg(t, T.laps, T.laps + 2.3)); eq.visible = true;
+    let head = null; rings.forEach((dots, j) => dots.forEach((d, i) => { const on = j + i / NR <= u && u > 0; d.visible = on; if (on) head = d; }));
+    walker.visible = !!head; if (head) { head.getWorldPosition(walker.position); earthG.worldToLocal(walker.position); walker.scale.setScalar(1 + 0.15 * Math.sin(t * 9)); } }
+  // you
+  const walking = k === 0 && t >= T.walk && t < T.stop, aged = k === 0 && t >= T.rev + 0.95 && t < T.globe, me = aged ? old : hero; hero.visible = k === 0 && me === hero; old.visible = k === 0 && me === old; const u = me.userData;
+  if (k === 0) { me.position.set(ox, 0.03, 0); me.rotation.set(0, Math.PI, 0); if (walking) u.pose((t - T.walk) * 6.2, 'walk'); else { u.pose(t * 1.1, 'stand');
+      if (t < T.walk) { const s = smooth(seg(t, L[1] + 0.2, L[1] + 0.7)) * (1 - smooth(seg(t, L[2] - 0.5, L[2] - 0.1))); u.hips.rotation.x = 0.22 * s; }      // a look down at your own feet
+      else { me.rotation.y = Math.PI - 2.6 * smooth(seg(t, T.stop, T.stop + 0.5)); const s2 = smooth(seg(t, T.stop + 0.3, T.stop + 0.8)); u.aR.rotation.z = 2.5 * s2 + 0.25 * s2 * Math.sin(t * 9); } } }
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const num = (v) => Math.round(v).toLocaleString('en-US');
+function overlayFrame(t) {
+  const k = setAt(t), win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.walk - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, L[2] - 0.4, L[2])) : 0;
+  O.set(O.title, 'How far will you<br><em>walk</em> in your<br>whole <em>life</em>?'); O.show(O.title, ta); O.title.style.top = '400px'; O.title.style.fontSize = '84px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; if (k === 1) { chip = 'Path not to scale'; cha = win(T.globe + 0.3, T.home); } else if (t >= L[5] - 0.2 && t < T.globe) { chip = 'World average'; cha = win(L[5], T.globe); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-200px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '25px'; O.chip.firstChild.style.letterSpacing = '3px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0; calc.style.top = k === 1 ? '392px' : '400px';
+  if (t >= L[5] && t < T.year) { ca2 = win(L[5] + 0.1, T.year); html = '<div class="h">One day</div>' + row(seg(t, L[5] + 0.9, L[5] + 1.2), 'About <b>5,000</b> steps') + row(seg(t, L[6] + 0.8, L[6] + 1.1), '× <i>0.75 m</i> a step') + row(seg(t, L[8] + 0.3, L[8] + 0.6), '= <b>3.75 km</b> a day'); }
+  else if (t >= T.year && t < T.globe) { ca2 = win(T.year + 0.2, T.globe); html = '<div class="h">One year, then a lifetime</div>' + row(seg(t, L[9] + 0.5, L[9] + 0.8), '3.75 km × 365') + row(seg(t, L[10] + 0.4, L[10] + 0.7), '≈ <b>1,370 km</b> a year') + row(seg(t, L[11] + 0.5, L[11] + 0.8), '× <i>80 years</i>') + row(seg(t, L[12] + 0.9, L[12] + 1.2), '≈ <b>110,000 km</b>'); }
+  else if (k === 1) { ca2 = win(T.globe + 0.2, T.home); const mu = easeOut(seg(t, L[15] + 0.7, L[15] + 1.6)) * MOON;
+    html = '<div class="h">Around the world</div>' + row(seg(t, L[13] + 1.0, L[13] + 1.3), '109,500 ÷ 40,075 km') + row(seg(t, T.laps + 2.2, T.laps + 2.5), '≈ <b>2.7 laps</b> of the Earth')
+      + `<div style="opacity:${seg(t, L[15] + 0.4, L[15] + 0.7).toFixed(3)}"><div class="bar"><u style="width:${(mu * 100).toFixed(1)}%"></u></div><div class="ends"><span>Earth</span><span style="color:#ffd64a">${Math.round(mu * 100)}% of the way</span><span>Moon</span></div></div>`; }
+  else if (t >= T.home && t < T.end) { ca2 = win(T.home + 0.1, T.end + 0.3); html = '<div class="h">A lifetime on foot</div>' + row(seg(t, L[16] + 0.2, L[16] + 0.5), '5,000 steps a day, 80 years') + row(seg(t, L[16] + 0.7, L[16] + 1.0), '≈ <b>110,000 km</b>') + row(seg(t, L[16] + 1.2, L[16] + 1.5), '<b>2.7 times</b> round the Earth'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2); calc.style.width = t >= T.home ? '640px' : t >= T.year && t < T.globe ? '600px' : '548px';
+  // the HUD: the running count
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = k === 1 ? '676px' : t >= T.year && t < T.globe ? '832px' : '770px';
+  const cnt = (a, b, t0, d) => lerp(a, b, easeOut(seg(t, t0, t0 + d)));
+  if (t < T.walk) { O.hudSet('Distance on foot', '? km', 'In one lifetime'); ha = win(L[0] + 0.5, T.walk); O.hud.style.top = '800px'; }
+  else if (t < L[5]) { const on = t >= L[4] + 0.2; O.hudSet(on ? 'People in the study' : 'Step counter', on ? num(cnt(0, 717000, L[4] + 0.2, 1.3)) + '+' : num((t - T.walk) * 1.97), on ? '111 countries · Nature, 2017' : 'Counting every step'); ha = win(T.walk + 0.5, L[5]); O.hud.style.top = '520px'; }
+  else if (t < T.year) { const km = t >= L[8] + 0.2; O.hudSet(km ? 'Distance today' : 'Steps today', km ? cnt(0, DAY, L[8] + 0.2, 1.0).toFixed(2) + ' km' : num(cnt(0, STEPS, L[5] + 0.6, 1.4)), km ? '5,000 steps × 75 cm' : 'Average in the study'); ha = win(L[5] + 0.4, T.year); }
+  else if (t < T.life) { const on = t >= L[10] + 0.3; O.hudSet('Distance this year', on ? num(cnt(0, YEAR, L[10] + 0.3, 1.4)) + ' km' : '?', '3.75 km a day × 365 days'); ha = win(T.year + 0.3, T.life); }
+  else if (t < T.globe) { const on = t >= L[12] + 0.85; O.hudSet(on ? 'Lifetime distance' : 'Your age', on ? num(cnt(0, LIFE, L[12] + 0.85, 1.0)) + ' km' : String(Math.round(cnt(1, 80, L[11] + 0.3, 1.5))), on ? '1,368.75 km a year × 80' : 'Still walking'); ha = win(T.life, T.globe); }
+  else if (k === 1) { const u = LAPS * easeIO(seg(t, T.laps, T.laps + 2.3)), lp = t >= T.laps; O.hudSet(lp ? 'Laps of the Earth' : 'Once around', lp ? u.toFixed(2) : '40,075 km', lp ? '109,500 km on foot' : 'The Earth at the equator'); ha = win(L[13] + 0.5, T.home); }
+  else if (t < T.end) { O.hudSet('On foot, in a lifetime', '109,500 km', 'At 5,000 steps a day'); ha = win(T.home + 0.3, T.end); O.hud.style.top = '800px'; }
+  O.show(O.hud, ha);
+  let fl = 0; for (const [a, d, kk] of [[T.walk, 0.35, 0.7], [T.year, 0.35, 0.7], [T.rev + 0.9, 0.3, 0.5], [T.globe, 0.35, 0.8], [T.home, 0.35, 0.8]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

@@ -795,6 +795,20 @@
     "https://mathworld.wolfram.com/Cycloid.html",
     "https://animations.physics.unsw.edu.au/jw/rolling.htm"
    ]
+  },
+  {
+   "file": "sim-61-steps.mp4",
+   "title": "How far will you walk in your lifetime?",
+   "made": "2026-12-16",
+   "caption": "How far will you walk in your whole life? Work it out: a phone study of over 700,000 people in 111 countries found an average of about 5,000 steps a day. One step is about 75 cm, so 5,000 × 0.75 m = 3.75 km a day. × 365 days ≈ 1,370 km a year. Keep walking for 80 years and it's about 110,000 km: more than two and a half laps of the Earth (40,075 km around), and over a quarter of the way to the Moon. Your own number depends on your steps. 🚶\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #maths #walking #steps #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): how far will you walk in your whole life? Steps: the film uses about 5,000 steps a day, the worldwide average in a smartphone study of 717,527 people in 111 countries (Althoff et al., Nature 2017; NIH Research Matters: 'more than 717,000 anonymous users', 'users in 111 countries', 'Globally, the average user recorded about 5,000 steps per day'; CBS News reports the study's figures as 717,527 people and 4,961 steps a day). Said 'over seven hundred thousand people' and 'about five thousand a day'; the HUD counts to '717,000+'. Step length: taken as 75 cm, stated as 'about' (the commonly quoted average walking step is 2.5 feet = 76.2 cm; Healthline, citing the University of Iowa: 'the average person's walking step length is 2.5 feet (30 inches)'). Sums: 5,000 × 0.75 m = 3,750 m = 3.75 km a day; × 365 = 1,368.75 km a year (said and shown 'about 1,370'); × 80 years (the lifetime this series uses) = 109,500 km (said 'about one hundred and ten thousand', card '≈ 110,000 km', HUD 109,500 km). The Earth: equatorial radius 6,378 km (NASA Imagine the Universe: 'Its equatorial radius is 6378 km'; it gives the circumference as 40,070 km), so 2π × 6,378.137 = 40,075 km (said 'forty thousand kilometres around', shown 40,075 km); 109,500 ÷ 40,075 = 2.73 laps (said 'more than two and a half laps', shown ≈ 2.7 and a counter to 2.73). The Moon: 384,400 km away on average (NASA Moon Facts); 109,500 ÷ 384,400 = 28.5% (said 'over a quarter', shown 28%). All sums are asserted in audio_steps.py and in the page. Honest limits, said in the film ('Your own number depends on your steps') and on screen ('World average'): the 5,000 is an average of phone users who carried their phones, daily steps vary widely between people, countries and ages, children's steps are shorter and nobody walks the same amount for 80 years; the path wound round the globe is drawn thick and labelled 'Path not to scale'; the street slides past faster than a real walk so the motion reads; the street and walker are invented. Voice: Kokoro (no Gemini key in this run and huggingface.co not reachable); every line passed the Whisper check.",
+   "sources": [
+    "https://www.nih.gov/node/34651",
+    "https://www.cbsnews.com/news/which-countries-most-walking-least-walking",
+    "https://www.healthline.com/health/stride-length",
+    "https://imagine.gsfc.nasa.gov/features/cosmic/earth_info.html",
+    "https://science.nasa.gov/moon/facts/"
+   ]
   }
  ]
 }
