@@ -656,5 +656,11 @@
    "buffer_post_id": "6b2150b06a6b90f60dda9617"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "finance-monthly-interest",
+   "status": "making",
+   "claimed_at": "2026-12-16T03:20:00+11:00"
+  }
+ ]
 }
