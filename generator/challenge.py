@@ -239,6 +239,15 @@ CH = {
     fix_say="Fix it, and it's two hundred and ninety-eight kelvin.", fix_show="Fix it, and it's 298 kelvin.",
     result=["*298 K*,", "not −248."],
     hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#chemistry #chemistrystudent #science #stem"),
+ # PED = % change in quantity ÷ % change in price = 20 ÷ 10 = 2 (elastic). Wrong: 10 ÷ 20 = 0.5 (price change put on top).
+ "economics-elasticity": dict(tag="ECONOMICS · ELASTICITY", hook="looks-right",
+    q="Price rises 10% and quantity demanded falls 20%. Find the price elasticity of demand.",
+    lines=["PED = %Q change ÷ %P change", "= 10 ÷ 20", "= 0.5"], wrong=1,
+    hint="Quantity goes on top: 20 ÷ 10", fix="= 20 ÷ 10", final="= 2",
+    why="The quantity change goes on top, not price.", why_show="The quantity change goes on top, not price.",
+    fix_say="Fix it, and you get two.", fix_show="Fix it, and you get 2.",
+    result=["*2*,", "not 0.5."],
+    hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#economics #economicsstudent #microeconomics #business"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
