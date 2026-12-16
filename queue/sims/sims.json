@@ -826,6 +826,19 @@
     "https://science.nasa.gov/dwarf-planets/pluto/facts",
     "https://nssdc.gsfc.nasa.gov/planetary/factsheet/plutofact.html"
    ]
+  },
+  {
+   "file": "sim-63-nails.mp4",
+   "title": "How long would your fingernails get if you never cut them?",
+   "made": "2026-12-17",
+   "caption": "How long would your fingernails get if you never cut them? Work it out: a fingernail grows about 3.5 mm a month, roughly a tenth of a millimetre a day. × 12 months = 42 mm a year. Keep going for 80 years: 42 × 80 = 3,360 mm, which is 3.36 metres from a single nail, far taller than a doorway. All ten, end to end: about 34 metres. The real record: one woman didn't cut hers for 25 years, and together they measured just over 13 metres. Real nails curl and break long before that. 💅\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #humanbody #nails #maths #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): how long would one fingernail get in 80 years if you never cut it? Growth rate: Yaemsiri, Hou, Slining and He, 'Growth rate of human fingernails and toenails in healthy American young adults', J Eur Acad Dermatol Venereol 2010;24(4):420-3 (22 young adults): 'Average fingernail growth rate was faster than that of toenails (3.47 vs. 1.62 mm/month)'; the same figure is BioNumbers 112380 and Healthline ('3.47 millimeters (mm) per month, or about a tenth of a millimeter per day'). Said and shown as 'about 3.5 mm a month'. Sums: 3.5 ÷ 30.4 days = 0.115 mm a day ('about a tenth of a millimetre'; the card shows 3.5 mm ÷ 30 days ≈ 0.1 mm); 3.5 × 12 = 42 mm a year; 42 × 80 = 3,360 mm = 3.36 m from one nail ('over three metres'); × 10 nails = 33.6 m ('about thirty-four metres'). With the unrounded 3.47 the totals are 3.33 m and 33.3 m, so every total is 'about'. The doorway is drawn 2.04 m high (a common standard internal door height), only as a scale object; 3.36 m is taller than any ordinary doorway. The record: Guinness World Records, 'Longest fingernails on a pair of hands ever (female)': Diana Armstrong (USA), '1,306.58 cm (42 ft 10.4 in)', measured 13 March 2022, 'has not cut her nails since 1997' (2022 − 1997 = 25 years); said as 'one woman didn't cut hers for twenty-five years' and 'just over thirteen metres', shown as 13.07 m with the chip 'Guinness World Records · 2022' (she is not named in the film). All sums are asserted in audio_nails.py and in the page. Honest limits: the rate is an average for healthy young adults (it varies between fingers and people, the little finger is slower, and growth slows with age), and real nails curl, wear and break, so nobody's nail would reach this; the film says 'if you never cut them', the end HUD says 'About · if it never broke' and the caption says real nails curl and break. Labelled on screen: 'One month, sped up', 'One year, sped up', 'Drawn straight · wider than real', 'Lengths to scale · nails drawn wider'. The 42 mm on the ruler, the 3.36 m beside the 2.04 m doorway and a 1.7 m person, and the 33.6 m and 13.07 m lines in the corridor are to scale. Checks: narration 127 words, 20 lines, every line passed the Whisper check ('all lines clear', 'all lines fit', 47.8 s; Kokoro voice, no Gemini key in this run); stills sheet looked at and fixed (nail tip shape, wall and floor contrast, desk camera, label position) before the full render; finished file 1080x1920, 30 fps, 1,434 frames, 47.8 s, AAC audio; frame sheet of the finished file looked at; StudyCrest badge with the offer top-left from the first frame to the end card.",
+   "sources": [
+    "https://pubmed.ncbi.nlm.nih.gov/19744178/",
+    "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=112380",
+    "https://www.healthline.com/health/beauty-skin-care/how-fast-do-nails-grow",
+    "https://www.guinnessworldrecords.com/world-records/longest-fingernails-(female)-ever"
+   ]
   }
  ]
 }
