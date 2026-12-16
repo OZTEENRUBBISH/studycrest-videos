@@ -680,5 +680,11 @@
    "buffer_post_id": "6b22a142a6454a97727a7186"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "maths-map-scale-night-before",
+   "status": "making",
+   "claimed_at": "2026-12-17T03:20:00+11:00"
+  }
+ ]
 }
