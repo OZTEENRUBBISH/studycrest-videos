@@ -668,5 +668,11 @@
    "buffer_post_id": "6b216dcd060ce7107172e91d"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "accounting-inventory-cents",
+   "status": "making",
+   "claimed_at": "2026-12-17T01:20:00+11:00"
+  }
+ ]
 }
