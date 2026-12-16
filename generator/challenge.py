@@ -257,6 +257,15 @@ CH = {
     fix_say="Fix it, and the torque is ten.", fix_show="Fix it, and you get 10 N m.",
     result=["*10 N m*,", "not 1000."],
     hook_caption="Your teacher would take marks here. Where?", hashtags="#engineering #engineeringstudent #physics #stem"),
+ # Range of 4, 9, 2, 7: highest 9, lowest 2, 9 - 2 = 7. Wrong: 9 - 4 = 5 (the first score taken as the lowest).
+ "statistics-range": dict(tag="STATISTICS · THE RANGE", hook="one-slip",
+    q="Find the range of the scores 4, 9, 2, 7.",
+    lines=["range = highest − lowest", "= 9 − 4", "= 5"], wrong=1,
+    hint="The lowest score is 2, not 4", fix="= 9 − 2", final="= 7",
+    why="Four isn't the lowest score here.", why_show="4 isn't the lowest score here.",
+    fix_say="Fix it, and the range is seven.", fix_show="Fix it, and the range is 7.",
+    result=["*7*,", "not 5."],
+    hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#statistics #maths #statsstudent #datascience"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
