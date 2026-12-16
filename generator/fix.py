@@ -768,6 +768,28 @@ FIX = {
             ("The real value today? One thousand dollars!", "reveal", "final", "The real value today? $1,000!"),
             ("Now you know exactly which line was wrong.", "explain", "result")] + OFFER,
     hook_caption="The answer key disagrees, and you can't see why? 🤔", hashtags="#finance #financestudent #presentvalue"),
+ # problem: silly slips losing marks. subject: accounting. Inventory value = units × cost per unit, cost in dollars: 75 cents = $0.75,
+ # so 2,400 × 0.75 = $1,800. wrong: the cost left in cents, 2,400 × 75 = $180,000 (a hundred times too big); the hint asks about dollars.
+ "accounting-inventory-cents": dict(tag="ACCOUNTING · INVENTORY", problem="silly slips losing marks", subject="accounting",
+    q="A shop holds 2,400 pens that cost 75 cents each. Find the value of this inventory in dollars.",
+    lines=["value = units × cost", "= 2400 × 75", "= $180,000"], wrong=1,
+    hint="Hint: is the cost in dollars?", fix="= 2400 × 0.75", final="= $1,800",
+    hook=Q3("Easy question.", "Marks lost.", "How?"), cover=("Easy question.", "Marks lost.", "How?"),
+    heads=dict(problem=("You knew the formula.", "So why is it so huge?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right answer:", "$1,800, not $180,000.")),
+    script=[("Easy question, and you still lost the marks?", "hook", "hook"),
+            ("Two thousand four hundred pens, seventy-five cents each.", "explain", "q", "2,400 pens, 75 cents each."),
+            ("You multiply the units by the cost.", "explain", "w0"),
+            ("You get one hundred and eighty thousand dollars.", "explain", "w2", "You get $180,000."),
+            ("One hundred and eighty thousand? For pens?", "explain", "doubt", "$180,000? For pens?"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint says, is the cost in dollars?", "explain", "hint"),
+            ("Seventy-five cents is zero point seven five dollars.", "explain", "fix", "75 cents is 0.75 dollars."),
+            ("The real value? One thousand eight hundred dollars!", "reveal", "final", "The real value? $1,800!"),
+            ("Caught on the line where it happened.", "explain", "result")] + OFFER,
+    hook_caption="Easy question, and you still lost the marks? 😩", hashtags="#accounting #accountingstudent #inventory"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
