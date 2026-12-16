@@ -666,13 +666,13 @@
    "kind": "sim",
    "due_at": "2026-12-17T00:00:00+11:00",
    "buffer_post_id": "6b216dcd060ce7107172e91d"
+  },
+  {
+   "file": "studycrest-91-fix-accounting-inventory-cents",
+   "kind": "fix",
+   "due_at": "2026-12-17T06:00:00+11:00",
+   "buffer_post_id": "6b229ea98afa257ee50867c0"
   }
  ],
- "making": [
-  {
-   "key": "accounting-inventory-cents",
-   "status": "making",
-   "claimed_at": "2026-12-17T01:20:00+11:00"
-  }
- ]
+ "making": []
 }
