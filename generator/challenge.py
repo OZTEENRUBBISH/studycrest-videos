@@ -248,6 +248,15 @@ CH = {
     fix_say="Fix it, and you get two.", fix_show="Fix it, and you get 2.",
     result=["*2*,", "not 0.5."],
     hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#economics #economicsstudent #microeconomics #business"),
+ # 20 cm = 0.2 m; torque = 50 x 0.2 = 10 N m. Wrong: 50 x 20 = 1000 N m (centimetres used as metres).
+ "engineering-torque": dict(tag="ENGINEERING · TORQUE", hook="teacher",
+    q="A 50 N force pushes on a spanner 20 cm from the bolt. Find the torque in N m.",
+    lines=["T = F × d", "= 50 × 20", "= 1000 N m"], wrong=1,
+    hint="20 cm is 0.2 m, not 20 m", fix="= 50 × 0.2", final="= 10 N m",
+    why="The distance is in centimetres, not metres.", why_show="The distance is in centimetres, not metres.",
+    fix_say="Fix it, and the torque is ten.", fix_show="Fix it, and you get 10 N m.",
+    result=["*10 N m*,", "not 1000."],
+    hook_caption="Your teacher would take marks here. Where?", hashtags="#engineering #engineeringstudent #physics #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
