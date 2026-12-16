@@ -809,6 +809,23 @@
     "https://imagine.gsfc.nasa.gov/features/cosmic/earth_info.html",
     "https://science.nasa.gov/moon/facts/"
    ]
+  },
+  {
+   "file": "sim-62-dna.mp4",
+   "title": "How long is all the DNA in your body?",
+   "made": "2026-12-17",
+   "caption": "How long is all the DNA in your body, laid end to end? Work it out: the DNA in one cell is about 2 metres long, coiled into a nucleus far too small to see. You have about 30 trillion cells, but here's the catch: about 25 trillion of them are red blood cells, which carry no DNA. Only about 3 trillion cells have a nucleus. 2 m × 3 trillion = 6 trillion metres = 6 billion km. The Sun is 150 million km away, so that's there and back 20 times, or about as far as Pluto. 🧬\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #biology #dna #humanbody #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): how long is all the DNA in your body, laid end to end? One cell: about 2 metres of DNA in the nucleus (BioNumbers ID 104208, 'Length of DNA in nucleus': 2 meters, mammals, citing Misteli 2008; NIH/NIGMS 'Genetics by the Numbers': 6 feet from one cell; NIH Record: '6½ feet of DNA ... folded into the tiny nucleus'; BBC Science Focus: 'about 2m long', packed 'into a space just 6 microns across', the source of the HUD line 'about 6 millionths of a metre wide'). Cells: Sender, Fuchs and Milo, PLoS Biology 2016: 3.0 × 10^13 human cells in the 70 kg reference man ('thirty trillion', 'a three with thirteen zeros'); 2.5 × 10^13 are red blood cells (84%: 'most of them are red blood cells'); 'almost 90% of the cells are estimated to be enucleated cells (26·10^12 cells), mostly red blood cells and platelets' and 'the other ≈10% consist of ≈3·10^12 nucleated cells' ('only about three trillion cells have any'). Mature red blood cells have no nucleus and no mitochondria, so no DNA; the HUD says 'Red blood cells and platelets have no nucleus' (platelets keep a trace of mitochondrial DNA, which the film does not count). The wall of 300 dots is 100 billion cells a dot: 250 red blood cells, 20 platelets, 30 with a nucleus. Sums: 2 m × 3 × 10^12 = 6 × 10^12 m = 6 billion km. The Sun: NASA, 'One AU is the mean distance between Earth and the Sun: about 93 million miles or 150 million kilometers'; 6 billion ÷ 150 million = 40 one-way trips = there and back 20 times. Pluto: NASA Pluto Facts, 'on average, Pluto is 3.7 billion miles (5.9 billion kilometers) away from the Sun, or 39 AU' (NSSDC: semimajor axis 5,869.656 million km); said 'about as far as Pluto' and 'almost six billion kilometres from the Sun'. All sums are asserted in audio_dna.py and in the page. Honest limits: this is lower than the popular figure (for example NIGMS's 42 billion miles), which multiplies 2 m by every cell including the red blood cells; here only cells with a nucleus are counted, and both the 2 m and the 3 trillion are rounded estimates for an adult, so the answer is 'about'. Labelled on screen: 'Cell not to scale', 'Each dot = 100 billion cells', and the planets 'Not to scale'; the thread is drawn far thicker than DNA; the person and studio are invented. The narration is 169 words in 24 short lines (the faster Kokoro read needed more lines to reach 54 s). Voice: Kokoro (no Gemini key in this run and huggingface.co not reachable); every line passed the Whisper check.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/4991899",
+    "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=104208",
+    "https://bionumbers.hms.harvard.edu/bionumber.aspx?id=113006",
+    "https://www.nigms.nih.gov/biobeat/2024/04/genetics-by-the-numbers",
+    "https://nihrecord.nih.gov/2017/08/11/new-imaging-technique-overturns-longstanding-model-dna-folding",
+    "https://www.sciencefocus.com/the-human-body/how-long-is-your-dna",
+    "https://science.nasa.gov/dwarf-planets/pluto/facts",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/plutofact.html"
+   ]
   }
  ]
 }

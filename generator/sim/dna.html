@@ -1,0 +1,161 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How long is all the DNA in your body?  Told as a problem being solved: about 2 m of DNA in the nucleus of one human cell (BioNumbers 104208; NIH: 6 to 6.5 ft);
+// about 30 trillion human cells, 25 trillion of them red blood cells with no nucleus, and only about 3 trillion cells with a nucleus (Sender, Fuchs & Milo,
+// PLoS Biology 2016); 2 m x 3 trillion = 6 trillion m = 6 billion km. The Sun is 150 million km away (NASA), so that is there and back 20 times;
+// Pluto is on average 5.9 billion km from the Sun (NASA). The cell, the dots and the planets are labelled not to scale.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, skyDome, stars, globe, overlay, capAt, proj, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/54.4/*END*/;
+const L = /*L*/[0.35, 2.31, 4.373, 6.395, 8.676, 10.87, 13.386, 15.922, 17.488, 19.734, 21.786, 22.849, 24.736, 27.042, 29.524, 32.041, 34.081, 36.938, 38.218, 41.525, 44.304, 46.135, 49.076, 51.296]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.32, 6.18, "Let's <em>work it out</em>,<br>one cell first."], [6.34, 8.62, "Every cell holds<br>a tiny <em>thread of DNA</em>."], [8.63, 10.76, "Stretch it out. It's about<br><em>two metres</em> long."], [10.82, 13.33, "Two metres, inside something<br>you <em>can't even see</em>."], [13.34, 15.51, "It's <em>coiled up tight</em>,<br>like thread on a spool."], [15.87, 17.43, "So <em>how many cells</em><br>do you have?"], [17.44, 19.67, "The best estimate is about<br><em>30 trillion</em>."], [19.68, 21.53, "That's a three with<br><em>thirteen zeros</em>."], [21.74, 22.79, "But here's <em>the catch</em>."], [22.8, 24.68, "Most of them are<br><em>red blood cells</em>."], [24.69, 26.78, "And red blood cells<br>carry <em>no DNA</em>."], [26.99, 29.16, "Only about <em>3 trillion</em><br>cells have any."], [29.47, 31.98, "Now multiply <em>two metres</em><br>by <em>three trillion</em>."], [31.99, 33.58, "You get<br><em>six trillion metres</em>."], [34.03, 36.33, "That's <em>6 billion kilometres</em><br>of DNA!"], [36.89, 38.16, "So <em>how far</em> is that?"], [38.17, 41.46, "The Sun is<br><em>150 million kilometres</em> away."], [41.48, 44.09, "Your DNA could go<br><em>there and back 20 times</em>."], [44.25, 46.07, "It would reach about<br>as far as <em>Pluto</em>."], [46.09, 48.62, "That's almost <em>6 billion</em><br>kilometres from the Sun."], [49.03, 50.79, "All of it,<br><em>folded up inside you</em>."]]/*END*/;
+const CELL_M = 2, CELLS = 30e12, RBC = 25e12, NUC = 3e12, TOTAL_KM = CELL_M * NUC / 1000, AU = 150e6, TRIPS = TOTAL_KM / AU / 2, PLUTO = 5.9e9;
+if (TOTAL_KM !== 6e9 || TRIPS !== 20 || NUC / CELLS !== 0.1 || TOTAL_KM / PLUTO < 1 || TOTAL_KM / PLUTO > 1.03) throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:548px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.78);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.55);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.74),rgba(8,12,30,.5) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{font-size:23px}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const labs = {}; const lab = (id, html) => { const d = document.createElement('div'); d.className = 'lab'; d.innerHTML = html; O.labels.appendChild(d); labs[id] = d; return d; };
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0x0c1434, 14, 60);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 6000);
+const sky = skyDome(0x070b20, 0x1b2c66, 0x060914); world.add(sky); const hemi = new THREE.HemisphereLight(0xcfe0ff, 0x2a3566, 1.3); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d8, 2.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+{ const r = 8; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 80 }); sun.shadow.camera.updateProjectionMatrix(); }
+const starP = stars(rng(9), 2600, 700); world.add(starP);
+const basic = (col, o = {}) => new THREE.MeshBasicMaterial({ color: col, fog: false, ...o });
+const glowM = (col, k = 0.7) => mat(col, { emissive: col, emissiveIntensity: k });
+const sph = (r, m, ws = 12, hs = 8) => new THREE.Mesh(new THREE.SphereGeometry(r, ws, hs), m);
+const SX = [0, 300, 600, 900];      // 0 you and the helix, 1 one cell and its thread, 2 the wall of cells, 3 the Solar System
+const sets = SX.map((x) => { const g = new THREE.Group(); g.position.x = x; world.add(g); return g; });
+const GOLD = 0xffc23a;
+
+// ===================================================== the studio (sets 0 and 1): a dark round stage with drifting cells behind
+function studio(g, seed) { const R = rng(seed);
+  const fl = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), mat(0x18244e)); fl.receiveShadow = true; g.add(fl);
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.4, 0.12, 40), mat(0x2a3d7c)); st.position.y = 0.06; st.receiveShadow = true; g.add(st);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(3.25, 0.035, 6, 60).rotateX(Math.PI / 2), basic(0x6ea0ff)); rim.position.y = 0.13; g.add(rim);
+  const bub = []; for (let i = 0; i < 46; i++) { const r = 0.25 + R() * 0.7, col = [0x4fb3a5, 0x6ea0ff, 0x9b7be0, 0xe2574c][Math.floor(R() * 4)];
+    const b = new THREE.Group(), o = sph(r, new THREE.MeshLambertMaterial({ color: col, transparent: true, opacity: 0.32, emissive: col, emissiveIntensity: 0.25 }), 10, 7); b.add(o);
+    if (col !== 0xe2574c) { const n = sph(r * 0.38, glowM(0x3b2a80, 0.5), 8, 6); n.position.set(r * 0.15, 0, 0); b.add(n); } else o.scale.y = 0.45;
+    const a = R() * Math.PI * 2, d = 7 + R() * 16; b.position.set(Math.sin(a) * d, 0.8 + R() * 7.5, -Math.abs(Math.cos(a) * d) - 3); b.userData = { y: b.position.y, p: R() * 6, s: 0.2 + R() * 0.4 }; g.add(b); bub.push(b); }
+  return bub; }
+const bub0 = studio(sets[0], 11), bub1 = studio(sets[1], 23);
+// the double helix beside you
+const helix = new THREE.Group(); { const n = 34, h = 1.75, r = 0.3, turns = 2.2;
+  for (let i = 0; i < n; i++) { const u = i / (n - 1), a = u * turns * Math.PI * 2, y = u * h;
+    const p = sph(0.055, glowM(0x6ea0ff, 0.8)); p.position.set(Math.cos(a) * r, y, Math.sin(a) * r); helix.add(p);
+    const q = sph(0.055, glowM(GOLD, 0.8)); q.position.set(-Math.cos(a) * r, y, -Math.sin(a) * r); helix.add(q);
+    if (i % 2 === 0) { const rung = box(r * 2 - 0.08, 0.022, 0.022, [0xff7eb6, 0x2bb673, 0xcfe0ff, 0xf2994a][(i / 2) % 4], 0, y, 0, { emissive: 0x334466, emissiveIntensity: 0.4 }); rung.rotation.y = -a; helix.add(rung); } }
+  helix.position.set(0.95, 0.42, 0); sets[0].add(helix); }
+// ===================================================== 1: one cell, and its DNA drawn out beside a two-metre rule
+const cell = new THREE.Group(); { cell.add(sph(0.24, new THREE.MeshLambertMaterial({ color: 0x66d6c4, transparent: true, opacity: 0.42, emissive: 0x2a8a7c, emissiveIntensity: 0.5 }), 20, 14)); const n = sph(0.1, glowM(0x8a5be0, 0.6), 14, 10); n.position.set(0.03, 0.02, 0); cell.add(n); cell.position.set(0, 0.38, 0); sets[1].add(cell); }
+const rule = new THREE.Group(); { rule.add(box(0.07, 2.0, 0.03, 0xf2f2ee, 0, 1.0, 0)); for (let i = 0; i <= 20; i++) rule.add(box(i % 10 === 0 ? 0.2 : i % 5 === 0 ? 0.14 : 0.09, 0.014, 0.034, i % 10 === 0 ? 0xe2574c : 0x1c2440, -0.03 - (i % 10 === 0 ? 0.065 : i % 5 === 0 ? 0.035 : 0.01), i * 0.1, 0.002)); rule.position.set(-0.42, 0.14, 0); sets[1].add(rule); }
+const NT = 110, thread = []; for (let i = 0; i < NT; i++) { const d = sph(0.021, basic(i % 2 ? 0xffd86a : GOLD), 8, 6); sets[1].add(d); thread.push(d); }
+lab('m1', '1 m'); lab('m2', '<b style="color:#ffd64a">2 m</b>');
+// ===================================================== 2: the wall of cells. 300 dots, each 100 billion cells: 250 red blood cells, 20 platelets, 30 with a nucleus
+const COLS = 20, ROWS = 15, ND = COLS * ROWS, dots = []; { const R = rng(77), ord = [...Array(ND).keys()]; for (let i = ND - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+  const kind = new Array(ND); ord.forEach((ix, k) => kind[ix] = k < 250 ? 0 : k < 270 ? 1 : 2);
+  for (let i = 0; i < ND; i++) { const c = i % COLS, r = Math.floor(i / COLS), m = new THREE.MeshBasicMaterial({ color: 0xcfe0ff, fog: false }), d = sph(0.105, m, 12, 8); d.userData = { x: (c - (COLS - 1) / 2) * 0.268, y: ((ROWS - 1) / 2 - r) * 0.268, kind: kind[i], ph: R(), m }; sets[2].add(d); dots.push(d); } }
+if (dots.filter(d => d.userData.kind === 0).length !== 250 || dots.filter(d => d.userData.kind === 2).length !== 30) throw new Error('dots');
+// ===================================================== 3: the Sun and the planets in a line (not to scale)
+const PL = [['Sun', 0, 1.55, 0xffd27a], ['Earth', 4.6, 0.4, 0], ['Jupiter', 8.4, 0.8, 0xd9a877], ['Saturn', 11.7, 0.66, 0xe3cf9a], ['Uranus', 14.9, 0.5, 0x9fe0e6], ['Neptune', 18.1, 0.48, 0x4f7be0], ['Pluto', 21.5, 0.24, 0xcbb9a4]], pobj = {};
+{ const g = sets[3]; for (const [nm, y, r, col] of PL) { let o;
+    if (nm === 'Sun') { o = new THREE.Group(); o.add(sph(r, basic(0xffe9a8), 32, 20)); for (let k = 1; k <= 3; k++) o.add(sph(r * (1 + k * 0.16), basic(0xffb347, { transparent: true, opacity: 0.16 / k, depthWrite: false }), 32, 20)); }
+    else if (nm === 'Earth') { o = globe(r, 3); o.traverse(m => { if (m.material) m.material.fog = false; }); }
+    else { o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), mat(col, { emissive: col, emissiveIntensity: 0.18 })); if (nm === 'Saturn') { const rg = new THREE.Mesh(new THREE.RingGeometry(r * 1.35, r * 2.1, 40), basic(0xd9c79a, { side: THREE.DoubleSide, transparent: true, opacity: 0.8 })); rg.rotation.x = 1.25; o.add(rg); } if (nm === 'Jupiter') { for (const yy of [-0.3, 0.1, 0.42]) { const b = new THREE.Mesh(new THREE.TorusGeometry(r * Math.sqrt(1 - yy * yy) * 1.002, 0.05, 5, 30).rotateX(Math.PI / 2), mat(0xb07a50)); b.position.y = yy * r; o.add(b); } } }
+    o.position.set(0, y, 0); g.add(o); pobj[nm] = o; if (nm !== 'Sun') lab('p' + nm, nm); }
+  lab('pSun', 'Sun'); }
+const NS = 150, strand = []; for (let i = 0; i < NS; i++) { const d = sph(0.085, basic(i % 2 ? 0xffd86a : GOLD), 8, 6); d.position.set(0, 1.6 + (21.5 - 1.6) * i / (NS - 1), 0.9); sets[3].add(d); strand.push(d); }
+const bead = sph(0.2, basic(0xffffff)); sets[3].add(bead);
+const lane = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 4.6, 6), basic(GOLD, { transparent: true, opacity: 0.7 })); lane.position.set(0, 2.3, 0.9); sets[3].add(lane);
+
+// ===================================================== you
+const HC = { shirt: 0xe2574c, pants: 0x1e3aa8, shorts: false, skin: 0xe0ac7e, hair: 0x2b1b12, shoe: 0xffffff };
+const mkHero = (sx, x) => { const p = person(rng(2), 'stand', HC); p.scale.setScalar(0.95); p.position.set(sx + x, 0.12, 0); world.add(p); return p; };
+const hero0 = mkHero(SX[0], -0.3), hero1 = mkHero(SX[1], 0.62);
+const post = makePost(renderer, world, cam, { bloom: 0.32, bloomThreshold: 0.86, warm: 0.02, sat: 1.14 });
+
+// ===================================================== TIMELINE (every time comes from the narration)
+const T = { cell: L[2] - 0.3, count: L[7] - 0.3, sum: L[14] - 0.2, rev: L[16], space: L[17] - 0.3, trips: L[19] + 0.3, pluto: L[20] + 0.2, home: L[22] - 0.3, end: L[23] - 0.25 };
+const setAt = (t) => t < T.cell ? 0 : t < T.count ? 1 : t < T.space ? 2 : t < T.home ? 3 : 0;
+const look = (px, py, pz, lx, ly, lz, fov) => { cam.position.set(px, py, pz); cam.fov = fov; cam.up.set(0, 1, 0); cam.lookAt(lx, ly, lz); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+const SET = [
+  { sky: [0x070b20, 0x1b2c66, 0x060914], fog: [0x0c1434, 14, 60], hemi: [0xcfe0ff, 0x2a3566, 1.3], sun: [0xfff0d8, 2.4, V(-4, 9, 7)], star: 0 },
+  { sky: [0x070b20, 0x1b2c66, 0x060914], fog: [0x0c1434, 14, 60], hemi: [0xcfe0ff, 0x2a3566, 1.3], sun: [0xfff0d8, 2.4, V(-4, 9, 7)], star: 0 },
+  { sky: [0x050817, 0x101a40, 0x050817], fog: [0x050817, 200, 900], hemi: [0xffffff, 0x555566, 1.2], sun: [0xffffff, 1.5, V(-4, 6, 10)], star: 0.35 },
+  { sky: [0x000000, 0x03050c, 0x000000], fog: [0x000000, 800, 5000], hemi: [0xffffff, 0x555566, 0.9], sun: [0xfff2d0, 2.4, V(0, -10, 8)], star: 1.0 }];
+const threadU = (t) => easeIO(seg(t, L[4] + 0.15, L[4] + 1.7)), coilU = (t) => smooth(seg(t, L[6] + 0.15, L[6] + 1.6));
+function frame(t) {
+  const k = setAt(t), S = SET[k], ox = SX[k];
+  const U = sky.material.uniforms; U.top.value.set(S.sky[0]); U.mid.value.set(S.sky[1]); U.bot.value.set(S.sky[2]); world.fog.color.set(S.fog[0]); world.fog.near = S.fog[1]; world.fog.far = S.fog[2];
+  hemi.color.set(S.hemi[0]); hemi.groundColor.set(S.hemi[1]); hemi.intensity = S.hemi[2]; sun.color.set(S.sun[0]); sun.intensity = S.sun[1]; sun.target.position.set(ox, 1, 0); sun.position.copy(S.sun[2]).add(V(ox, 1, 0)); sun.target.updateMatrixWorld();
+  for (let i = 0; i < 4; i++) sets[i].visible = i === k; hero0.visible = k === 0; hero1.visible = k === 1;
+  if (k === 0) { const home = t >= T.home, u = home ? seg(t, T.home, DUR) : seg(t, 0, T.cell); look(ox + lerp(0.25, -0.05, easeIO(u)) * (home ? -1 : 1), 1.55, lerp(7.0, 6.3, u), ox + 0.1, 1.5, 0, 46);
+    helix.rotation.y = t * 1.1; helix.position.y = 0.42 + 0.05 * Math.sin(t * 1.7); hero0.userData.pose(t * 1.1, 'stand'); hero0.rotation.y = 0.4; const lk = smooth(seg(t, L[1], L[1] + 0.5)) * (home ? 0 : 1); hero0.userData.hips.rotation.x = 0.12 * lk;
+    for (const b of bub0) { b.position.y = b.userData.y + 0.3 * Math.sin(t * b.userData.s + b.userData.p); b.rotation.y = t * 0.2 + b.userData.p; } }
+  else if (k === 1) { const u = seg(t, T.cell, T.count); look(ox - 0.18 + 0.1 * u, 1.05, lerp(6.25, 5.95, easeIO(u)), ox - 0.18, 1.1, 0, 46);
+    hero1.userData.pose(t * 1.1, 'stand'); hero1.rotation.y = -0.5; const up = smooth(seg(t, L[4] + 0.6, L[4] + 1.4)) * (1 - smooth(seg(t, L[6], L[6] + 0.6))); hero1.userData.hips.rotation.x = -0.16 * up;
+    const tu = threadU(t), cu = coilU(t); cell.scale.setScalar(1 + 0.04 * Math.sin(t * 3)); cell.rotation.y = t * 0.5;
+    thread.forEach((d, i) => { const f = i / (NT - 1), on = f <= tu + 0.001 && t >= L[3] + 0.9; d.visible = on; if (!on) return; const y = 0.14 + f * 2.0, sx = 0.028 * Math.sin(f * 30 + t * 2.2) * (1 - f * 0.3);
+      const a = f * Math.PI * 2 * 6 + t * 1.5 * cu, cx = Math.cos(a) * 0.31, cy = 0.38 + (f - 0.5) * 0.46, cz = Math.sin(a) * 0.31; d.position.set(lerp(sx, cx, cu), lerp(y, cy, cu), lerp(0.0, cz, cu)); });
+    for (const b of bub1) { b.position.y = b.userData.y + 0.3 * Math.sin(t * b.userData.s + b.userData.p); } }
+  else if (k === 2) { look(ox + 0.42, 1.2, 30, ox + 0.42, 1.2, 0, 30);
+    const born = seg(t, L[8] + 0.2, L[8] + 1.6), red = seg(t, L[11] + 0.25, L[11] + 1.3), gone = seg(t, L[12] + 0.5, L[12] + 1.9), gold = smooth(seg(t, L[13] + 0.2, L[13] + 0.9));
+    dots.forEach((d, i) => { const u = d.userData, isB = i / ND <= born, tr = u.kind === 0 && u.ph <= red, pl = u.kind === 1 && t >= L[12] + 0.3, g = u.kind !== 2 ? easeIn(seg(gone, u.ph * 0.6, u.ph * 0.6 + 0.4)) : 0;
+      d.visible = (isB || t < L[8]) && g < 0.999 && t >= T.count; const pre = t < L[8] + 0.2;
+      u.m.color.set(u.kind === 2 && gold > 0 ? GOLD : tr ? 0xe2463c : pl ? 0xcdbb8a : 0xcfe0ff); if (u.kind === 2 && gold > 0) u.m.color.lerpColors(new THREE.Color(0xcfe0ff), new THREE.Color(0xffc23a), gold);
+      const s = (pre ? 0.0 : 1) * (1 - g) * (u.kind === 2 ? 1 + 0.45 * gold + 0.08 * gold * Math.sin(t * 5 + u.ph * 6) : 1) * (pl ? 0.7 : 1); d.scale.set(s, tr ? s * 0.62 : s, s); d.position.set(u.x, -0.2 + u.y - g * g * 0.5, 0); if (s <= 0.001) d.visible = false; }); }
+  else { look(ox - 4.25, 7.16, 95, ox - 4.25, 7.16, 0, 30);
+    pobj.Earth.rotation.y = t * 0.4; pobj.Sun.scale.setScalar(1 + 0.02 * Math.sin(t * 3));
+    const tr = seg(t, T.trips, T.trips + 2.2), n = tr * TRIPS, ph = n % 1, y = 1.6 + (4.6 - 0.45 - 1.6) * (ph < 0.5 ? ph * 2 : 2 - ph * 2); bead.visible = t >= L[18] + 0.6 && t < T.pluto; bead.position.set(0, t < T.trips ? 1.6 : y, 0.95); lane.visible = t >= L[18] + 0.6;
+    const pu = easeIO(seg(t, T.pluto, T.pluto + 1.6)); strand.forEach((d, i) => { d.visible = i / (NS - 1) <= pu && pu > 0; }); }
+  sky.position.copy(cam.position); starP.position.copy(cam.position); starP.visible = S.star > 0; starP.material.opacity = S.star; starP.rotation.y = t * 0.004;
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const num = (v) => Math.round(v).toLocaleString('en-US');
+const place = (id, wx, wy, wz, dx, dy, a) => { const d = labs[id]; if (a <= 0.001) { d.style.visibility = 'hidden'; return; } const [x, y] = proj(V(wx, wy, wz), cam); d.style.visibility = 'visible'; d.style.opacity = a; d.style.left = (x + dx) + 'px'; d.style.top = (y + dy) + 'px'; };
+function overlayFrame(t) {
+  const k = setAt(t), home = t >= T.home, win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.cell - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, L[2] - 0.4, L[2])) : 0;
+  O.set(O.title, 'How long is<br>all the <em>DNA</em><br>in your body?'); O.show(O.title, ta); O.title.style.top = '330px'; O.title.style.fontSize = '88px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; if (k === 1) { chip = 'Cell not to scale'; cha = win(T.cell + 0.4, T.count); } else if (k === 2) { chip = 'Each dot = 100 billion cells'; cha = win(L[8] + 0.3, T.space); } else if (k === 3) { chip = 'Not to scale'; cha = win(T.space + 0.3, T.home); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = k === 2 ? '-135px' : k === 1 ? '-250px' : '-190px'; O.chip.style.top = k === 1 ? '1302px' : '318px'; O.chip.firstChild.style.fontSize = '25px'; O.chip.firstChild.style.letterSpacing = '3px';
+  // labels in the world
+  const la = k === 1 ? win(L[4] + 0.3, T.count) * (1 - coilU(t)) : 0; place('m1', SX[1] - 0.42, 1.14, 0, -150, -20, la * seg(threadU(t), 0.45, 0.55)); place('m2', SX[1] - 0.42, 2.14, 0, -170, -34, la * seg(threadU(t), 0.93, 1));
+  for (const [nm, y, r] of PL) place('p' + nm, SX[3], y, 0, nm === 'Sun' ? -r * 37.7 - 96 : r * 37.7 + 22, -16, k === 3 ? win(T.space + 0.2 + y * 0.03, T.home) : 0);
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0; calc.style.top = '400px'; calc.style.width = '548px';
+  if (k === 2 && t < T.sum) { ca2 = win(L[8] + 0.1, T.sum); calc.style.top = '392px'; calc.style.width = '640px'; html = '<div class="h">Your cells</div>' + row(seg(t, L[8] + 0.9, L[8] + 1.2), 'About <b>30 trillion</b> cells') + row(seg(t, L[11] + 0.6, L[11] + 0.9), '<i>25 trillion</i> red blood cells') + row(seg(t, L[13] + 0.4, L[13] + 0.7), '≈ <b>3 trillion</b> hold DNA'); }
+  else if (k === 2) { ca2 = win(T.sum + 0.1, T.space); calc.style.top = '392px'; calc.style.width = '600px'; html = '<div class="h">All your DNA</div>' + row(seg(t, L[14] + 0.6, L[14] + 0.9), '<i>2 m</i> × 3 trillion cells') + row(seg(t, L[15] + 0.5, L[15] + 0.8), '= 6 trillion metres') + row(seg(t, L[16] + 0.8, L[16] + 1.1), '= <b>6 billion km</b>'); }
+  else if (k === 3) { ca2 = win(L[18] + 0.3, T.home); calc.style.width = '500px'; html = '<div class="h">How far is that?</div>' + row(seg(t, L[18] + 1.2, L[18] + 1.5), 'Sun: <i>150 million km</i>') + row(seg(t, L[19] + 0.4, L[19] + 0.7), '6 billion ÷ 150 million') + row(seg(t, T.trips + 2.0, T.trips + 2.3), '= <b>40 trips</b>, or 20 returns') + row(seg(t, L[21] + 0.6, L[21] + 0.9), 'Pluto: <i>5.9 billion km</i>'); }
+  else if (home && t < T.end) { ca2 = win(T.home + 0.1, T.end + 0.3); calc.style.top = '330px'; calc.style.width = '600px'; html = '<div class="h">Inside one body</div>' + row(seg(t, L[22] + 0.2, L[22] + 0.5), '2 m in each cell') + row(seg(t, L[22] + 0.7, L[22] + 1.0), '× about 3 trillion cells') + row(seg(t, L[22] + 1.2, L[22] + 1.5), '≈ <b>6 billion km</b> of DNA'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // the HUD: the running count
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '800px';
+  const cnt = (a, b, t0, d) => lerp(a, b, easeOut(seg(t, t0, t0 + d)));
+  if (t < T.cell) { O.hudSet('All your DNA', '? km', 'Laid end to end'); ha = win(L[0] + 0.5, T.cell); O.hud.style.top = '660px'; }
+  else if (k === 1) { const on = t >= L[4] + 0.15, c = coilU(t) > 0.5; O.hudSet(c ? 'Packed into the nucleus' : 'DNA in one cell', on ? (CELL_M * threadU(t)).toFixed(2) + ' m' : '?', c ? 'About 6 millionths of a metre wide' : on ? 'Taller than you are' : 'One tiny thread'); ha = win(T.cell + 0.5, T.count); O.hud.style.top = '296px'; }
+  else if (k === 2 && t < T.sum) { const left = t >= L[12] + 0.5; O.hudSet(left ? 'Cells with DNA' : 'Cells in your body', t < L[8] + 0.2 ? '?' : num(left ? cnt(30, 3, L[12] + 0.5, 1.5) : cnt(0, 30, L[8] + 0.2, 1.4)) + ' trillion', left ? 'Red blood cells and platelets\nhave no nucleus' : t >= L[9] ? '30,000,000,000,000' : 'Best estimate, 70 kg adult'); ha = win(T.count + 0.4, T.sum); O.hud.style.top = '664px'; }
+  else if (k === 2) { const km = t >= L[16] + 0.75; O.hudSet('Total length', t < L[15] + 0.4 ? '?' : km ? cnt(0, 6, L[16] + 0.75, 0.9).toFixed(1) + ' billion km' : '6 trillion m', km ? '6,000,000,000 km' : '2 m × 3,000,000,000,000'); ha = win(T.sum + 0.3, T.space); O.hud.style.top = '672px'; }
+  else if (k === 3) { const tr = seg(t, T.trips, T.trips + 2.2) * TRIPS, pl = t >= T.pluto; O.hudSet(pl ? 'Reaches' : 'Sun and back', pl ? 'Pluto' : t >= T.trips ? Math.floor(tr + 0.001) + ' times' : '?', pl ? 'About 6 billion km out' : 'With 6 billion km of DNA'); ha = win(L[18] + 0.5, T.home); O.hud.style.top = '760px'; }
+  else if (t < T.end) { O.hudSet('All your DNA', '6 billion km', 'Folded inside 3 trillion cells'); ha = win(T.home + 0.3, T.end); O.hud.style.top = '610px'; }
+  O.show(O.hud, ha);
+  let fl = 0; for (const [a, d, kk] of [[T.cell, 0.35, 0.7], [T.count, 0.35, 0.7], [T.rev + 0.75, 0.3, 0.45], [T.space, 0.35, 0.8], [T.home, 0.35, 0.8]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

@@ -659,8 +659,24 @@
    "hook": "Every cell in your body holds a tiny thread of DNA. Lay them all end to end: how far does it reach? Work it out from one cell and the number of cells",
    "setting": "One cell opened up on a lab bench, its DNA drawn out beside a ruler, then the line running out past the Moon, the Sun and the planets (not to scale, labelled)",
    "the surprising true point": "About two metres of DNA in one cell, times tens of trillions of cells, gives a length far longer than the distance from the Earth to the Sun and back; the DNA per cell and the cell count must be taken from published sources (for example the US National Human Genome Research Institute) when the video is made",
-   "status": "making",
-   "claimed_at": "2026-12-17T01:20:00+11:00"
+   "status": "made",
+   "file": "sim-62-dna"
+  },
+  {
+   "title": "How many words will you speak in your lifetime?",
+   "kind": "what-if",
+   "hook": "You talk every single day. Add up every word you'll ever say: how many is that? Work it out from one day",
+   "setting": "A school corridor and a kitchen table with speech bubbles piling up into a mountain of words, then a shelf of books for scale",
+   "the surprising true point": "A study that recorded people through the day found an average of about sixteen thousand words a day, so a lifetime comes to hundreds of millions of words, enough to fill thousands of books; the daily figure and a typical book length must be sourced (for example Mehl et al., Science 2007) when the video is made",
+   "status": "planned"
+  },
+  {
+   "title": "How long would your fingernails get if you never cut them?",
+   "kind": "what-if",
+   "hook": "Your fingernails never stop growing. If you never cut them, how long would one be by the end of your life? Work it out from one month",
+   "setting": "A hand resting on a desk beside a ruler, the nail growing out along it past a door, then all ten laid end to end down a hallway",
+   "the surprising true point": "A fingernail grows only a few millimetres a month, but over eighty years that adds up to metres from a single nail and tens of metres from all ten; the growth rate must be taken from a published source (for example the American Academy of Dermatology) and real nails curl and break long before",
+   "status": "planned"
   }
  ]
 }
