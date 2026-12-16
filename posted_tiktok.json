@@ -684,6 +684,12 @@
    "kind": "fix",
    "due_at": "2026-12-17T12:00:00+11:00",
    "buffer_post_id": "6b22bc0f5ddaeb3d8c4a7278"
+  },
+  {
+   "file": "sim-63-nails",
+   "kind": "sim",
+   "due_at": "2026-12-18T00:00:00+11:00",
+   "buffer_post_id": "6b22c248a1a061ab95c32eb8"
   }
  ],
  "making": []
