@@ -790,6 +790,28 @@ FIX = {
             ("The real value? One thousand eight hundred dollars!", "reveal", "final", "The real value? $1,800!"),
             ("Caught on the line where it happened.", "explain", "result")] + OFFER,
     hook_caption="Easy question, and you still lost the marks? 😩", hashtags="#accounting #accountingstudent #inventory"),
+ # problem: leaving study to the night before. subject: maths. Map scale: 1 cm stands for 500 m = 0.5 km, so 6 cm is 6 × 0.5 = 3 km.
+ # wrong: the scale left in metres when the answer is wanted in km, 6 × 500 = 3,000 km; the hint asks whether the scale is in km.
+ "maths-map-scale-night-before": dict(tag="MATHS · MAP SCALE", problem="leaving study to the night before", subject="maths",
+    q="On a map, 1 cm stands for 500 m. Two towns are 6 cm apart on the map. Find the real distance in km.",
+    lines=["distance = map length × scale", "= 6 × 500", "= 3,000 km"], wrong=1,
+    hint="Hint: is the scale in km?", fix="= 6 × 0.5", final="= 3 km",
+    hook=Q3("Maths test", "tomorrow.", "Rushing it?"), cover=("Maths test", "tomorrow.", "Rushing it?"),
+    heads=dict(problem=("One night left.", "You're racing through."), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Fixed tonight:", "3 km, not 3,000.")),
+    script=[("Maths test tomorrow, and you're rushing it?", "hook", "hook"),
+            ("Two towns, six centimetres apart on a map.", "explain", "q", "Two towns, 6 centimetres apart on a map."),
+            ("It's late, so you race through it.", "explain", "w0"),
+            ("And you get three thousand kilometres.", "explain", "w2", "And you get 3,000 kilometres."),
+            ("Three thousand? Between two towns?", "explain", "doubt", "3,000? Between two towns?"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is the scale in kilometres?", "explain", "hint"),
+            ("Five hundred metres is zero point five kilometres.", "explain", "fix", "500 metres is 0.5 kilometres."),
+            ("The real distance? Three kilometres!", "reveal", "final", "The real distance? 3 kilometres!"),
+            ("You fixed it tonight, before the test.", "explain", "result")] + OFFER,
+    hook_caption="Maths test tomorrow, and you're rushing it? 😬", hashtags="#maths #mathsstudent #mapscale"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
