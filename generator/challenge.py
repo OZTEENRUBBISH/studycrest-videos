@@ -266,6 +266,15 @@ CH = {
     fix_say="Fix it, and the range is seven.", fix_show="Fix it, and the range is 7.",
     result=["*7*,", "not 5."],
     hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#statistics #maths #statsstudent #datascience"),
+ # a = (v - u) / t = (30 - 10) / 5 = 20 / 5 = 4 m/s². Wrong: 30 / 5 = 6 m/s² (the starting speed not subtracted).
+ "physics-acceleration": dict(tag="PHYSICS · ACCELERATION", hook="one-line",
+    q="A car goes from 10 m/s to 30 m/s in 5 seconds. Find its acceleration.",
+    lines=["a = (v − u) ÷ t", "= 30 ÷ 5", "= 6 m/s²"], wrong=1,
+    hint="v − u is 30 − 10 = 20, not 30", fix="= 20 ÷ 5", final="= 4 m/s²",
+    why="The starting speed wasn't subtracted.", why_show="The starting speed wasn't subtracted.",
+    fix_say="Fix it, and the acceleration is four.", fix_show="Fix it, and it's 4 m/s².",
+    result=["*4 m/s²*,", "not 6."],
+    hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#physics #physicsstudent #science #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
