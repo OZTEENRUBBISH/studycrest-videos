@@ -812,6 +812,29 @@ FIX = {
             ("The real distance? Three kilometres!", "reveal", "final", "The real distance? 3 kilometres!"),
             ("You fixed it tonight, before the test.", "explain", "result")] + OFFER,
     hook_caption="Maths test tomorrow, and you're rushing it? 😬", hashtags="#maths #mathsstudent #mapscale"),
+ # problem: not knowing why an answer is wrong. subject: chemistry. Heat q = m × c × temperature rise, with c = 4.18 J per gram per °C, so the
+ # mass must be in grams: 2 kg = 2,000 g, 2,000 × 4.18 × 10 = 83,600 J. wrong: the mass left in kilograms, 2 × 4.18 × 10 = 83.6 J
+ # (a thousand times too small); the answer key says 83,600 J and the hint asks whether the mass is in grams.
+ "chemistry-heat-kilograms": dict(tag="CHEMISTRY · HEAT ENERGY", problem="not knowing why an answer is wrong", subject="chemistry",
+    q="2 kg of water is heated by 10 °C. Water's c is 4.18 J per gram per °C. Find the heat needed in J.",
+    lines=["q = m × c × temp rise", "= 2 × 4.18 × 10", "= 83.6 J"], wrong=1,
+    hint="Hint: is the mass in grams?", fix="= 2,000 × 4.18 × 10", final="= 83,600 J",
+    hook=Q3("Answer key", "says no.", "But why?"), cover=("Answer key", "says no.", "But why?"),
+    heads=dict(problem=("The answer key says 83,600 J.", "So where's the mistake?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Now you know why:", "83,600 J, not 83.6.")),
+    script=[("The answer key says no, and you can't see why?", "hook", "hook"),
+            ("Two kilograms of water, heated by ten degrees.", "explain", "q", "2 kilograms of water, heated by 10 degrees."),
+            ("You know the formula, so you multiply.", "explain", "w0"),
+            ("And you get about eighty-four joules.", "explain", "w2", "And you get about 84 joules."),
+            ("The answer key says thousands more. But why?", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, should that be in grams?", "explain", "hint"),
+            ("Two kilograms is two thousand grams.", "explain", "fix", "2 kilograms is 2,000 grams."),
+            ("The real answer? Eighty-three thousand six hundred joules!", "reveal", "final", "The real answer? 83,600 joules!"),
+            ("Now you know exactly which line was wrong.", "explain", "result")] + OFFER,
+    hook_caption="The answer key says no, and you can't see why? 🤔", hashtags="#chemistry #chemistrystudent #heatenergy"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration

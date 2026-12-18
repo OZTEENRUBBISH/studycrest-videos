@@ -281,7 +281,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `economics-night-before` (leaving study to the night before: exam tomorrow and still cramming, 600 thousand unemployed left beside a labour force of 12 million in an unemployment rate, 5,000% where the answer is 5%, the hint asks whether both numbers are in millions; 16 Dec 2026),
 `finance-present-value` (not knowing why an answer is wrong: $1,100 due in a year multiplied by 1.1 instead of divided in a present value, $1,210 where the answer key says $1,000, the hint asks times or divided by; 16 Dec 2026),
 `accounting-inventory-cents` (silly slips: the cost of 2,400 pens left in cents in an inventory value, $180,000 where the answer is $1,800, the hint asks whether the cost is in dollars; 17 Dec 2026),
-`maths-map-scale-night-before` (leaving study to the night before: test tomorrow and rushing, a map scale of 500 m to the centimetre left in metres when the answer is wanted in km, 3,000 km between two towns where the answer is 3 km, the hint asks whether the scale is in km; 17 Dec 2026).
+`maths-map-scale-night-before` (leaving study to the night before: test tomorrow and rushing, a map scale of 500 m to the centimetre left in metres when the answer is wanted in km, 3,000 km between two towns where the answer is 3 km, the hint asks whether the scale is in km; 17 Dec 2026),
+`chemistry-heat-kilograms` (not knowing why an answer is wrong: 2 kg of water left in kilograms in q = m × c × temperature rise with c per gram, 83.6 J where the answer key says 83,600 J, the hint asks whether the mass is in grams; 19 Dec 2026).
 
 ## Challenge reels (`challenge.py`): every new Instagram reel from 9 Dec 2026
 
