@@ -692,5 +692,11 @@
    "buffer_post_id": "6b22c248a1a061ab95c32eb8"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "chemistry-heat-kilograms",
+   "status": "making",
+   "claimed_at": "2026-12-19T01:16:00+11:00"
+  }
+ ]
 }
