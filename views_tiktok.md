@@ -784,3 +784,36 @@ What stands out: nothing changed. The four posts judged for the first time today
 | sim-61-steps | simulation | 17 Dec 12:06am | 5 h | 0 | 0 | 0 | 0 | not judged yet |
 
 What stands out: the three newest judged posts read lower than the rest of the week (studycrest-83 85, sim-58 112, sim-59 122), but those readings are young (taken about 22, 16 and 10 hours after each went out), so this is not yet a drop; studycrest-82, first judged today, reads 156, in the usual band. Ads: 12 judged, all "slow", 85 to 239 views (middle value 162), 20 likes in total, average watch time mostly 1.9 to 4.9 s (studycrest-67 reads 14.4 s). Simulations: 12 judged, all "slow", 112 to 175 views (middle value 160), 56 likes in total, average watch time 6.3 to 12.1 s. Ads and simulations get about the same views; simulations are watched for longer and get nearly three times the likes. Metrics were refreshed at 9:49am on 16 Dec, so each reading is about 19.5 hours younger than the "live for" column (studycrest-86's 51 views is a reading taken under 4 hours after it went out); studycrest-87, sim-60 and sim-61 have no reading yet. Best of the week: studycrest-63-fix-nursing-night-before (239). Worst: studycrest-83-fix-engineering-torque-cm (85, young reading); among posts with settled readings, studycrest-58-fix-chemistry-percent-yield and studycrest-67-fix-engineering-power (116 each).
+
+## 2026-12-19 (checked 5:13am Sydney)
+
+**Overall: problem.** Nothing was sent in the last 24 hours when four posts are expected: the last video to go out was sim-63-nails at 12:55am on 18 Dec (55 minutes after its 12:00am slot), about 28 hours before this check. Buffer holds no post, sent, scheduled or failed, for the 6:00am, 12:00pm and 6:00pm slots on 18 Dec or the 12:00am slot on 19 Dec, and posted_tiktok.json has no entry for them; the repo has no commits between 10:31am on 17 Dec and 1:11am on 19 Dec, and there is no views check entry for 18 Dec. No posts with status error. Posting is lined up again: four posts are scheduled for 6:00am, 12:00pm and 6:00pm on 19 Dec and 12:00am on 20 Dec. Views themselves are unchanged: all eight judged posts from the last 3 days are "slow" (102 to 184 views); across the 24 judged posts this week: 0 "seen", 24 "slow", 0 "not travelling".
+
+| Post | Kind | Sent (Sydney) | Live for | Views | Likes | Comments | Shares | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| studycrest-67-fix-engineering-power | ad (fix) | 12 Dec 6:02am | 167 h | 116 | 0 | 0 | 0 | slow |
+| studycrest-68-fix-finance-dividend-yield | ad (fix) | 12 Dec 12:01pm | 161 h | 226 | 4 | 0 | 0 | slow |
+| sim-52-choc | simulation | 12 Dec 6:03pm | 155 h | 152 | 8 | 0 | 0 | slow |
+| sim-53-cloud | simulation | 13 Dec 12:03am | 149 h | 177 | 10 | 0 | 0 | slow |
+| studycrest-72-fix-accounting-night-before | ad (fix) | 13 Dec 6:02am | 143 h | 171 | 2 | 0 | 0 | slow |
+| studycrest-73-fix-maths-distance-minutes | ad (fix) | 13 Dec 12:01pm | 137 h | 136 | 0 | 0 | 0 | slow |
+| sim-54-glass | simulation | 13 Dec 6:02pm | 131 h | 158 | 6 | 2 | 0 | slow |
+| sim-55-blink | simulation | 14 Dec 12:04am | 125 h | 158 | 3 | 0 | 0 | slow |
+| studycrest-77-fix-chemistry-gas-kelvin | ad (fix) | 14 Dec 6:02am | 119 h | 138 | 2 | 0 | 0 | slow |
+| studycrest-78-fix-physics-wave-night-before | ad (fix) | 14 Dec 12:01pm | 113 h | 171 | 5 | 0 | 0 | slow |
+| sim-56-hair | simulation | 14 Dec 6:03pm | 107 h | 171 | 5 | 0 | 2 | slow |
+| sim-57-paper | simulation | 15 Dec 12:04am | 101 h | 171 | 1 | 0 | 0 | slow |
+| studycrest-82-fix-nursing-weight-grams | ad (fix) | 15 Dec 6:02am | 95 h | 173 | 0 | 0 | 0 | slow |
+| studycrest-83-fix-engineering-torque-cm | ad (fix) | 15 Dec 12:01pm | 89 h | 87 | 1 | 0 | 0 | slow |
+| sim-58-pool | simulation | 15 Dec 6:02pm | 83 h | 185 | 2 | 0 | 0 | slow |
+| sim-59-sleep | simulation | 16 Dec 12:05am | 77 h | 191 | 2 | 0 | 0 | slow |
+| studycrest-86-fix-economics-night-before | ad (fix) | 16 Dec 6:02am | 71 h | 113 | 0 | 0 | 0 | slow |
+| studycrest-87-fix-finance-present-value | ad (fix) | 16 Dec 12:02pm | 65 h | 134 | 3 | 0 | 0 | slow |
+| sim-60-bike | simulation | 16 Dec 6:02pm | 59 h | 184 | 2 | 0 | 0 | slow |
+| sim-61-steps | simulation | 17 Dec 12:06am | 53 h | 173 | 1 | 0 | 0 | slow |
+| studycrest-91-fix-accounting-inventory-cents | ad (fix) | 17 Dec 6:02am | 47 h | 180 | 1 | 0 | 0 | slow |
+| studycrest-92-fix-maths-map-scale-night-before | ad (fix) | 17 Dec 12:01pm | 41 h | 104 | 0 | 0 | 0 | slow |
+| sim-62-dna | simulation | 17 Dec 6:03pm | 35 h | 177 | 8 | 1 | 0 | slow |
+| sim-63-nails | simulation | 18 Dec 12:55am | 28 h | 102 | 1 | 0 | 0 | slow |
+
+What stands out: a full day of posting is missing (18 Dec 6:00am to 19 Dec 12:00am, four slots), and it was never scheduled rather than failed in Buffer. The views picture has not moved: every post still lands between 87 and 226 views. Ads: 12 judged, all "slow", 87 to 226 views (middle value 137), 18 likes in total, average watch time mostly 1.9 to 4.9 s (studycrest-67 reads 14.4 s). Simulations: 12 judged, all "slow", 102 to 191 views (middle value 172), 49 likes in total, average watch time 7.4 to 12.3 s. Simulations now read a little ahead of ads on views, are watched for longer and get nearly three times the likes. Metrics were refreshed at 7:51am on 18 Dec, so each reading is about 21.5 hours younger than the "live for" column (sim-63's 102 views is a reading taken about 7 hours after it went out). Best of the week: studycrest-68-fix-finance-dividend-yield (226). Worst: studycrest-83-fix-engineering-torque-cm (87).
