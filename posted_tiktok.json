@@ -704,5 +704,11 @@
    "buffer_post_id": "6b25456c02443b01c3e89e60"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "physics-momentum-grams",
+   "status": "making",
+   "claimed_at": "2026-12-19T03:20:00+11:00"
+  }
+ ]
 }
