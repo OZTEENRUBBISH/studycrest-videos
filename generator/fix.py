@@ -835,6 +835,28 @@ FIX = {
             ("The real answer? Eighty-three thousand six hundred joules!", "reveal", "final", "The real answer? 83,600 joules!"),
             ("Now you know exactly which line was wrong.", "explain", "result")] + OFFER,
     hook_caption="The answer key says no, and you can't see why? 🤔", hashtags="#chemistry #chemistrystudent #heatenergy"),
+ # problem: silly slips losing marks. subject: physics. Momentum p = m × v with the mass in kilograms: 150 g = 0.15 kg, so 0.15 × 20 = 3 kg m/s.
+ # wrong: the mass left in grams, 150 × 20 = 3,000 kg m/s (a thousand times too big); the hint asks whether the mass is in kilograms.
+ "physics-momentum-grams": dict(tag="PHYSICS · MOMENTUM", problem="silly slips losing marks", subject="physics",
+    q="A 150 g cricket ball travels at 20 m/s. Find its momentum in kg m/s.",
+    lines=["p = m × v", "= 150 × 20", "= 3,000 kg m/s"], wrong=1,
+    hint="Hint: is the mass in kilograms?", fix="= 0.15 × 20", final="= 3 kg m/s",
+    hook=Q3("One tiny slip.", "Whole answer", "wrong?"), cover=("One tiny slip.", "Whole answer", "wrong?"),
+    heads=dict(problem=("You knew the formula.", "So why is it so huge?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right answer:", "3 kg m/s, not 3,000.")),
+    script=[("One tiny slip, and the whole answer's wrong?", "hook", "hook"),
+            ("A cricket ball, one hundred and fifty grams.", "explain", "q", "A cricket ball, 150 grams."),
+            ("You know the formula, so you multiply.", "explain", "w0"),
+            ("The answer comes out as three thousand.", "explain", "w2", "The answer comes out as 3,000."),
+            ("Three thousand? From a cricket ball?", "explain", "doubt", "3,000? From a cricket ball?"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint says, is the mass in kilograms?", "explain", "hint"),
+            ("That ball is zero point one five kilograms.", "explain", "fix", "That ball is 0.15 kilograms."),
+            ("The real momentum? Just three, not three thousand!", "reveal", "final", "The real momentum? Just 3, not 3,000!"),
+            ("Caught on the line where it happened.", "explain", "result")] + OFFER,
+    hook_caption="One tiny slip, and the whole answer's wrong? 😩", hashtags="#physics #physicsstudent #momentum"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
