@@ -702,13 +702,13 @@
    "kind": "sim",
    "due_at": "2026-12-19T18:00:00+11:00",
    "buffer_post_id": "6b25456c02443b01c3e89e60"
+  },
+  {
+   "file": "studycrest-96-fix-physics-momentum-grams",
+   "kind": "fix",
+   "due_at": "2026-12-19T12:00:00+11:00",
+   "buffer_post_id": "6b255c3ca836adf36fa7f960"
   }
  ],
- "making": [
-  {
-   "key": "physics-momentum-grams",
-   "status": "making",
-   "claimed_at": "2026-12-19T03:20:00+11:00"
-  }
- ]
+ "making": []
 }
