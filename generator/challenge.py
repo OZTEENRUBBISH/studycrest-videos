@@ -275,6 +275,15 @@ CH = {
     fix_say="Fix it, and the acceleration is four.", fix_show="Fix it, and it's 4 m/s².",
     result=["*4 m/s²*,", "not 6."],
     hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#physics #physicsstudent #science #stem"),
+ # I = P x r x t = 2000 x 0.05 x 3 = $300. Wrong: 2000 x 5 x 3 = $30,000 (5% used as 5, not 0.05).
+ "finance-interest-percent": dict(tag="FINANCE · SIMPLE INTEREST", hook="looks-right",
+    q="You invest $2,000 at 5% simple interest a year. Find the interest after 3 years.",
+    lines=["I = P × r × t", "= 2000 × 5 × 3", "= $30,000"], wrong=1,
+    hint="5% is 0.05, not 5", fix="= 2000 × 0.05 × 3", final="= $300",
+    why="Five percent isn't five. Divide by one hundred.", why_show="5% isn't 5. Divide by 100.",
+    fix_say="Fix it, and it's three hundred dollars.", fix_show="Fix it, and it's $300.",
+    result=["*$300*,", "not $30,000."],
+    hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#finance #financestudent #business #commerce"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
