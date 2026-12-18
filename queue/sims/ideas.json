@@ -620,8 +620,8 @@
    "hook": "You talk every single day. Add up every word you'll ever say: how many is that? Work it out from one day",
    "setting": "A school corridor and a kitchen table with speech bubbles piling up into a mountain of words, then a shelf of books for scale",
    "the surprising true point": "A study that recorded people through the day found an average of about sixteen thousand words a day, so a lifetime comes to hundreds of millions of words, enough to fill thousands of books; the daily figure and a typical book length must be sourced (for example Mehl et al., Science 2007) when the video is made",
-   "status": "making",
-   "claimed_at": "2026-12-19T01:16:00+11:00"
+   "status": "made",
+   "file": "sim-64-words.mp4"
   },
   {
    "title": "How long would your fingernails get if you never cut them?",
@@ -630,6 +630,46 @@
    "setting": "A hand resting on a desk beside a ruler, the nail growing out along it past a door, then all ten laid end to end down a hallway",
    "the surprising true point": "A fingernail grows only a few millimetres a month, but over eighty years that adds up to metres from a single nail and tens of metres from all ten; the growth rate must be taken from a published source (for example the American Academy of Dermatology) and real nails curl and break long before",
    "status": "made"
+  },
+  {
+   "title": "How much rain lands on your roof in one storm?",
+   "kind": "what-if",
+   "hook": "A storm cloud empties over your house. How much water just landed on your roof? Work it out from the depth of rain and the size of the roof",
+   "setting": "A suburban house in a downpour, with the rain gauge in the garden and the gutters running, then the same water stacked as bottles and weighed against a car",
+   "the surprising true point": "A centimetre of rain sounds like nothing, but spread over a whole roof it is well over a thousand litres, more than a tonne of water; the roof area and rainfall depth must be stated as an example and the sum (area × depth) run when the video is made",
+   "status": "planned"
+  },
+  {
+   "title": "How many breaths will you take in your lifetime?",
+   "kind": "what-if",
+   "hook": "You are breathing right now without thinking about it. How many breaths will you take in your whole life? Work it out from one minute",
+   "setting": "A bedroom at night with a sleeper's chest rising and falling, then the breaths drawn as puffs filling a hot-air balloon and a stadium",
+   "the surprising true point": "At a resting rate of a dozen or so breaths a minute it comes to hundreds of millions of breaths, and the air you move would fill a huge volume; the resting rate and the volume of one breath must be sourced from a physiology reference when the video is made",
+   "status": "planned"
+  },
+  {
+   "title": "If you took all the salt out of the sea, how deep would it bury the land?",
+   "kind": "what-if",
+   "hook": "The sea is salty. Take every grain of salt out of it and spread it over all the land on Earth. How deep is the layer? Work it out",
+   "setting": "A beach with a bucket of seawater drying to a crust of salt, then the globe with a white layer rising over the continents beside a tall building for scale",
+   "the surprising true point": "There is far more salt than people expect: official ocean-science sources put the layer at well over a hundred metres thick, as tall as a forty-storey building; the figure must be taken from an official source (for example NOAA) and checked against the salinity sum when the video is made",
+   "status": "planned"
+  },
+  {
+   "title": "Apollo 11's landing, second by second",
+   "kind": "second-by-second",
+   "hook": "Twenty July 1969: the first Moon landing nearly ran out of fuel. How many seconds did they have left? Follow the last minutes of the descent",
+   "setting": "The lunar module coming down over grey craters and boulders, with the fuel gauge and the altitude counting down, and Mission Control's rows of consoles",
+   "the surprising true point": "The computer raised alarms on the way down and the planned landing spot was full of boulders, so the commander flew on past it and touched down with well under a minute of landing fuel left; every time, alarm and fuel figure must come from NASA's own mission records when the video is made",
+   "status": "planned"
+  },
+  {
+   "title": "How many lightning flashes happen while you watch this video?",
+   "kind": "what-if",
+   "hook": "Somewhere on Earth, lightning is flashing right now. How many flashes will there be before this video ends? Work it out from one second",
+   "setting": "The whole Earth from space at night with storms sparkling over the tropics, a counter running, then one storm seen from a hillside",
+   "the surprising true point": "Satellites that count lightning from orbit put the worldwide rate at dozens of flashes every second, so thousands happen in under a minute and millions every day, most of them over land in the tropics; the rate must be taken from the satellite studies (NASA) when the video is made",
+   "status": "planned"
   }
  ]
 }

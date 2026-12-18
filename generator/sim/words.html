@@ -1,0 +1,214 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How many words will you say in your life?  Told as a problem being solved: you are talking at the kitchen table; a study that recorded 2,197 people
+// with a small wearable recorder (Tidwell, Danvers, Pfeifer ... Mehl, J Pers Soc Psychol 2025) found about 13,000 words a day (men 11,950, women 13,349);
+// 13,000 x 365 = 4,745,000 a year; x 80 years = 379,600,000. A novel is taken as 90,000 words (novels run from about 70,000 to 110,000), so
+// 13,000 x 7 = 91,000 is about one novel a week and 379,600,000 / 90,000 = 4,218 novels: the wall holds exactly 4,218 books (111 x 38). The same study's
+// least talkative person spoke an estimated 100 words a day and the most talkative more than 120,000.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, fbm, mat, box, shadowAll, person, cloud, skyDome, lamp, overlay, capAt, proj, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/48.9/*END*/;
+const L = /*L*/[0.35, 2.168, 3.986, 5.68, 8.418, 10.665, 13.896, 17.07, 19.946, 22.389, 25.83, 28.364, 30.583, 33.645, 35.741, 38.796, 42.469, 45.827]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[3.94, 5.47, "Let's <em>work it out</em>,<br>from one day."], [5.63, 8.21, "Scientists recorded over<br><em>two thousand people</em>."], [8.37, 10.46, "A small <em>recorder</em> caught<br>bits of their day."], [10.61, 13.39, "The average was about<br><em>thirteen thousand words</em> a day."], [13.85, 16.86, "Now multiply by<br><em>three hundred and sixty-five</em> days."], [17.02, 19.24, "That's about <em>four point<br>seven million</em> a year."], [19.9, 21.69, "Now keep talking<br>for <em>eighty years</em>."], [22.34, 25.02, "That's about <em>three hundred<br>and eighty million</em> words!"], [25.78, 28.15, "A novel is about<br><em>ninety thousand</em> words."], [28.31, 30.27, "You say that much<br><em>every single week</em>."], [30.53, 33.03, "A lifetime is over<br><em>four thousand novels</em>."], [33.6, 35.53, "But nobody is<br>exactly <em>average</em>."], [35.69, 38.59, "The quietest person said about<br><em>a hundred words</em> a day."], [38.75, 41.76, "The most talkative said over<br><em>a hundred and twenty thousand</em>."], [42.42, 45.32, "One day of talk.<br>One lifetime fills a <em>library</em>."]]/*END*/;
+const DAY = 13000, YEAR = DAY * 365, LIFE = YEAR * 80, NOVEL = 90000, WEEK = DAY * 7, COLS_N = 111, ROWS_N = 38, NOVELS = Math.round(LIFE / NOVEL), PEOPLE = 2197;
+if (YEAR !== 4745000 || LIFE !== 379600000 || WEEK !== 91000 || NOVELS !== 4218 || COLS_N * ROWS_N !== NOVELS || Math.round(YEAR / NOVEL) !== 53 || Math.round(YEAR / 1e5) !== 47 || Math.round(LIFE / 1e7) !== 38) throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:548px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.8);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.6);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.78),rgba(8,12,30,.55) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .tag{position:absolute;width:420px;margin-left:-210px;text-align:center;font-weight:700;font-size:25px;letter-spacing:3px;text-transform:uppercase;text-shadow:0 2px 12px rgba(0,0,0,.95),0 0 4px rgba(0,0,0,.8)}
+  .tag b{display:block;font-family:Lora,serif;font-weight:600;font-size:64px;letter-spacing:0;text-transform:none;color:#ffd64a;line-height:1.1}`; document.head.appendChild(st); }
+const mk = (id, html, cls) => { const d = document.createElement('div'); d.id = id; if (cls) d.className = cls; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', ''), tagL = mk('tagL', '', 'tag'), tagR = mk('tagR', '', 'tag');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xbfe0ff, 60, 420);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 6000);
+const sky = skyDome(0x2f7fd8, 0x8cc6ff, 0xe4f3ff); world.add(sky); const hemi = new THREE.HemisphereLight(0xdfeeff, 0x6f8a55, 1.25); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d0, 2.7); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+{ const r = 24; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); }
+const ico = (r, col, d = 0) => new THREE.Mesh(new THREE.IcosahedronGeometry(r, d), mat(col));
+const basic = (col, o = {}) => new THREE.MeshBasicMaterial({ color: col, fog: false, ...o });
+const SX = [0, 900, 1800];      // 0 the kitchen table, 1 the library wall, 2 the park
+const sets = SX.map((x) => { const g = new THREE.Group(); g.position.x = x; world.add(g); return g; });
+const hash = (n, k) => { const v = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+
+// =====================================================  0: the kitchen. You (left) and a friend (right) talk across the table
+const pane = basic(0x9fd8ff), lampGlow = new THREE.MeshBasicMaterial({ color: 0xfff0c0 });
+function chair(dir) { const g = new THREE.Group(), c = 0xb98a5a; g.add(box(0.5, 0.06, 0.5, c, 0, 0.47, 0)); g.add(box(0.06, 0.62, 0.5, c, -0.25 * dir, 0.8, 0)); for (const x of [-0.21, 0.21]) for (const z of [-0.21, 0.21]) g.add(box(0.06, 0.46, 0.06, 0x8a6238, x, 0.23, z)); return g; }
+{ const g = sets[0], R = rng(77);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 12).rotateX(-Math.PI / 2), mat(0xd9b98a)); floor.receiveShadow = true; g.add(floor);
+  for (let i = -8; i <= 8; i++) g.add(box(0.02, 0.004, 12, 0xc4a070, i * 0.9, 0.003, 0));
+  g.add(box(16, 9, 0.2, 0xf1e3c6, 0, 4.5, -1.9)); g.add(box(16, 0.16, 0.06, 0xffffff, 0, 0.08, -1.78));                                // back wall + skirting
+  g.add(box(16, 1.3, 0.04, 0xa9c7b4, 0, 1.55, -1.79));                                                                               // tiled splashback band
+  for (let i = -3; i <= 3; i++) { g.add(box(0.98, 0.86, 0.6, i % 2 ? 0x4f7f8f : 0x5a8c9c, i * 1.0, 0.43, -1.5)); g.add(box(0.12, 0.03, 0.03, 0xe8e2d4, i * 1.0, 0.68, -1.19)); }      // bench cupboards
+  g.add(box(7.2, 0.06, 0.66, 0xf3efe6, 0, 0.9, -1.5));
+  g.add(box(1.25, 1.35, 0.08, 0xffffff, 0.72, 2.75, -1.78)); const pn = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 1.18), pane); pn.position.set(0.72, 2.75, -1.735); g.add(pn);      // window
+  g.add(box(0.05, 1.2, 0.03, 0xffffff, 0.72, 2.75, -1.72)); g.add(box(1.1, 0.05, 0.03, 0xffffff, 0.72, 2.75, -1.72)); g.add(box(1.4, 0.06, 0.2, 0xffffff, 0.72, 2.05, -1.72));
+  const pot = box(0.2, 0.18, 0.2, 0xd9825a, 1.1, 2.17, -1.7); g.add(pot); for (let i = 0; i < 4; i++) { const lf = ico(0.11 + R() * 0.05, 0x4f9d4a, 1); lf.position.set(1.1 + (R() - 0.5) * 0.2, 2.34 + R() * 0.12, -1.7); g.add(lf); }
+  g.add(box(1.6, 0.05, 0.3, 0xb98a5a, -0.95, 2.45, -1.68)); for (let i = 0; i < 5; i++) g.add(box(0.14, 0.2 + (i % 2) * 0.08, 0.14, [0xe2574c, 0xf2c94c, 0xffffff, 0x2f56d6, 0x2bb673][i], -1.55 + i * 0.3, 2.58 + (i % 2) * 0.04, -1.68));      // shelf of jars
+  g.add(box(1.6, 0.05, 0.3, 0xb98a5a, -0.95, 3.15, -1.68)); for (let i = 0; i < 4; i++) g.add(box(0.26, 0.05, 0.26, 0xf5f5f0, -1.5 + i * 0.36, 3.2, -1.68));
+  { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 20).rotateX(Math.PI / 2), mat(0xffffff)); c.position.set(-0.2, 3.75, -1.76); g.add(c); g.add(box(0.03, 0.17, 0.02, 0x222222, -0.2, 3.82, -1.72)); g.add(box(0.12, 0.03, 0.02, 0x222222, -0.15, 3.75, -1.72)); }      // clock
+  g.add(box(0.9, 2.0, 0.7, 0xe9eef2, -2.35, 1.0, -1.45)); g.add(box(0.04, 0.5, 0.04, 0x9aa3ad, -1.97, 1.3, -1.08));                      // fridge
+  g.add(box(0.5, 0.3, 0.36, 0xd0d4d8, 2.0, 1.08, -1.5)); g.add(box(0.3, 0.34, 0.2, 0xe2574c, 1.4, 1.1, -1.5));                           // toaster, kettle
+  g.add(box(1.05, 0.06, 0.85, 0xf5efe2, 0, 0.75, 0)); g.add(box(0.12, 0.72, 0.12, 0x8a6238, 0, 0.36, 0)); g.add(box(0.6, 0.05, 0.5, 0x8a6238, 0, 0.03, 0));      // the table
+  for (const [x, c] of [[-0.28, 0xe2574c], [0.28, 0x2f56d6]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.11, 10), mat(c)); m.position.set(x, 0.835, 0.12); g.add(m); }
+  g.add(box(0.26, 0.02, 0.26, 0xffffff, 0, 0.79, -0.12)); { const b = ico(0.08, 0xf2c94c, 1); b.position.set(0, 0.86, -0.12); g.add(b); }
+  const cl = chair(1); cl.position.set(-0.95, 0, 0); g.add(cl); const cr = chair(-1); cr.position.set(0.95, 0, 0); g.add(cr);
+  g.add(box(0.02, 4.4, 0.02, 0x333333, 0, 5.6, 0)); { const sh = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.3, 12, 1, true), mat(0x2f56d6, { side: THREE.DoubleSide })); sh.position.set(0, 3.4, 0); g.add(sh); const bl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), lampGlow); bl.position.set(0, 3.3, 0); g.add(bl); }
+  g.add(box(2.6, 0.012, 1.9, 0xc96f5a, 0, 0.008, 0)); g.add(box(2.3, 0.014, 1.6, 0xe9c9a0, 0, 0.009, 0));                                 // rug
+  shadowAll(g); g.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') { o.castShadow = false; o.receiveShadow = false; } }); floor.castShadow = false; }
+
+// =====================================================  1: the library. One wall, 111 books a shelf x 38 shelves = 4,218 books, every one drawn
+const BW = 0.06, ROWH = 0.34, WALLW = COLS_N * BW, WX0 = -WALLW / 2, WALLH = ROWS_N * ROWH + 0.14;
+const books = new THREE.InstancedMesh(new THREE.BoxGeometry(0.047, 0.25, 0.17), new THREE.MeshLambertMaterial({ flatShading: true }), NOVELS); books.castShadow = false; books.receiveShadow = true; books.frustumCulled = false;
+const novel = new THREE.Group();
+{ const g = sets[1], R = rng(4218), M = new THREE.Matrix4(), c = new THREE.Color(), PAL = [0xb5523b, 0x2f56d6, 0x2e7d5b, 0xf2c94c, 0x7a4a8c, 0xe9e2d0, 0x34495e, 0xe2574c, 0x1abc9c, 0x8a6a3b, 0xd9825a, 0x47566b];
+  for (let n = 0; n < NOVELS; n++) { const r = Math.floor(n / COLS_N), i = n % COLS_N, sy = 0.78 + R() * 0.3; M.makeScale(1, sy, 1); M.setPosition(WX0 + BW / 2 + i * BW, 0.12 + r * ROWH + 0.016 + 0.125 * sy, 0); books.setMatrixAt(n, M); c.set(PAL[Math.floor(R() * PAL.length)]).multiplyScalar(0.85 + R() * 0.3); books.setColorAt(n, c); }
+  books.instanceMatrix.needsUpdate = true; books.instanceColor.needsUpdate = true; g.add(books);
+  const wood = 0x6b4a32, dark = 0x3d2a1c;
+  for (let r = 0; r <= ROWS_N; r++) g.add(box(WALLW + 0.12, 0.032, 0.27, wood, 0, 0.12 + r * ROWH, 0));
+  g.add(box(0.07, WALLH, 0.28, wood, WX0 - 0.04, WALLH / 2, 0)); g.add(box(0.07, WALLH, 0.28, wood, -WX0 + 0.04, WALLH / 2, 0)); g.add(box(WALLW + 0.2, WALLH, 0.05, dark, 0, WALLH / 2, -0.16)); g.add(box(WALLW + 0.2, 0.12, 0.3, wood, 0, 0.06, 0));
+  g.add(box(WALLW + 0.5, 0.3, 0.4, wood, 0, WALLH + 0.15, 0));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 80).rotateX(-Math.PI / 2), mat(0x7a5236)); floor.position.z = 20; floor.receiveShadow = true; g.add(floor);
+  for (let i = -20; i <= 20; i++) g.add(box(0.03, 0.004, 80, 0x64422a, i * 1.2, 0.003, 20));
+  g.add(box(120, 40, 0.3, 0x3d3348, 0, 20, -0.5));                                                                                     // the dark hall behind
+  // dim side stacks so the hall does not feel empty: painted spines on a canvas
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 1024; const x = cv.getContext('2d'); x.fillStyle = '#2b1e15'; x.fillRect(0, 0, 512, 1024);
+  for (let r = 0; r < 26; r++) { let px = 6; while (px < 500) { const w = 7 + R() * 9, hh = 26 + R() * 9; x.fillStyle = ['#7a3a2c', '#2a3f7a', '#2c5a44', '#9a7a34', '#5a3a66', '#8a8474', '#33404e'][Math.floor(R() * 7)]; x.fillRect(px, r * 39.4 + 38 - hh, w, hh); px += w + 1.5; } x.fillStyle = '#4a3323'; x.fillRect(0, r * 39.4 + 38, 512, 3); }
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = THREE.RepeatWrapping; tx.repeat.set(3, 1);
+  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(40, 14), new THREE.MeshLambertMaterial({ map: tx })); m.position.set(s * 7.6, 7, 20); m.rotation.y = -s * Math.PI / 2; g.add(m); g.add(box(0.4, 0.3, 40, wood, s * 7.6, 14.1, 20)); }
+  // a rolling ladder, a reading desk with a lamp, and one novel
+  { const l = new THREE.Group(); for (const s of [-0.22, 0.22]) l.add(box(0.05, 6.2, 0.05, 0xc9a26b, s, 3.1, 0)); for (let i = 1; i < 16; i++) l.add(box(0.44, 0.035, 0.05, 0xc9a26b, 0, i * 0.38, 0)); l.rotation.x = -0.14; l.position.set(2.5, 0, 0.95); g.add(l); }
+  const DX = 2.2, DZ = 3.2; g.add(box(1.5, 0.06, 0.75, 0x8a5a36, DX, 0.75, DZ)); for (const sx of [-0.68, 0.68]) for (const sz of [-0.3, 0.3]) g.add(box(0.07, 0.72, 0.07, 0x6b4a32, DX + sx, 0.36, DZ + sz));
+  g.add(box(0.16, 0.03, 0.16, 0x2e7d5b, DX + 0.52, 0.795, DZ - 0.12)); g.add(box(0.03, 0.4, 0.03, 0xc9a13a, DX + 0.52, 1.0, DZ - 0.12)); { const sh = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.16, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0x9be0b0, side: THREE.DoubleSide })); sh.position.set(DX + 0.52, 1.24, DZ - 0.12); g.add(sh); }
+  novel.add(box(0.3, 0.42, 0.07, 0xb5332b)); novel.add(box(0.285, 0.4, 0.05, 0xf3ead8, 0.012, 0, 0)); novel.add(box(0.3, 0.42, 0.012, 0xc23a30, 0, 0, 0.036)); novel.add(box(0.19, 0.03, 0.006, 0xf2c94c, 0, 0.1, 0.045)); novel.add(box(0.13, 0.02, 0.006, 0xf2c94c, 0, 0.05, 0.045)); novel.add(box(0.07, 0.07, 0.006, 0xf2c94c, 0, -0.1, 0.045));
+  novel.position.set(DX - 0.1, 0.99, DZ + 0.05); novel.rotation.y = 0.28; g.add(novel);
+  g.add(box(0.34, 0.05, 0.24, 0x2f56d6, DX - 0.5, 0.805, DZ - 0.05)); g.add(box(0.32, 0.05, 0.23, 0x2e7d5b, DX - 0.49, 0.855, DZ - 0.04));
+  shadowAll(g); g.traverse(o => { if (o.isMesh && (o.material.type === 'MeshBasicMaterial' || o.geometry.type === 'PlaneGeometry')) o.castShadow = false; }); books.castShadow = false; g.traverse(o => { if (o.isMesh && o.geometry.type === 'BoxGeometry' && o.geometry.parameters.depth === 40) o.castShadow = false; }); }
+
+// =====================================================  2: the park. Two people from the same study: the quietest and the most talkative
+function tree(R) { const g = new THREE.Group(), h = 2.2 + R() * 1.6; g.add(box(0.3, h, 0.3, 0x6b4a32, 0, h / 2, 0)); const c = [0x4f9d4a, 0x3f8a45, 0x67b057, 0x2f7d4a][Math.floor(R() * 4)];
+  for (let i = 0; i < 3; i++) { const k = ico(1.2 + R() * 0.8, c, 1); k.position.set((R() - 0.5) * 1.2, h + 0.5 + R() * 1.2, (R() - 0.5) * 1.2); g.add(k); } return g; }
+const quiet = person(rng(31), 'stand', { shirt: 0x34495e, pants: 0x8a6d3b, shorts: false, skin: 0xc68642, hair: 0x111111 }), chatty = person(rng(32), 'stand', { shirt: 0xf2994a, pants: 0x1e3aa8, shorts: false, skin: 0xffdbac, hair: 0x8e4a2a });
+{ const g = sets[2], R = rng(606);
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), mat(0x79b858)); grass.receiveShadow = true; g.add(grass);
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(200, 3.2).rotateX(-Math.PI / 2), mat(0xe2d6b8)); path.position.set(0, 0.01, 0.2); path.receiveShadow = true; g.add(path);
+  for (let i = 0; i < 26; i++) { const t = tree(R); t.position.set((R() - 0.5) * 70, 0, -5 - R() * 50); t.scale.setScalar(1 + R() * 0.8); g.add(t); }
+  for (const x of [-2.6, 2.7]) { const b = new THREE.Group(); b.add(box(1.5, 0.07, 0.42, 0x8a5a36, 0, 0.46, 0)); b.add(box(1.5, 0.4, 0.06, 0x8a5a36, 0, 0.8, -0.2)); for (const s of [-0.6, 0.6]) b.add(box(0.08, 0.46, 0.4, 0x3a3f47, s, 0.23, 0)); b.position.set(x, 0, -2.2); g.add(b); }
+  for (const lx of [-6.5, 6.5]) { const l = lamp(); l.position.set(lx, 0, -2.6); g.add(l); }
+  for (let i = 0; i < 14; i++) { const f = ico(0.16 + R() * 0.1, [0xff7eb6, 0xf2c94c, 0xffffff, 0xe2574c][i % 4]); f.position.set((R() - 0.5) * 9, 0.14, -3.4 - R() * 2.5); g.add(f); }
+  for (let i = 0; i < 14; i++) { const c = cloud(R); c.position.set((R() - 0.5) * 460, 60 + R() * 60, -120 - R() * 420); c.scale.setScalar(1.3 + R() * 1.5); g.add(c); }
+  quiet.position.set(-0.85, 0.02, 0.2); chatty.position.set(0.85, 0.02, 0.2); quiet.scale.setScalar(1.0); chatty.scale.setScalar(1.0); g.add(quiet); g.add(chatty);
+  shadowAll(g); g.traverse(o => { if (o.isMesh && o.geometry.type === 'PlaneGeometry') o.castShadow = false; }); }
+
+// =====================================================  speech bubbles: pools of little 3D bubbles; every one is placed from the time alone
+function bubble(col) { const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.55, flatShading: true });
+  const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), m); b.scale.set(1.4, 1, 0.42); g.add(b); const tl = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.6, 4), m); tl.position.set(-0.62, -0.98, 0); tl.rotation.z = 2.6; g.add(tl);
+  const ink = new THREE.MeshBasicMaterial({ color: 0x55607a }); for (const [w, y, x] of [[1.5, 0.3, 0], [1.5, 0, 0], [0.9, -0.3, -0.3]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, 0.02), ink); l.position.set(x, y, 0.44); g.add(l); }
+  g.visible = false; world.add(g); return g; }
+const mkPool = (n, col) => Array.from({ length: n }, () => bubble(col));
+// a stream: rate a second from t0 to t1; each bubble lives `life` seconds and rises from `org`
+function stream(pool, t, S) { for (const b of pool) b.visible = false; const n1 = Math.min(Math.floor((S.t1 - S.t0) * S.rate), Math.floor((t - S.t0) * S.rate)), n0 = Math.max(0, Math.ceil((t - S.life - S.t0) * S.rate));
+  for (let n = n0; n <= n1; n++) { const age = t - (S.t0 + n / S.rate); if (age < 0 || age >= S.life) continue; const b = pool[n % pool.length], k = n + S.seed, u = age / S.life;
+    const s = (S.size * (0.75 + 0.5 * hash(k, 3))) * easeOut(seg(age, 0, 0.22)) * (1 - easeIn(seg(u, 0.8, 1)));
+    b.position.set(S.org.x + (hash(k, 1) - S.bias) * S.spread * (0.25 + u) + 0.06 * Math.sin(age * 3 + k), S.org.y + 0.12 + S.rise * age * (0.8 + 0.4 * hash(k, 4)), S.org.z + (hash(k, 2) - 0.5) * S.depth);
+    b.scale.setScalar(s); b.quaternion.copy(cam.quaternion); b.visible = s > 0.001; } }
+const poolA = mkPool(34, 0xffffff), poolQ = mkPool(3, 0xffffff), poolC = mkPool(56, 0xffffff);
+
+// =====================================================  you, now and at eighty; your friend
+const COLS = { shirt: 0xe2574c, pants: 0x1e3aa8, shorts: false, skin: 0xe0ac7e, hair: 0x2b1b12, shoe: 0xffffff };
+const mkP = (seed, cols) => { const p = person(rng(seed), 'stand', cols); p.scale.setScalar(1.0); world.add(p); return p; };
+const hero = mkP(2, COLS), old = mkP(2, { ...COLS, hair: 0xb5b0aa }), pal = mkP(5, { shirt: 0x2bb673, pants: 0x444444, shorts: false, skin: 0x8d5524, hair: 0x111111, shoe: 0x222222 }), palOld = mkP(5, { shirt: 0x2bb673, pants: 0x444444, shorts: false, skin: 0x8d5524, hair: 0xbfbfbf, shoe: 0x222222 });
+const post = makePost(renderer, world, cam, { bloom: 0.2, bloomThreshold: 0.9, warm: 0.06, sat: 1.14 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { work: L[2] - 0.3, year: L[6] - 0.3, life: L[8] - 0.2, rev: L[9], lib: L[10] - 0.3, week: L[11] - 0.15, wall: L[12] - 0.15, park: L[13] - 0.3, fin: L[16] - 0.3, end: L[17] - 0.25 };
+const setAt = (t) => t < T.lib ? 0 : t < T.park ? 1 : t < T.fin ? 2 : 1;
+function camPath(keys, t, ox) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); cam.position.x += ox; const l = a[2].clone().lerp(b[2], u); l.x += ox; cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const SET = [
+  { sky: [0xf1e3c6, 0xf1e3c6, 0xd9b98a], fog: [0xf1e3c6, 60, 420], hemi: [0xfff4e0, 0xb08a60, 1.35], sun: [0xfff0d0, 2.2, V(-4, 9, 8)] },
+  { sky: [0x1c1622, 0x2a2233, 0x3a2a1e], fog: [0x2a2233, 40, 160], hemi: [0xffe9c8, 0x6a5040, 1.9], sun: [0xffe2b0, 3.0, V(-2, 5, 9)] },
+  { sky: [0x2f7fd8, 0x8cc6ff, 0xe4f3ff], fog: [0xc4e2ff, 60, 420], hemi: [0xdfeeff, 0x6f8a55, 1.25], sun: [0xfff0d0, 2.7, V(-6, 9, 5)] }];
+const MOUTH = V(-0.72, 1.36, 0.12), WKX = WX0 + 26 * BW;
+const SA = { t0: 0.15, t1: T.year, rate: 3, life: 2.7, org: MOUTH, bias: 0.3, spread: 1.5, rise: 0.82, depth: 0.5, size: 0.2, seed: 0 };
+const SB = { t0: T.year, t1: T.lib, rate: 9, life: 2.7, org: MOUTH, bias: 0.3, spread: 1.9, rise: 0.86, depth: 0.7, size: 0.17, seed: 500 };
+const SQ = { t0: L[14] + 0.35, t1: T.fin, rate: 0.36, life: 2.6, org: V(SX[2] - 0.72, 1.74, 0.36), bias: 0.5, spread: 0.3, rise: 0.42, depth: 0.1, size: 0.13, seed: 900 };
+const SC = { t0: L[15] + 0.25, t1: T.fin, rate: 15, life: 3.2, org: V(SX[2] + 0.98, 1.74, 0.36), bias: 0.62, spread: 2.3, rise: 0.92, depth: 0.9, size: 0.15, seed: 1300 };
+const booksAt = (t) => t < T.week ? 0 : t >= T.park && t < T.fin ? NOVELS : t < T.wall ? Math.floor(52 * seg(t, L[11] + 0.25, L[11] + 1.9)) : t < T.park ? Math.round(52 + (NOVELS - 52) * easeIO(seg(t, L[12] + 0.25, L[12] + 2.5))) : NOVELS;
+function frame(t) {
+  const k = setAt(t), S = SET[k], ox = SX[k];
+  const U = sky.material.uniforms; U.top.value.set(S.sky[0]); U.mid.value.set(S.sky[1]); U.bot.value.set(S.sky[2]); world.fog.color.set(S.fog[0]); world.fog.near = S.fog[1]; world.fog.far = S.fog[2];
+  hemi.color.set(S.hemi[0]); hemi.groundColor.set(S.hemi[1]); hemi.intensity = S.hemi[2]; sun.color.set(S.sun[0]); sun.intensity = S.sun[1]; sun.target.position.set(ox, k === 1 ? 6 : 0, 0); sun.position.copy(S.sun[2]).multiplyScalar(k === 1 ? 5 : 3).add(V(ox, 0, 0)); sun.target.updateMatrixWorld();
+  for (let i = 0; i < 3; i++) sets[i].visible = i === k;
+  if (k === 0 && t < T.year) camPath([[0, V(0.05, 1.95, 6.0), V(0.02, 1.86, 0), 46], [T.year, V(0.05, 1.9, 5.5), V(0.02, 1.84, 0), 46]], t, ox);
+  else if (k === 0) camPath([[T.year, V(0.1, 2.15, 6.3), V(0.02, 1.95, 0), 46], [T.lib, V(-0.05, 2.0, 5.8), V(0.02, 1.9, 0), 46]], t, ox);
+  else if (k === 1 && t < T.week) camPath([[T.lib, V(2.55, 1.3, 5.9), V(2.1, 1.12, 3.2), 46], [T.week, V(2.4, 1.28, 5.5), V(2.1, 1.12, 3.2), 46]], t, ox);
+  else if (k === 1 && t < T.wall) camPath([[T.week, V(WKX, 1.05, 6.4), V(WKX, 0.8, 0), 46], [T.wall, V(WKX, 1.0, 5.8), V(WKX, 0.8, 0), 46]], t, ox);
+  else if (k === 1 && t < T.park) camPath([[T.wall, V(WKX, 1.0, 5.8), V(WKX, 0.8, 0), 46], [T.wall + 1.9, V(0, 1.7, 15.5), V(0, 5.6, 0), 52], [T.park, V(0, 1.8, 16.5), V(0, 5.6, 0), 52]], t, ox);
+  else if (k === 2) camPath([[T.park, V(0, 2.3, 6.6), V(0, 2.2, 0), 46], [T.fin, V(0, 2.4, 6.0), V(0, 2.25, 0), 46]], t, ox);
+  else camPath([[T.fin, V(0, 1.9, 17.5), V(0, 5.6, 0), 52], [DUR, V(0, 1.7, 15.5), V(0, 5.6, 0), 52]], t, ox);
+  sky.position.copy(cam.position);
+  // the kitchen: day and night race past the window while the years go by
+  if (k === 0) { const dn = t < T.year ? 1 : 0.5 + 0.5 * Math.cos((t - T.year) * 5.2); pane.color.setRGB(lerp(0.07, 0.56, dn), lerp(0.1, 0.8, dn), lerp(0.25, 1.0, dn)); if (t >= T.year) { hemi.intensity = lerp(1.0, 1.35, dn); sun.intensity = lerp(1.2, 2.2, dn); } }
+  // people
+  const aged = t >= T.rev + 0.95, me = aged ? old : hero, fr = aged ? palOld : pal;
+  for (const p of [hero, old, pal, palOld]) p.visible = false;
+  if (k === 0) { me.visible = fr.visible = true; me.position.set(-0.95, 0.4, 0); me.rotation.set(0, Math.PI / 2, 0); fr.position.set(0.95, 0.4, 0); fr.rotation.set(0, -Math.PI / 2, 0);
+    const u = me.userData, f = fr.userData, sp = t >= T.year ? 2.2 : 1; u.pose(0, 'sit'); f.pose(0, 'sit'); u.hips.rotation.x = -0.02 + 0.05 * Math.sin(t * 5.1 * sp); u.aR.rotation.x = -1.15 + 0.4 * Math.sin(t * 4.3 * sp); u.aL.rotation.x = -0.95 + 0.3 * Math.sin(t * 3.1 * sp + 1); u.aR.rotation.z = 0.25; u.aL.rotation.z = -0.1;
+    f.hips.rotation.x = 0.04 + 0.07 * Math.max(0, Math.sin(t * 2.3)); f.aL.rotation.x = f.aR.rotation.x = -0.75; f.aL.rotation.z = f.aR.rotation.z = 0; }
+  else if (k === 1 && (t >= T.fin || t >= T.wall + 1.2)) { const p = old; p.visible = true; p.position.set(ox - 1.0, 0.02, 3.4); p.rotation.set(0, Math.PI + 0.12, 0); const u = p.userData; u.pose(t, 'stand'); u.hips.rotation.x = -0.16; u.aR.rotation.x = t >= T.fin ? -2.4 - 0.15 * Math.sin(t * 5) : 0; }
+  if (k === 2) { quiet.rotation.y = 0.25; chatty.rotation.y = -0.25; quiet.userData.pose(t * 1.1, 'stand'); const c = chatty.userData; c.pose(t * 1.1, 'stand'); if (t >= SC.t0) { c.aR.rotation.x = -1.4 + 0.5 * Math.sin(t * 9); c.aL.rotation.x = -1.1 + 0.5 * Math.sin(t * 7 + 1); c.hips.rotation.x = 0.05 * Math.sin(t * 8); } }
+  // bubbles and books
+  stream(poolA, t, t < T.year ? SA : SB); if (k !== 0) for (const b of poolA) b.visible = false;
+  stream(poolQ, t, SQ); stream(poolC, t, SC); if (k !== 2) for (const b of [...poolQ, ...poolC]) b.visible = false;
+  books.count = booksAt(t); novel.visible = t < T.wall + 0.4 || t >= T.fin; novel.rotation.y = 0.28 + 0.12 * Math.sin(t * 1.3);
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const num = (v) => Math.round(v).toLocaleString('en-US');
+function overlayFrame(t) {
+  const k = setAt(t), win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.work - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, L[2] - 0.4, L[2])) : 0;
+  O.set(O.title, 'How many <em>words</em><br>will you say<br>in your <em>life</em>?'); O.show(O.title, ta); O.title.style.top = '400px'; O.title.style.fontSize = '84px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0;
+  if (t >= L[5] - 0.2 && t < T.lib) { chip = 'Study average'; cha = win(L[5], T.lib); } else if (t >= T.lib && t < T.park) { chip = t < T.wall ? 'One novel ≈ 90,000 words' : 'Each book = 90,000 words'; cha = win(T.lib + 0.3, T.park); }
+  else if (k === 2) { chip = 'Same study · 2,197 people'; cha = win(T.park + 0.3, T.fin); } else if (t >= T.fin && t < T.end) { chip = '4,218 books · every one drawn'; cha = win(T.fin + 0.3, T.end + 0.3); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-150px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '25px'; O.chip.firstChild.style.letterSpacing = '3px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0, cw = 548; calc.style.top = '400px';
+  if (t >= L[3] && t < T.year) { ca2 = win(L[3] + 0.1, T.year); html = '<div class="h">One day</div>' + row(seg(t, L[3] + 0.9, L[3] + 1.2), '<i>2,197</i> people recorded') + row(seg(t, L[5] + 1.3, L[5] + 1.6), 'About <b>13,000</b> words'); }
+  else if (t >= T.year && t < T.lib) { ca2 = win(T.year + 0.2, T.lib); cw = 600; html = '<div class="h">One year, then a lifetime</div>' + row(seg(t, L[6] + 0.5, L[6] + 0.8), '13,000 × 365 days') + row(seg(t, L[7] + 0.9, L[7] + 1.2), '≈ <b>4.7 million</b> a year') + row(seg(t, L[8] + 0.9, L[8] + 1.2), '× <i>80 years</i>') + row(seg(t, L[9] + 0.9, L[9] + 1.2), '≈ <b>380 million</b> words'); }
+  else if (t >= T.lib && t < T.park) { ca2 = win(T.lib + 0.2, T.park); cw = 640; html = '<div class="h">Count it in novels</div>' + row(seg(t, L[10] + 1.0, L[10] + 1.3), 'One novel ≈ <b>90,000</b>') + row(seg(t, L[11] + 0.5, L[11] + 0.8), '13,000 × 7 days = <b>91,000</b>') + row(seg(t, L[12] + 0.3, L[12] + 0.6), '379,600,000 ÷ 90,000') + row(seg(t, L[12] + 1.6, L[12] + 1.9), '≈ <b>4,218 novels</b>'); }
+  else if (k === 2) { ca2 = win(T.park + 0.2, T.fin); cw = 600; html = '<div class="h">Words a day</div>' + row(seg(t, L[13] + 0.6, L[13] + 0.9), 'Average ≈ 13,000') + row(seg(t, L[14] + 1.5, L[14] + 1.8), 'Quietest ≈ <b>100</b>') + row(seg(t, L[15] + 1.5, L[15] + 1.8), 'Most talkative <b>120,000+</b>'); }
+  else if (t >= T.fin && t < T.end) { ca2 = win(T.fin + 0.1, T.end + 0.3); cw = 640; html = '<div class="h">A lifetime of talk</div>' + row(seg(t, L[16] + 0.2, L[16] + 0.5), '13,000 words a day, 80 years') + row(seg(t, L[16] + 0.7, L[16] + 1.0), '≈ <b>380 million</b> words') + row(seg(t, L[16] + 1.2, L[16] + 1.5), '<b>4,218</b> novels’ worth'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2); calc.style.width = cw + 'px';
+  // the HUD: the running count
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '770px';
+  const cnt = (a, b, t0, d) => lerp(a, b, easeOut(seg(t, t0, t0 + d)));
+  if (t < T.work) { O.hudSet('Words in a lifetime', '?', 'Take a guess'); ha = win(L[0] + 0.5, T.work); O.hud.style.top = '800px'; }
+  else if (t < L[5]) { const on = t >= L[3] + 0.25; O.hudSet(on ? 'People in the study' : 'Words so far', on ? num(cnt(0, PEOPLE, L[3] + 0.25, 1.3)) : num((t - 0.15) * 2.6), on ? 'Published in 2025' : 'Counting every word'); ha = win(T.work + 0.4, L[5]); O.hud.style.top = '660px'; }
+  else if (t < T.year) { O.hudSet('Words a day', num(cnt(0, DAY, L[5] + 0.7, 1.5)), 'About · average in the study'); ha = win(L[5] + 0.4, T.year); O.hud.style.top = '690px'; }
+  else if (t < T.life) { const on = t >= L[7] + 0.4; O.hudSet('Words this year', on ? num(cnt(0, YEAR, L[7] + 0.4, 1.5)) : '?', '13,000 a day × 365 days'); ha = win(T.year + 0.3, T.life); O.hud.style.top = '800px'; }
+  else if (t < T.lib) { const on = t >= L[9] + 0.85; O.hudSet(on ? 'Lifetime words' : 'Your age', on ? num(cnt(0, LIFE, L[9] + 0.85, 1.1)) : String(Math.round(cnt(1, 80, L[8] + 0.3, 1.8))), on ? '4,745,000 a year × 80' : 'Still talking'); ha = win(T.life, T.lib); O.hud.style.top = '800px'; }
+  else if (t < T.week) { O.hudSet('Words in a novel', '≈ 90,000', 'Typical: 70,000 to 110,000'); ha = win(L[10] + 0.5, T.week); O.hud.style.top = '720px'; }
+  else if (t < T.wall) { O.hudSet('Novels’ worth this year', String(booksAt(t)), 'About one every week'); ha = win(T.week + 0.2, T.wall); O.hud.style.top = '800px'; }
+  else if (t < T.park) { O.hudSet('Novels’ worth in a lifetime', num(booksAt(t)), 'One book = 90,000 words'); ha = win(T.wall + 0.2, T.park); O.hud.style.top = '800px'; }
+  else if (t >= T.fin && t < T.end) { O.hudSet('Said in a lifetime', '≈ 380 million', 'Words · at the study average'); ha = win(T.fin + 0.3, T.end); O.hud.style.top = '800px'; }
+  O.show(O.hud, ha);
+  // the two people in the park
+  const tg = (el, p, html, a) => { if (a > 0.001) { const [x, y] = proj(p, cam); el.style.left = x + 'px'; el.style.top = (y - 215) + 'px'; O.set(el, html); } O.show(el, a); };
+  tg(tagL, V(SX[2] - 0.62, 2.05, 0.2), '<b>≈ 100</b>words a day', k === 2 ? win(L[14] + 1.2, T.fin) : 0); tg(tagR, V(SX[2] + 0.62, 2.05, 0.2), '<b>120,000+</b>words a day', k === 2 ? win(L[15] + 1.2, T.fin) : 0);
+  let fl = 0; for (const [a, d, kk] of [[T.year, 0.35, 0.6], [T.rev + 0.9, 0.3, 0.5], [T.lib, 0.35, 0.8], [T.week, 0.3, 0.5], [T.park, 0.35, 0.8], [T.fin, 0.35, 0.8]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>
