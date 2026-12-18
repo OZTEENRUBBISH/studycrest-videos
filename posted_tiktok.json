@@ -690,13 +690,13 @@
    "kind": "sim",
    "due_at": "2026-12-18T00:00:00+11:00",
    "buffer_post_id": "6b22c248a1a061ab95c32eb8"
+  },
+  {
+   "file": "studycrest-95-fix-chemistry-heat-kilograms",
+   "kind": "fix",
+   "due_at": "2026-12-19T06:00:00+11:00",
+   "buffer_post_id": "6b25400e920e14824b4263fa"
   }
  ],
- "making": [
-  {
-   "key": "chemistry-heat-kilograms",
-   "status": "making",
-   "claimed_at": "2026-12-19T01:16:00+11:00"
-  }
- ]
+ "making": []
 }
