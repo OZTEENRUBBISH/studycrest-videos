@@ -708,6 +708,12 @@
    "kind": "fix",
    "due_at": "2026-12-19T12:00:00+11:00",
    "buffer_post_id": "6b255c3ca836adf36fa7f960"
+  },
+  {
+   "file": "sim-65-roof",
+   "kind": "sim",
+   "due_at": "2026-12-20T00:00:00+11:00",
+   "buffer_post_id": "6b2562b2b0080467bdb8a2a0"
   }
  ],
  "making": []
