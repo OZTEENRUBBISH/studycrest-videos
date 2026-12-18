@@ -1,0 +1,199 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How much rain just landed on your roof?  Told as a problem being solved: the question from the street, the rain gauge (an example storm of
+// 10 mm = 1 cm), one square metre of ground (1 m x 1 m x 0.01 m = 0.01 cubic metres = 10 litres, shown as ten 1-litre bottles), the roof
+// (an example house covering 15 m x 10 m = 150 square metres, tiled one square metre at a time), the sum (150 x 10 L = 1,500 L, shown as 1,500
+// one-litre bottles on the lawn), its mass (1 L of water = 1 kg, so 1,500 kg = 1.5 tonnes, about the 1,545 kg of the average new car registered
+// in Europe in 2023), then the same storm over one square kilometre (1,000,000 square metres x 10 L = 10,000,000 L = 10,000 tonnes).
+// World: 1 unit = 1 m, true scale. Each bottle holds one litre: a cylinder 8 cm across and 20 cm tall.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, umbrella, skyDome, overlay, capAt, proj, lamp, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/45.7/*END*/;
+const L = /*L*/[0.35, 2.353, 4.087, 5.815, 7.953, 10.172, 12.182, 14.505, 17.158, 20.401, 24.197, 27.407, 29.67, 31.511, 34.455, 36.82, 40.162, 42.621]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.04, 5.21, "Let's <em>work it out</em>."], [5.77, 7.74, "The rain gauge says<br><em>ten millimetres</em>."], [7.9, 9.96, "That's a layer just<br><em>a centimetre</em> deep."], [10.12, 11.57, "Sounds like <em>nothing</em>, right?"], [12.13, 14.2, "Now take <em>one square metre</em><br>of ground."], [14.46, 16.55, "A centimetre deep<br>makes <em>ten litres</em>."], [17.11, 20.09, "Your roof covers <em>one hundred<br>and fifty</em> square metres."], [20.35, 23.2, "So multiply <em>ten litres</em> by<br><em>one hundred and fifty</em>."], [24.15, 26.4, "That's <em>one thousand<br>five hundred</em> litres!"], [27.36, 29.46, "Each litre of water<br>weighs <em>a kilogram</em>."], [29.62, 31.2, "So that's <em>one and<br>a half tonnes</em>."], [31.46, 33.55, "About as heavy as<br>a typical <em>new car</em>."], [34.41, 36.51, "Now zoom out to<br><em>one square kilometre</em>."], [36.77, 39.15, "Same storm. <em>Ten thousand<br>tonnes</em> of water."], [40.11, 42.11, "A <em>little rain</em> weighs<br>as much as <em>a car</em>."]]/*END*/;
+const MM = 10, RW = 15, RD = 10, AREA = RW * RD, SQM_L = 1 * 1 * (MM / 1000) * 1000, ROOF_L = AREA * SQM_L, ROOF_T = ROOF_L / 1000, CAR = 1545, KM2_L = 1000 * 1000 * SQM_L, KM2_T = KM2_L / 1000;
+if (SQM_L !== 10 || AREA !== 150 || ROOF_L !== 1500 || ROOF_T !== 1.5 || KM2_L !== 1e7 || KM2_T !== 10000 || Math.abs(ROOF_L / CAR - 1) > 0.05 || Math.abs(Math.PI * 0.04 * 0.04 * 0.2 * 1000 - 1) > 0.01) throw new Error('sum is wrong');
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const CLEAN = new URLSearchParams(location.search).get('clean') === '1';
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:800px;padding:24px 30px 22px;border-radius:26px;background:rgba(8,12,30,.8);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:8px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:45px;line-height:1.32;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.58);border-radius:26px;padding:14px 0 18px}
+  #title{background:rgba(8,12,30,.5);border-radius:30px;padding:18px 0 26px}
+  .lab{background:rgba(8,12,30,.72);border-radius:16px;padding:8px 18px 10px;text-align:center}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.78),rgba(8,12,30,.5) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html, cls) => { const d = document.createElement('div'); d.id = id; if (cls) d.className = cls; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const HERO = { skin: 0xe0ac7e, shirt: 0xf2c94c, pants: 0x1e3aa8, hair: 0x2b1b12, shorts: false, shoe: 0xf5f5f5 };
+
+// =====================================================  the street in the rain (1 unit = 1 m)
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xa9b6c2, 60, 520);
+const cam = new THREE.PerspectiveCamera(50, W / H, 0.05, 900);
+const sky = skyDome(0x5b6d82, 0xa9b6c2, 0x98a6b2); world.add(sky); world.add(new THREE.HemisphereLight(0xe3ecf7, 0x8c9a86, 1.7));
+const sun = new THREE.DirectionalLight(0xf4f1ea, 1.35); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); world.add(sun); world.add(sun.target);
+const SUND = V(-0.45, 1, 0.5).normalize();
+function sunFit(c, r) { sun.target.position.copy(c); sun.position.copy(c).addScaledVector(SUND, r * 3 + 40); Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: r * 6 + 120 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.shadow.normalBias = r * 0.004; }
+const WALL = [0xf7efdc, 0xf0dcb8, 0xe3ecf4, 0xfbf7ee, 0xdbe4d0, 0xf2d2b8], ROOFC = [0xb5523c, 0x5f6b7c, 0xa34a36, 0x46515f, 0xc8684a, 0x8a6f58];
+function hipRoof(w, d, rh, color) {
+  const a = [-w / 2, 0, -d / 2], b = [w / 2, 0, -d / 2], c = [w / 2, 0, d / 2], e = [-w / 2, 0, d / 2], r1 = [-(w / 2 - d / 2), rh, 0], r2 = [w / 2 - d / 2, rh, 0];
+  const tris = [e, c, r2, e, r2, r1, b, a, r1, b, r1, r2, c, b, r2, a, e, r1], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tris.flat()), 3)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat(color)); m.castShadow = true; m.receiveShadow = true; return m; }
+function house(w, d, wh, rh, wc, rc, detail = true) {
+  const g = new THREE.Group(); g.add(box(w, wh, d, wc, 0, wh / 2, 0)); const rf = hipRoof(w + 0.02, d + 0.02, rh, rc); rf.position.y = wh; g.add(rf);
+  for (const [gw, gd, gx, gz] of [[w + 0.3, 0.16, 0, d / 2 + 0.07], [w + 0.3, 0.16, 0, -d / 2 - 0.07], [0.16, d + 0.3, w / 2 + 0.07, 0], [0.16, d + 0.3, -w / 2 - 0.07, 0]]) g.add(box(gw, 0.14, gd, 0xf4f4f0, gx, wh - 0.02, gz));
+  if (detail) { const f = d / 2 + 0.03; g.add(box(1.0, 2.1, 0.08, 0x6b4a32, 1, 1.05, f)); g.add(box(0.1, 0.1, 0.06, 0xffd64a, 1.32, 1.05, f + 0.04)); g.add(box(1.5, 0.12, 0.7, 0xcfc8bb, 1, 0.06, f + 0.35));
+    for (const wx of [-5.2, -2.4, 4.3]) { if (Math.abs(wx) > w / 2 - 1.2) continue; g.add(box(1.7, 1.2, 0.07, 0xffffff, wx, 1.75, f)); g.add(box(1.5, 1.0, 0.09, 0x8fb7d8, wx, 1.75, f)); g.add(box(0.06, 1.0, 0.11, 0xffffff, wx, 1.75, f)); g.add(box(1.9, 0.08, 0.2, 0xe9e4d8, wx, 1.12, f + 0.05)); }
+    g.add(box(0.7, 1.3, 0.7, 0x9a6b54, w / 2 - 3.4, wh + rh * 0.62, -1.2)); g.add(box(0.12, wh, 0.12, 0xf4f4f0, w / 2 + 0.07, wh / 2, d / 2 + 0.07)); }
+  return shadowAll(g); }
+const tree = (R, s = 1) => { const g = new THREE.Group(); g.add(box(0.32 * s, 2.4 * s, 0.32 * s, 0x6b4f36, 0, 1.2 * s, 0)); for (let i = 0; i < 3; i++) { const lf = new THREE.Mesh(new THREE.IcosahedronGeometry((1.5 - i * 0.28) * s, 0), mat([0x3f8f52, 0x2f7d46, 0x4c9c5c][i])); lf.position.set((R() - 0.5) * 0.6 * s, (2.9 + i * 1.05) * s, (R() - 0.5) * 0.6 * s); lf.rotation.y = R() * 6; g.add(lf); } return shadowAll(g); };
+function car(color) { const g = new THREE.Group(); g.add(box(1.8, 0.62, 4.4, color, 0, 0.62, 0)); g.add(box(1.62, 0.56, 2.3, 0xbfd9ee, 0, 1.2, -0.2)); g.add(box(1.66, 0.08, 2.36, color, 0, 1.5, -0.2));
+  for (const [a, b] of [[-0.86, 1.4], [0.86, 1.4], [-0.86, -1.4], [0.86, -1.4]]) { const wm = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 14).rotateZ(Math.PI / 2), mat(0x1c1c1f)); wm.position.set(a, 0.34, b); g.add(wm); }
+  g.add(box(0.36, 0.14, 0.06, 0xfff2c8, -0.6, 0.72, 2.21)); g.add(box(0.36, 0.14, 0.06, 0xfff2c8, 0.6, 0.72, 2.21)); g.add(box(1.5, 0.16, 0.08, 0x2a2d33, 0, 0.42, 2.2)); return shadowAll(g); }
+const yel = new THREE.MeshBasicMaterial({ color: 0xffd64a });
+// ground, roads and the wider suburb (instanced houses and trees: about 12,000 buildings)
+{ const R = rng(31);
+  const gr = new THREE.Mesh(new THREE.CircleGeometry(7000, 48).rotateX(-Math.PI / 2), mat(0x6f9a5c)); gr.receiveShadow = true; world.add(gr);
+  const roadM = mat(0x5d656f), pathM = mat(0xb9b5aa);
+  for (let k = -26; k <= 26; k++) { const rd = new THREE.Mesh(new THREE.BoxGeometry(2800, 0.04, 7), roadM); rd.position.set(0, 0.02, 18 + k * 52); rd.receiveShadow = true; world.add(rd);
+    for (const s of [-1, 1]) { const fp = new THREE.Mesh(new THREE.BoxGeometry(2800, 0.05, 1.5), pathM); fp.position.set(0, 0.025, 18 + k * 52 + s * 5); fp.receiveShadow = true; world.add(fp); } }
+  for (let k = -6; k <= 6; k++) { const rd = new THREE.Mesh(new THREE.BoxGeometry(8, 0.045, 2800), roadM); rd.position.set(k * 242 + 121, 0.022, 0); rd.receiveShadow = true; world.add(rd); }
+  for (let x = -60; x < 60; x += 4) { const d = box(1.8, 0.01, 0.14, 0xf3efe6, x, 0.045, 18); d.castShadow = false; world.add(d); }
+  const spots = [], trees = [];
+  for (let k = -26; k <= 26; k++) for (const s of [-1, 1]) { const z = 18 + k * 52 + s * 18;
+    for (let i = -62; i <= 62; i++) { const x = i * 22; if (Math.abs(((x - 121) % 242 + 242) % 242) < 14 || Math.abs(((x - 121) % 242 + 242) % 242) > 228) continue;
+      if (Math.abs(x) < 30 && (z === 0 || z === 36)) { if (z === 0 && x === 0) continue; }
+      else if (R() < 0.94) spots.push([x + (R() - 0.5) * 2, z + (R() - 0.5) * 1.5]);
+      if (!(Math.abs(x) < 30 && z === 0)) { if (R() < 0.8) trees.push([x + 8 + R() * 3, z - s * (9 + R() * 5), 0.8 + R() * 0.7]); if (R() < 0.5) trees.push([x - 8 - R() * 2, z + s * (7 + R() * 2), 0.6 + R() * 0.5]); } } }
+  const hg = new THREE.BoxGeometry(13, 3.2, 9); hg.translate(0, 1.6, 0); const rg = new THREE.ConeGeometry(8.4, 2.4, 4); rg.rotateY(Math.PI / 4); rg.scale(1.12, 1, 0.8); rg.translate(0, 4.4, 0);
+  const hm = new THREE.InstancedMesh(hg, new THREE.MeshLambertMaterial({ flatShading: true }), spots.length), rm = new THREE.InstancedMesh(rg, new THREE.MeshLambertMaterial({ flatShading: true }), spots.length), M = new THREE.Matrix4(), C = new THREE.Color();
+  spots.forEach(([x, z], i) => { M.makeScale(0.85 + R() * 0.3, 0.9 + R() * 0.5, 0.9 + R() * 0.25); M.setPosition(x, 0, z); hm.setMatrixAt(i, M); rm.setMatrixAt(i, M); hm.setColorAt(i, C.set(WALL[Math.floor(R() * 6)])); rm.setColorAt(i, C.set(ROOFC[Math.floor(R() * 6)])); });
+  for (const m of [hm, rm]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; world.add(m); }
+  const tm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.4, 0), new THREE.MeshLambertMaterial({ flatShading: true }), trees.length);
+  trees.forEach(([x, z, s], i) => { M.makeScale(s, s * 1.3, s); M.setPosition(x, 3.0 * s, z); tm.setMatrixAt(i, M); tm.setColorAt(i, C.set([0x3f8f52, 0x2f7d46, 0x4c9c5c, 0x3b8a4e][i % 4])); }); tm.castShadow = true; tm.receiveShadow = true; tm.frustumCulled = false; world.add(tm);
+  // the neighbours, in detail
+  let hi = 0; for (const [x, z, ry] of [[-22, 0, 0], [22, 0, 0], [-22, 36, Math.PI], [0, 36, Math.PI], [22, 36, Math.PI]]) { const h = house(13 + (hi % 2), 9, 3, 2.0, WALL[(hi * 2 + 1) % 6], ROOFC[(hi * 3 + 1) % 6]); h.position.set(x, 0, z); h.rotation.y = ry; world.add(h); hi++;
+    const c = car([0x2f56d6, 0xf5f5f5, 0x34495e, 0xf2c94c, 0x2bb673][hi % 5]); c.position.set(x + (ry ? 9.6 : -9.6), 0, z + (ry ? -9 : 9)); c.rotation.y = ry; if (hi !== 2) world.add(c); }
+  for (const [x, z, s] of [[11.5, 9.5, 1.05], [-17, 4, 0.9], [14, -8, 1.3], [-4, -11, 1.4], [6, -12, 1.1], [-14, -9, 1.2], [-31, 9, 1.0], [33, 9.5, 1.1], [-10, 27, 1.0], [12, 27.5, 1.15], [34, 27, 0.9], [-33, 28, 1.1]]) { const t = tree(R, s); t.position.set(x, 0, z); world.add(t); }
+  for (let x = -55; x <= 55; x += 22) { const lp = lamp(); lp.rotation.y = -Math.PI / 2; lp.position.set(x + 10, 0, 14.2); world.add(lp); }
+  for (let x = -8.4; x <= 9.2; x += 0.45) if (Math.abs(x - 1) > 0.9) { const f = box(0.08, 0.8, 0.06, 0xffffff, x, 0.4, 12.2); world.add(f); } for (const [a, b] of [[-8.4, 0.1], [1.9, 9.2]]) world.add(box(b - a + (a < 0 ? 0 : 0), 0.07, 0.05, 0xffffff, (a + b) / 2 + (a < 0 ? 0 : 0), 0.62, 12.2));
+}
+// your house: it covers 15 m x 10 m of ground
+const home = house(RW, RD, 3, 2.2, 0xfbf7ee, 0xb5523c); world.add(home);
+{ const p = box(1.3, 0.05, 7.6, 0xcfc8bb, 1, 0.025, 8.9); p.castShadow = false; world.add(p); const dv = box(3.8, 0.05, 9.2, 0x9aa0a6, -10.6, 0.026, 8.6); dv.castShadow = false; world.add(dv); const pt = box(3.4, 0.06, 2.8, 0xbfbab0, 4.3, 0.03, 9.3); pt.castShadow = false; world.add(pt);
+  world.add(box(0.5, 1.0, 0.4, 0x2f56d6, 2.4, 0.5, 12.6)); for (const bx of [-6.6, -3.8, 5.6]) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), mat(0x3f8f52)); b.position.set(bx, 0.4, 5.6); b.castShadow = true; world.add(b); } }
+const roofH = (x, z) => 3 + 2.2 * clamp(Math.min((RD / 2 - Math.abs(z)) / (RD / 2), (RW / 2 - Math.abs(x)) / (RD / 2)));
+// the roof counted out in square metres: 150 tiles that follow the slope
+const tiles = (() => { const p = [], n = 4, gap = 0.07; for (let j = 0; j < RD; j++) for (let i = 0; i < RW; i++) { const x0 = -RW / 2 + i + gap, z0 = RD / 2 - j - 1 + gap, s = (1 - 2 * gap) / n;
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const q = [[x0 + a * s, z0 + b * s], [x0 + a * s, z0 + (b + 1) * s], [x0 + (a + 1) * s, z0 + (b + 1) * s], [x0 + (a + 1) * s, z0 + b * s]].map(([x, z]) => [x, roofH(x, z) + 0.09, z]); p.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffd64a, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false })); m.frustumCulled = false; world.add(m); return m; })();
+const TILE_V = 4 * 4 * 6;
+// the car on the drive, and the 1,500 one-litre bottles on the lawn
+const myCar = car(0xe2574c); myCar.position.set(-10.6, 0, 8.4); world.add(myCar);
+const bottleG = new THREE.CylinderGeometry(0.04, 0.04, 0.2, 10); bottleG.translate(0, 0.1, 0); const capG = new THREE.CylinderGeometry(0.016, 0.016, 0.05, 8); capG.translate(0, 0.225, 0);
+const bottleM = new THREE.MeshLambertMaterial({ color: 0x3f9be6, emissive: 0x1b5fae, emissiveIntensity: 0.35 }), capM = new THREE.MeshLambertMaterial({ color: 0xf4f6fa });
+const NB = 1500, bot = new THREE.InstancedMesh(bottleG, bottleM, NB), botC = new THREE.InstancedMesh(capG, capM, NB); { const M = new THREE.Matrix4(); for (let i = 0; i < NB; i++) { const r = Math.floor(i / 50), c = i % 50; M.makeTranslation(-7.45 + c * 0.1, 0, 8.95 - r * 0.1); bot.setMatrixAt(i, M); botC.setMatrixAt(i, M); } for (const m of [bot, botC]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; world.add(m); } }
+// the rain gauge on its post (a straight-sided gauge: the depth of water in it is the depth of rain)
+const GP = V(7.6, 0, 10.4), GB = 1.0; const gauge = new THREE.Group(); gauge.position.copy(GP); world.add(gauge);
+const gWater = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1, 24), new THREE.MeshBasicMaterial({ color: 0x3f9be6 }));
+{ gauge.add(box(0.05, GB - 0.004, 0.05, 0x8a6d4a, 0, (GB - 0.004) / 2, 0)); const base = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.004, 24), mat(0xdfe3e8)); base.position.y = GB - 0.002; gauge.add(base);
+  const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })); gl.position.y = GB + 0.025; gauge.add(gl);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.0012, 6, 28).rotateX(Math.PI / 2), mat(0xf4f6fa)); rim.position.y = GB + 0.05; gauge.add(rim); gauge.add(gWater);
+  for (let mm = 0; mm <= 45; mm += 5) { const big = mm % 10 === 0, tk = new THREE.Mesh(new THREE.BoxGeometry(big ? 0.016 : 0.009, 0.0007, 0.001), new THREE.MeshBasicMaterial({ color: mm === 10 ? 0xffd64a : 0x10152c })); const a = 0.33 + (big ? 0 : 0.05); tk.position.set(Math.sin(a) * 0.0305, GB + mm / 1000, Math.cos(a) * 0.0305); tk.rotation.y = a; gauge.add(tk); } }
+// one square metre on the patio, 1 cm deep, and the ten litres it holds
+const TR = V(4.3, 0.06, 9.3); const tray = new THREE.Group(); tray.position.copy(TR); world.add(tray);
+const trayW = new THREE.Mesh(new THREE.BoxGeometry(1, 0.01, 1), new THREE.MeshLambertMaterial({ color: 0x3f9be6, emissive: 0x1b5fae, emissiveIntensity: 0.4, transparent: true, opacity: 0.9 })); trayW.position.y = 0.005; tray.add(trayW);
+for (const [w, d, x, z] of [[1.06, 0.03, 0, 0.515], [1.06, 0.03, 0, -0.515], [0.03, 1.06, 0.515, 0], [0.03, 1.06, -0.515, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.035, d), yel); m.position.set(x, 0.0175, z); tray.add(m); }
+const ten = []; for (let i = 0; i < 10; i++) { const g = new THREE.Group(); g.add(new THREE.Mesh(bottleG, bottleM)); g.add(new THREE.Mesh(capG, capM)); g.position.set(TR.x - 0.2 + i * 0.12, 0.06, TR.z + 0.85); shadowAll(g); world.add(g); ten.push(g); }
+// the square kilometre
+const km = new THREE.Group(); world.add(km); for (const [w, d, x, z] of [[1012, 12, 0, 500], [1012, 12, 0, -500], [12, 1012, 500, 0], [12, 1012, -500, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 5, d), yel); m.position.set(x, 9, z); km.add(m); }
+const pin = new THREE.Mesh(new THREE.ConeGeometry(14, 44, 4), yel); pin.rotation.x = Math.PI; pin.position.set(0, 40, 0); km.add(pin);
+// you, under an umbrella
+const withBrolly = (p, R) => { const u = umbrella(R); u.rotation.z = 0; u.scale.setScalar(0.62); u.position.set(0.3, 0.74, 0.12); p.add(u); return p; };
+const hero = withBrolly(person(rng(2), 'stand', HERO), rng(3)); world.add(hero);
+const walker = withBrolly(person(rng(9), 'walk', { shorts: false }), rng(5)); world.add(walker);
+// the rain: each drop is a streak as long as the distance it falls in one frame (about 9 m/s)
+const RN = 3000, RAIN = [], rainM = new THREE.MeshBasicMaterial({ color: 0xe4eefa, transparent: true, opacity: 0.5, depthWrite: false, fog: false }), rain = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), rainM, RN); rain.frustumCulled = false; world.add(rain);
+{ const R = rng(404); for (let i = 0; i < RN; i++) RAIN.push([R(), R(), R(), 0.85 + R() * 0.3]); } const _o = new THREE.Object3D();
+function rainAt(t, c, size, n, thick, op, v = 9) { rain.visible = n > 0 && !CLEAN; if (!rain.visible) return; const len = v / 30 + thick * 3; rainM.opacity = op; rain.count = n;
+  for (let i = 0; i < n; i++) { const r = RAIN[i]; let y = (r[1] * size[1] - v * r[3] * t) % size[1]; if (y < 0) y += size[1]; _o.position.set(c.x + (r[0] - 0.5) * size[0], c.y - size[1] / 2 + y, c.z + (r[2] - 0.5) * size[2]); _o.scale.set(thick, len, thick); _o.updateMatrix(); rain.setMatrixAt(i, _o.matrix); }
+  rain.instanceMatrix.needsUpdate = true; }
+const post = makePost(renderer, world, cam, { bloom: 0.1, bloomThreshold: 0.96, sat: 1.12, con: 1.05 });
+
+// =====================================================  timeline
+const T = { gauge: L[3] - 0.3, sqm: L[6] - 0.3, roof: L[8] - 0.3, rev: L[10] - 0.3, kg: L[11] - 0.3, km: L[14] - 0.3, fin: L[16] - 0.3, end: L[17] - 0.25 };
+function camPath(keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); return l; }
+const nf = (n, f, fa, fb) => { cam.near = n; cam.far = f; cam.updateProjectionMatrix(); sky.scale.setScalar(f * 0.9 / 900); world.fog.near = fa; world.fog.far = fb; };
+let S = { area: 0, litres: 0, mm: 0, shot: '' };
+function frame(t) {
+  const shot = t < T.gauge ? 'street' : t < T.sqm ? 'gauge' : t < T.roof ? 'sqm' : t < T.rev ? 'roof' : t < T.kg ? 'rev' : t < T.km ? 'kg' : t < T.fin ? 'km' : 'fin'; S.shot = shot;
+  S.mm = MM * easeOut(seg(t, L[3] + 0.2, L[3] + 1.7)); gWater.scale.y = Math.max(0.0001, S.mm / 1000); gWater.position.y = GB + S.mm / 2000;
+  S.area = Math.round(AREA * easeIO(seg(t, L[8] + 0.5, L[9] - 0.3))); tiles.visible = !CLEAN && (shot === 'roof'); tiles.geometry.setDrawRange(0, S.area * TILE_V);
+  S.litres = Math.round(ROOF_L * easeIO(seg(t, T.rev + 0.1, L[10] + 1.9))); const nb = shot === 'rev' || shot === 'kg' ? (shot === 'kg' ? NB : S.litres) : 0; bot.count = botC.count = nb; bot.visible = botC.visible = nb > 0;
+  tray.visible = shot === 'sqm'; trayW.scale.y = Math.max(0.01, easeOut(seg(t, T.sqm + 0.2, L[6] + 1.2))); trayW.position.y = 0.005 * trayW.scale.y;
+  ten.forEach((g, i) => { const a = shot === 'sqm' ? easeOut(seg(t, L[7] + 0.35 + i * 0.1, L[7] + 0.6 + i * 0.1)) : 0; g.visible = a > 0.001; g.scale.setScalar(Math.max(a, 0.001)); });
+  km.visible = shot === 'km' && !CLEAN; gauge.visible = shot !== 'km';
+  const u = hero.userData; hero.visible = shot !== 'km' && shot !== 'gauge'; u.pose(t * 2, 'stand'); u.aR.rotation.x = -1.35; u.aR.rotation.z = 0.0;
+  if (shot === 'sqm') { hero.position.set(5.75, 0, 8.7); hero.rotation.y = -1.9; } else if (shot === 'rev') { hero.position.set(-1.85, 0, 8.0); hero.rotation.y = -1.75; }
+  else if (shot === 'kg') { hero.position.set(-8.55, 0, 10.6); hero.rotation.y = 0.25; } else if (shot === 'roof') { hero.position.set(1, 0, 10.5); hero.rotation.y = Math.PI; } else { hero.position.set(1, 0, 10.8); hero.rotation.y = Math.PI + 0.15; }
+  const wu = walker.userData, wx = -34 + 1.25 * t; walker.visible = shot === 'street' || shot === 'fin'; walker.position.set(shot === 'fin' ? 30 - 1.25 * (t - T.fin) : wx, 0, 13.3); walker.rotation.y = shot === 'fin' ? -Math.PI / 2 : Math.PI / 2; wu.pose(t * 6.5, 'walk'); wu.aR.rotation.x = -1.35;
+  let look;
+  if (shot === 'street') { nf(0.1, 900, 70, 560); sunFit(V(0, 0, 8), 34); look = camPath([[0, V(-9.5, 1.9, 22.6), V(0.3, 3.6, 0), 68], [T.gauge, V(-8, 2.1, 22.2), V(0.3, 3.8, 0), 68]], t); rainAt(t, V(-4, 8, 7), [40, 20, 24], 3000, 0.018, 0.5); }
+  else if (shot === 'gauge') { nf(0.02, 600, 30, 400); sunFit(V(GP.x, 0.9, GP.z), 1.2); look = camPath([[T.gauge, V(GP.x + 0.115, GB + 0.058, GP.z + 0.30), V(GP.x, GB + 0.02, GP.z), 34], [T.sqm, V(GP.x + 0.09, GB + 0.05, GP.z + 0.265), V(GP.x, GB + 0.018, GP.z), 34]], t); rainAt(t, V(GP.x, GB + 0.2, GP.z - 0.35), [0.9, 0.8, 1.0], 90, 0.0012, 0.4); }
+  else if (shot === 'sqm') { nf(0.05, 700, 40, 460); sunFit(V(TR.x, 0, TR.z), 4.5); look = camPath([[T.sqm, V(TR.x + 2.2, 1.75, TR.z + 3.9), V(TR.x + 0.05, 0.12, TR.z + 0.3), 40], [T.roof, V(TR.x + 1.9, 1.6, TR.z + 3.6), V(TR.x + 0.05, 0.12, TR.z + 0.3), 40]], t); rainAt(t, V(TR.x + 0.4, 2, TR.z + 0.2), [7, 4.5, 5], 800, 0.006, 0.42); }
+  else if (shot === 'roof') { nf(0.5, 900, 90, 620); sunFit(V(0, 0, 4), 30); look = camPath([[T.roof, V(-19, 31, 37), V(0, 3.4, 0.6), 44], [T.rev, V(-16.5, 32, 36), V(0, 3.4, 0.6), 44]], t); rainAt(t, V(-6, 15, 14), [36, 20, 34], 2600, 0.03, 0.4); }
+  else if (shot === 'rev') { nf(0.1, 900, 60, 520); sunFit(V(-5, 0, 8), 11); look = camPath([[T.rev, V(-11.2, 3.3, 16.2), V(-4.9, 0.3, 7.7), 48], [T.kg, V(-10.4, 3.0, 15.6), V(-4.9, 0.3, 7.7), 48]], t); rainAt(t, V(-6, 4, 9.5), [16, 9, 10], 1800, 0.011, 0.42); }
+  else if (shot === 'kg') { nf(0.2, 900, 70, 560); sunFit(V(-7, 0, 8), 14); look = camPath([[T.kg, V(-6.6, 5.6, 30.5), V(-7, 0.9, 8), 48], [T.km, V(-7.3, 5.0, 29), V(-7, 0.9, 8), 48]], t); rainAt(t, V(-7, 6, 17), [26, 13, 20], 2400, 0.016, 0.42); }
+  else if (shot === 'km') { nf(20, 9000, 2600, 9000); sunFit(V(0, 0, 0), 1050); look = camPath([[T.km, V(-860, 1750, 2050), V(0, 0, 40), 52], [T.fin, V(-720, 1820, 2080), V(0, 0, 40), 52]], t); rainAt(t, look, [1, 1, 1], 0, 1, 0); }
+  else { nf(0.1, 900, 80, 600); sunFit(V(0, 0, 8), 34); look = camPath([[T.fin, V(8.5, 2.0, 22.4), V(-0.8, 3.6, 0), 68], [DUR, V(10, 2.6, 22.8), V(-0.8, 4.0, 0), 68]], t); rainAt(t, V(4, 8, 7), [40, 20, 24], Math.round(lerp(2000, 500, seg(t, T.fin, DUR))), 0.022, 0.42); }
+  cam.updateProjectionMatrix(); sky.position.copy(cam.position); post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.gauge - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.gauge - 0.5, T.gauge - 0.1)) : 0;
+  O.set(O.title, 'How much <em>rain</em><br>just landed<br>on <em>your roof</em>?'); O.show(O.title, ta); O.title.style.top = '420px'; O.title.style.fontSize = '82px'; O.title.style.left = '70px'; O.title.style.width = '840px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0;
+  if (t >= T.gauge + 0.3 && t < T.sqm) { chip = 'Rain gauge · an example storm'; cha = win(T.gauge + 0.3, T.sqm); }
+  else if (t >= T.roof + 0.3 && t < T.rev) { chip = 'Example house · seen from above'; cha = win(T.roof + 0.3, T.rev); }
+  else if (t >= T.rev + 0.3 && t < T.kg) { chip = '1,500 one-litre bottles'; cha = win(T.rev + 0.3, T.kg); }
+  else if (t >= L[13] + 0.2 && t < T.km) { chip = 'Average new car, Europe 2023 (EEA)'; cha = win(L[13] + 0.2, T.km); }
+  else if (t >= T.km + 0.3 && t < T.fin) { chip = 'Same storm · 10 mm of rain'; cha = win(T.km + 0.3, T.fin); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '27px'; O.chip.firstChild.style.letterSpacing = '2.5px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0; calc.style.top = '400px';
+  if (t >= T.sqm + 0.2 && t < T.roof) { ca2 = win(T.sqm + 0.2, T.roof); html = '<div class="h">Step 1 · one square metre</div>' + row(seg(t, L[6] + 0.5, L[6] + 0.8), '1 m × 1 m × 0.01 m <i>deep</i>') + row(seg(t, L[7] + 0.3, L[7] + 0.6), '= 0.01 m³ = <b>10 litres</b>'); }
+  else if (t >= L[9] - 0.15 && t < T.kg) { ca2 = win(L[9] - 0.15, T.kg); html = '<div class="h">Step 2 · the whole roof</div>' + row(seg(t, L[9] + 0.4, L[9] + 0.7), '150 m² × 10 litres') + row(seg(t, L[10] + 0.15, L[10] + 0.4), '= <b>1,500 litres</b> of water'); }
+  else if (t >= T.km + 0.3 && t < T.fin) { ca2 = win(T.km + 0.3, T.fin); calc.style.top = '410px'; html = '<div class="h">One square kilometre</div>' + row(seg(t, L[14] + 0.6, L[14] + 0.9), '1,000 m × 1,000 m = 1,000,000 m²') + row(seg(t, L[15] + 0.2, L[15] + 0.5), '× 10 litres = 10,000,000 litres') + row(seg(t, L[15] + 1.0, L[15] + 1.3), '= <b>10,000 tonnes</b> of water'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '720px';
+  if (t >= L[3] + 0.2 && t < T.sqm) { O.hudSet('Rain in the gauge', S.mm.toFixed(S.mm < 9.95 ? 1 : 0) + ' mm', t < L[4] ? 'depth of rain\nfrom one storm' : '10 mm = 1 cm deep'); ha = win(L[3] + 0.2, T.sqm); O.hud.style.top = '430px'; }
+  else if (t >= L[7] + 0.3 && t < T.roof) { const n = ten.filter(g => g.visible && g.scale.x > 0.5).length; O.hudSet('On one square metre', n + ' litres', '1 mm of rain on 1 m²\n= 1 litre'); ha = win(L[7] + 0.3, T.roof); O.hud.style.top = '640px'; }
+  else if (t >= T.roof + 0.3 && t < L[9] - 0.2) { O.hudSet('Area of the roof', S.area + ' m²', '15 m long × 10 m wide'); ha = win(T.roof + 0.3, L[9] - 0.2); O.hud.style.top = '430px'; }
+  else if (t >= T.rev + 0.2 && t < T.kg) { O.hudSet('Rain on your roof', fmt(S.litres) + ' L', '150 m² × 10 litres'); ha = win(T.rev + 0.2, T.kg); O.hud.style.top = '660px'; }
+  else if (t >= T.kg + 0.3 && t < T.km) { O.hudSet('Mass of that water', t < L[12] + 0.3 ? '1,500 kg' : '1.5 tonnes', '1 litre of water = 1 kg\n1,000 kg = 1 tonne'); ha = win(T.kg + 0.3, T.km); O.hud.style.top = '430px'; }
+  else if (t >= T.fin + 0.3 && t < T.end) { O.hudSet('On your roof', '1.5 tonnes', 'from 10 mm of rain\non 150 m²'); ha = win(T.fin + 0.3, T.end); O.hud.style.top = '430px'; }
+  O.show(O.hud, ha);
+  // labels pinned to things in the world
+  let lab = ''; const Lb = (v, dx, dy, a, html, w, ymin = 300, ymax = 1280) => { const q = proj(v, cam); const x = clamp(q[0] + dx, 40, 930 - w), y = clamp(q[1] + dy, ymin, ymax); return `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;width:${w}px;opacity:${clamp(a).toFixed(3)}">${html}</div>`; };
+  if (t >= L[3] + 1.2 && t < T.sqm) { const a = win(L[3] + 1.2, T.sqm); lab += Lb(V(GP.x - 0.03, GB + 0.01, GP.z), -330, -40, a, t < L[4] ? '<b>10 mm</b>' : '10 mm<b>= 1 cm</b>', 240, 300, 1250); }
+  if (t >= L[6] + 0.4 && t < T.roof) { const a = win(L[6] + 0.4, T.roof); lab += Lb(V(TR.x, TR.y, TR.z + 0.53), -160, 16, a * (t < L[7] + 0.2 ? 1 : 0), '<b>1 m</b>', 120) + Lb(V(TR.x + 0.53, TR.y, TR.z), 10, -30, a, '<b>1 m</b>', 120) + Lb(V(TR.x + 0.5, TR.y, TR.z - 0.5), -40, -130, a, 'Water<b>1 cm deep</b>', 250); }
+  if (t >= L[7] + 1.6 && t < T.roof) { const a = win(L[7] + 1.6, T.roof); lab += Lb(V(TR.x + 0.34, 0.3, TR.z + 0.85), -190, 60, a, 'Ten 1-litre bottles', 380, 300, 1290); }
+  if (t >= T.roof + 0.4 && t < T.rev) { const a = win(T.roof + 0.4, T.rev); lab += Lb(V(0, 3, 5.2), -70, 30, a, '<b>15 m</b>', 150) + Lb(V(7.7, 3, 0), 10, 0, a, '<b>10 m</b>', 150); }
+  if (t >= L[11] + 0.3 && t < T.km) { const a = win(L[11] + 0.3, T.km); lab += Lb(V(-5, 0.3, 7.5), -150, -210, a, '1,500 litres<b>1,500 kg</b>', 300); }
+  if (t >= L[13] + 0.3 && t < T.km) { const a = win(L[13] + 0.3, T.km); lab += Lb(V(-10.6, 1.6, 8.4), -170, -200, a, 'New car<b>≈ 1,545 kg</b>', 290); }
+  if (t >= T.km + 0.5 && t < T.fin) { const a = win(T.km + 0.5, T.fin); lab += Lb(V(0, 9, 500), -60, 20, a, '<b>1 km</b>', 140, 300, 1290) + Lb(V(500, 9, 0), 10, -20, a, '<b>1 km</b>', 140) + Lb(V(0, 50, 0), -130, -110, a, 'Your roof', 260); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, dd, k] of [[T.gauge, 0.3, 0.5], [T.sqm, 0.3, 0.5], [T.roof, 0.3, 0.5], [T.rev, 0.3, 0.5], [L[10] + 0.3, 0.25, 0.3], [T.kg, 0.3, 0.5], [T.km, 0.3, 0.5], [T.fin, 0.3, 0.4]]) if (t >= a - 0.06 && t < a + dd) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + dd)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

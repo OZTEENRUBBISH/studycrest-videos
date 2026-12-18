@@ -852,6 +852,19 @@
     "https://sciencedaily.com/releases/2007/07/070705152953.htm and https://www.scientificamerican.com/article/women-talk-more-than-men/ (the 2007 Science study: 16,215 and 15,669 words a day; the EAR records 30 seconds every 12.5 minutes)",
     "https://writersdigest.com/whats-new/word-count-for-novels-and-childrens-books-the-definitive-post (novel length: 80,000 to 89,999 the safe range, 71,000 to 109,000 broadly)"
    ]
+  },
+  {
+   "file": "sim-65-roof.mp4",
+   "title": "How much rain just landed on your roof?",
+   "made": "2026-12-19",
+   "caption": "How much rain just landed on your roof? Work it out: the gauge says 10 mm, a layer just 1 cm deep. On one square metre that's 1 m × 1 m × 0.01 m = 10 litres. A roof covering 150 m² caught 150 × 10 = 1,500 litres, and every litre of water weighs a kilogram, so that's 1.5 tonnes: about as heavy as a typical new car. Zoom out to one square kilometre and the same storm dropped 10,000 tonnes of water. 🌧️\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #rain #weather #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): how much water does one storm leave on a roof? Rule: the Bureau of Meteorology's rainfall FAQ says 'One millimetre (mm) of rain falling on one square metre produces one litre of water' (the same geometry worked on screen: 1 m × 1 m × 0.01 m = 0.01 m³ = 10 litres for 10 mm of rain, shown as ten true-scale 1-litre bottles). The storm (10 mm = 1 cm in a straight-sided gauge) and the house (covering 15 m × 10 m = 150 m² of ground, labelled 'example') are examples, not statistics; the area that catches rain is the ground the roof covers, not its sloping surface, and the rain is taken as falling straight down. Sums: 150 × 10 L = 1,500 L (drawn as 1,500 one-litre bottles, each 8 cm across and 20 cm tall); 1 litre of water has a mass of 1 kg, so 1,500 kg = 1.5 tonnes. Car: the European Environment Agency's key figures for new passenger cars registered in Europe in 2023 give 'Average mass: 1,545 kg' (provisional data), so 'about as heavy as a typical new car' (1,500 against 1,545 kg, within 3%). One square kilometre: 1,000 m × 1,000 m = 1,000,000 m² × 10 L = 10,000,000 L = 10,000 tonnes. All sums are asserted in audio_roof.py and in the page. Honest limits: gutters, wind and evaporation are ignored, and 'weighs a kilogram' is the everyday word for a mass of one kilogram. Voice: Kokoro (no Gemini key in this run).",
+   "sources": [
+    "https://www.bom.gov.au/water/designRainfalls/ifd-arr87/ifdFAQ.shtml",
+    "https://www.bom.gov.au/climate/how/faq-data.shtml",
+    "https://data.water.vic.gov.au/how-we-measure-rainfall",
+    "https://www.eea.europa.eu/en/newsroom/news/new-data-co2-emissions-of-new-cars-and-vans"
+   ]
   }
  ]
 }
