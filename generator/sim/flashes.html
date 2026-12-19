@@ -1,0 +1,167 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How many times will lightning flash during this video?  Told as a problem being solved: the question, the rate counted from orbit (44 +/- 5 flashes
+// a second over the whole Earth, cloud and ground flashes together: NASA's Optical Transient Detector, Christian et al.), the sum (x 60 = 2,640 a
+// minute, x 1,440 = about 3.8 million a day, nearly 1.4 billion a year), the twist (only about a quarter reach the ground, so about 11 a second;
+// about nine in ten are over land, ratio 10:1) and the answer: the counter in the corner has been running at 44 a second since the first frame.
+// The globe really does flash 44 times a second (both hemispheres together, 10 land storms for every ocean storm). Its continents are drawn from
+// noise, not from a map, and the satellite and storm clouds are far too big, so those scenes are labelled.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, fbm, mat, box, skyDome, stars, globe, overlay, capAt, proj, tower, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/51.5/*END*/, RATE = 44;
+const L = /*L*/[0.35, 2.911, 4.913, 6.641, 9.059, 11.925, 14.167, 16.58, 18.765, 21.702, 25.486, 28.566, 31.83, 34.492, 36.756, 39.921, 42.622, 46.209, 48.403]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[4.86, 6.03, "Let's <em>work it out</em>."], [6.59, 8.85, "Satellites have counted<br>lightning <em>from orbit</em>."], [9.01, 11.62, "The average? <em>Forty-four</em><br>flashes <em>every second</em>."], [11.88, 13.96, "The old guess was<br><em>one hundred</em> a second."], [14.12, 15.97, "That's all over the Earth,<br><em>day and night</em>."], [16.53, 18.55, "For <em>one minute</em>,<br>multiply by <em>sixty</em>."], [18.71, 21.19, "<em>Two thousand six hundred<br>and forty</em> flashes."], [21.65, 24.59, "A day has <em>one thousand four<br>hundred and forty</em> minutes."], [25.44, 27.76, "That makes about <em>three point<br>eight million</em> a day!"], [28.52, 30.92, "And in a year? Nearly<br><em>one point four billion</em>."], [31.78, 34.18, "Here's the twist. Most<br><em>never touch the ground</em>."], [34.44, 36.45, "<em>Three out of four</em><br>stay inside the clouds."], [36.71, 39.11, "Only about <em>eleven a second</em><br>hit the ground."], [39.87, 41.71, "And <em>nine out of ten</em><br>are <em>over land</em>."], [42.57, 45.6, "Since this video started?<br>About <em>two thousand</em> flashes."], [46.16, 47.89, "The sky is <em>never<br>really quiet</em>."]]/*END*/;
+console.assert(RATE * 60 === 2640 && 2640 * 1440 === 3801600 && RATE * 0.25 === 11);
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:560px;width:570px;padding:24px 30px 22px;border-radius:26px;background:rgba(8,12,30,.8);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:45px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff;font-size:38px} #calc .r b{color:#ffd64a;font-weight:600}
+  #calc .n{font-weight:700;font-size:22px;letter-spacing:2.5px;text-transform:uppercase;color:#ffd64a;margin-top:12px}
+  #cap{background:rgba(8,12,30,.6);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.8),rgba(8,12,30,.5) 70%,rgba(8,12,30,0));padding:14px 90px 16px 22px;border-radius:0 20px 20px 0}
+  #chip span{font-size:24px;padding:10px 22px;letter-spacing:3px}
+  .lab{background:rgba(8,12,30,.6);padding:6px 14px;border-radius:12px}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const GLOW = (c, k = 1) => { const m = new THREE.MeshBasicMaterial({ color: c, fog: false }); m.color.multiplyScalar(k); return m; };
+
+// =====================================================  scene G: the whole Earth, flashing 44 times a second
+const sceneG = new THREE.Scene(); sceneG.background = new THREE.Color(0x02030a);
+const camG = new THREE.PerspectiveCamera(40, W / H, 0.1, 3000);
+sceneG.add(stars(rng(4), 2600, 700));
+sceneG.add(new THREE.AmbientLight(0x6f86c8, 0.2)); const sun = new THREE.DirectionalLight(0xfff4e0, 2.6); sun.position.set(50, -16, 20); sceneG.add(sun);
+const RG = 10, earth = globe(RG, 26); const spinG = new THREE.Group(); spinG.add(earth); spinG.rotation.z = 0.3; sceneG.add(spinG);
+// storm cells: 60 over land and 6 over the sea (10 : 1), mostly in the warm latitudes; a flash picks one cell at random
+const CELLS = []; { const R = rng(77); const isLand = (x, y, z) => fbm(x * 1.7 + 3.1, y * 1.7 + 1.7, z * 1.7 + 5.3, 5) > 0.545; let nl = 0, no = 0, guard = 0;
+  while ((nl < 60 || no < 6) && guard++ < 200000) { const y = (R() * 2 - 1) * 0.72, a = R() * Math.PI * 2, s = Math.sqrt(1 - y * y), x = s * Math.cos(a), z = s * Math.sin(a); if (R() > 1 - (y / 0.72) ** 2 * 0.85) continue;
+    const land = isLand(x, y, z); if (land && nl < 60) { CELLS.splice(nl, 0, V(x, y, z)); nl++; } else if (!land && no < 6 && fbm(x * 1.7 + 3.1, y * 1.7 + 1.7, z * 1.7 + 5.3, 5) < 0.47) { CELLS.push(V(x, y, z)); no++; } }
+  console.assert(CELLS.length === 66);
+  const CMs = [0xe9eef5, 0xcfd6e2, 0xb4bccb].map(c => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+  const tuft = (d, s, m) => { const g = new THREE.Group(), n = 2 + Math.floor(R() * 3); for (let k = 0; k < n; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(s * (0.6 + R() * 0.6), 1), m); b.position.set((R() - 0.5) * s * 1.8, (R() - 0.5) * s * 1.8, 0); b.scale.z = 0.22; g.add(b); } g.position.copy(d).multiplyScalar(RG + 0.16); g.lookAt(0, 0, 0); earth.add(g); };
+  for (const c of CELLS) tuft(c, 0.3 + R() * 0.22, CMs[1 + Math.floor(R() * 2)]);
+  for (let i = 0; i < 70; i++) { const y = R() * 2 - 1, a = R() * Math.PI * 2, s = Math.sqrt(1 - y * y); tuft(V(s * Math.cos(a), y, s * Math.sin(a)), 0.22 + R() * 0.3, CMs[0]); } }
+const NF = 48, FM = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }); FM.color.setRGB(4.2, 4.6, 6.0);
+const flashesI = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), FM, NF); flashesI.frustumCulled = false; earth.add(flashesI);
+const HM_ = new THREE.MeshBasicMaterial({ color: 0x86a8ff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const halosI = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), HM_, NF); halosI.frustumCulled = false; earth.add(halosI);
+const fkG = (w) => w < 0 || w > 0.3 ? 0 : (w < 0.05 ? 1 : (w < 0.09 ? 0.3 : (w < 0.14 ? 0.9 : 0.9 * (1 - seg(w, 0.14, 0.3)))));
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = V(1, 1, 1), _p = V(0, 0, 0);
+function setFlashes(t) { let n = 0; const s1 = Math.floor(t);
+  for (const s of [s1 - 1, s1]) { if (s < 0) continue; const R = rng(7000 + s); for (let i = 0; i < RATE; i++) { const t0 = s + R(), c = Math.floor(R() * 66), jx = R() - 0.5, jy = R() - 0.5, k = fkG(t - t0); if (k <= 0 || n >= NF) continue;
+    const d = CELLS[c]; _p.set(d.x + jx * 0.09, d.y + jy * 0.09, d.z + (jx - jy) * 0.06).normalize().multiplyScalar(RG + 0.3);
+    _s.setScalar(0.13 + 0.12 * k); _m.compose(_p, _q, _s); flashesI.setMatrixAt(n, _m); _s.setScalar(0.5 + 0.5 * k); _m.compose(_p, _q, _s); halosI.setMatrixAt(n, _m); n++; } }
+  flashesI.count = n; halosI.count = n; flashesI.instanceMatrix.needsUpdate = true; halosI.instanceMatrix.needsUpdate = true; }
+// the satellite: a lightning sensor in low orbit, drawn far too big, with the patch of ground it is watching
+const sat = new THREE.Group(); { sat.add(box(0.7, 0.7, 1.0, 0xd9dde6)); for (const sx of [-1, 1]) { sat.add(box(1.7, 0.05, 0.7, 0x2a4fb5, sx * 1.25, 0, 0)); sat.add(box(0.12, 0.12, 0.12, 0x9aa3b5, sx * 0.4, 0, 0)); }
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.35, 10).rotateX(Math.PI / 2), mat(0x20242e)); lens.position.z = 0.65; sat.add(lens);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 3.1, 28, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 0.8 + 1.55), new THREE.MeshBasicMaterial({ color: 0x7fb0ff, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); sat.add(cone); sat.userData.cone = cone; sceneG.add(sat); }
+const postG = makePost(renderer, sceneG, camG, { bloom: 0.75, bloomRadius: 0.55, bloomThreshold: 0.9, sat: 1.18, con: 1.08 });
+
+// =====================================================  scene S: one storm from the side, three flashes in the cloud for each one to the ground
+const sceneS = new THREE.Scene(); sceneS.fog = new THREE.Fog(0x0b1220, 260, 900);
+const camS = new THREE.PerspectiveCamera(50, W / H, 0.1, 3000);
+sceneS.add(skyDome(0x05080f, 0x162036, 0x0a0f1a));
+const hemi = new THREE.HemisphereLight(0x8fa6d8, 0x1a2230, 1.15); sceneS.add(hemi);
+const moon = new THREE.DirectionalLight(0x9db4e6, 0.8); moon.position.set(60, 120, 180); sceneS.add(moon);
+const flashD = new THREE.DirectionalLight(0xcfdcff, 0); flashD.position.set(0, 60, 40); sceneS.add(flashD);
+const WIN = GLOW(0xffd98a, 1.5), WIN2 = GLOW(0xfff0c0, 2.2);
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), mat(0x1a2f24)); sceneS.add(g); const R = rng(912);
+  const roofs = [0x7a3b34, 0x4a5568, 0x6b4a3a, 0x39465a, 0x8a5a44], walls = [0xc9c2b8, 0xd8d2c6, 0xa9b4bf, 0xb7a58f, 0xe2d9c8];
+  const house = (x, z) => { const g = new THREE.Group(), w = 5 + R() * 3, h = 3.6 + R() * 2.2, d = 5 + R() * 2.5; g.add(box(w, h, d, walls[Math.floor(R() * 5)], 0, h / 2, 0));
+    const rf = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 2.4, 4), mat(roofs[Math.floor(R() * 5)])); rf.rotation.y = Math.PI / 4; rf.position.y = h + 1.2; rf.scale.set(1, 1, d / w); g.add(rf);
+    for (let i = 0; i < 3; i++) if (R() < 0.8) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.2, 0.1), R() < 0.3 ? WIN2 : WIN); m.position.set((i - 1) * w * 0.3, h * 0.55, d / 2 + 0.03); g.add(m); }
+    g.position.set(x, 0, z); g.rotation.y = (R() - 0.5) * 0.3; sceneS.add(g); };
+  for (let i = 0; i < 120; i++) { const x = (R() - 0.5) * 230, z = 70 - R() * 190; house(x, z); }
+  for (let i = 0; i < 70; i++) house((R() - 0.5) * 170, 90 + R() * 150);
+  for (let i = 0; i < 9; i++) { const tw = tower(R, 8 + R() * 5, 14 + R() * 16, 8 + R() * 5, { night: true }); tw.position.set(-34 + R() * 68, 0, -40 - R() * 50); sceneS.add(tw); }
+  const TG = new THREE.ConeGeometry(1.8, 5.4, 6), TM = mat(0x1f4a33), TM2 = mat(0x275a3c); for (let i = 0; i < 420; i++) { const t = new THREE.Mesh(TG, R() < 0.5 ? TM : TM2), s = 0.7 + R() * 1.0; t.scale.setScalar(s); t.position.set((R() - 0.5) * 300, 2.7 * s + 0.4, 100 - R() * 260); sceneS.add(t); }
+  for (let i = 0; i < 320; i++) { const t = new THREE.Mesh(TG, R() < 0.5 ? TM : TM2), s = 0.8 + R() * 1.1; t.scale.setScalar(s); t.position.set((R() - 0.5) * 190, 2.7 * s + 0.4, 95 + R() * 175); sceneS.add(t); }
+  const HMt = mat(0x14231c); for (let i = 0; i < 11; i++) { const h = new THREE.Mesh(new THREE.ConeGeometry(60 + R() * 50, 22 + R() * 26, 7), HMt); h.position.set(-330 + i * 66 + R() * 20, 9, -190 - R() * 90); sceneS.add(h); }
+  sceneS.add(box(0.6, 16, 0.6, 0xb9c0cc, 46, 8, -20)); const tip = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), GLOW(0xff3020, 2)); tip.position.set(46, 16.4, -20); sceneS.add(tip); }
+const CM = [0x2c333f, 0x222834, 0x3a4250].map(c => new THREE.MeshLambertMaterial({ color: c, flatShading: true, emissive: 0x9fb4ff, emissiveIntensity: 0, fog: false }));
+{ const Rc = rng(5); for (let i = 0; i < 120; i++) { const g = new THREE.Group(), n = 4 + Math.floor(Rc() * 4), m = CM[i % 3]; for (let k = 0; k < n; k++) { const s = 10 + Rc() * 12, b = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), m); b.position.set((k - n / 2) * 12 + Rc() * 7, Rc() * 7 - 3, Rc() * 12 - 6); b.scale.y = 0.55; g.add(b); }
+  g.position.set((Rc() - 0.5) * 320, i < 60 ? 58 + Rc() * 30 : 80 + Rc() * 75, -120 + Rc() * 170); g.scale.setScalar(0.9 + Rc() * 0.7); sceneS.add(g); } }
+const RN = 800, rainGeo = new THREE.BufferGeometry(), rainPos = new Float32Array(RN * 6), RD = []; { const Rr = rng(9); for (let i = 0; i < RN; i++) RD.push([(Rr() - 0.5) * 240, Rr() * 52, -90 + Rr() * 150, 0.7 + Rr() * 0.6]); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3)); }
+const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xaec2e6, transparent: true, opacity: 0.22, depthWrite: false, fog: false })); rain.frustumCulled = false; sceneS.add(rain);
+const CORE = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }); CORE.color.setRGB(3.2, 3.5, 4.6);
+function mkBolt(seed, a, b, n, jag, rad, branches = 2, glow = 0) { const Rb = rng(seed), g = new THREE.Group(), halo = new THREE.MeshBasicMaterial({ color: 0x7f9cff, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const path = (a, b, n, jag) => { const pts = [], d = b.clone().sub(a), Ln = d.length(), u = V(0, 1, 0).cross(d).normalize(); if (u.lengthSq() < 0.01) u.set(1, 0, 0); const w = d.clone().cross(u).normalize(); for (let i = 0; i <= n; i++) { const f = i / n, e = Math.pow(Math.sin(Math.PI * f), 0.6) * jag * Ln / n; pts.push(a.clone().lerp(b, f).addScaledVector(u, (Rb() - 0.5) * 2 * e).addScaledVector(w, (Rb() - 0.5) * 2 * e)); } return pts; };
+  const lay = (pts, r) => { for (let i = 0; i < pts.length - 1; i++) { const d = pts[i + 1].clone().sub(pts[i]), Ln = d.length(), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize()); for (const [m, k] of [[CORE, 1], [halo, 2.6]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r * k, r * k, Ln * 1.04, 6), m); c.position.copy(pts[i]).addScaledVector(d, 0.5); c.quaternion.copy(q); c.frustumCulled = false; g.add(c); } } };
+  const main = path(a, b, n, jag); lay(main, rad);
+  for (let k = 0; k < branches; k++) { const i = 2 + Math.floor(Rb() * (n - 4)), p = main[i], dir = b.clone().sub(a).normalize().multiplyScalar(0.22 * a.distanceTo(b)).add(V((Rb() - 0.5), (Rb() - 0.5) * 0.3, (Rb() - 0.5) * 0.5).multiplyScalar(0.3 * a.distanceTo(b))); lay(path(p, p.clone().add(dir), 5, jag * 0.9), rad * 0.5); }
+  let gm = null; if (glow) { gm = new THREE.MeshBasicMaterial({ color: 0x9fb8ff, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); const s = new THREE.Mesh(new THREE.IcosahedronGeometry(glow, 2), gm); s.position.copy(a).lerp(b, 0.5); s.position.y += glow * 0.35; s.scale.y = 0.5; g.add(s); }
+  g.userData = { set(k) { g.visible = k > 0.04; halo.opacity = 0.24 * k; if (gm) gm.opacity = 0.2 * k; } }; g.visible = false; sceneS.add(g); return g; }
+// eight flashes, 0.95 s apart: every fourth one reaches the ground (6 in the cloud, 2 to the ground = three out of four stay up)
+const SEQ = []; { const R = rng(31); const gx = [[-44, -38, 10], [46, 46, -20], [8, 2, 30]]; let ng = 0;
+  for (let k = 0; k < 8; k++) { const ground = k % 4 === 3; let b;
+    if (ground) { const [x0, x1, z] = gx[ng++]; b = mkBolt(100 + k, V(x0, 50, z), V(x1, x1 === 46 ? 16.6 : 0.3, z), 15, 1.4, 0.9, 3); }
+    else { const x = -62 + R() * 124, z = -30 + R() * 60, w = (28 + R() * 30) * (R() < 0.5 ? -1 : 1); b = mkBolt(100 + k, V(x, 49 + R() * 5, z), V(clamp(x + w, -70, 70), 50 + R() * 6, z + (R() - 0.5) * 20), 11, 1.2, 0.75, 2, 20); }
+    SEQ.push({ b, ground }); } }
+const postS = makePost(renderer, sceneS, camS, { bloom: 0.5, bloomRadius: 0.6, bloomThreshold: 0.88, sat: 1.16, con: 1.08 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { sat: L[3] - 0.3, sum: L[7] - 0.3, tw: L[12] - 0.3, land: L[15] - 0.3, ans: L[16] - 0.3, end: L[18] - 0.25 };
+const ST0 = T.tw + 0.8, STEP = 0.95; for (const [k, s] of SEQ.entries()) s.t = ST0 + k * STEP;
+console.assert(SEQ[7].t + 0.5 < T.land + 0.1, 'storm sequence must finish before the cut');
+const fk = (t, t0) => { const w = t - t0; return w < 0 || w > 0.42 ? 0 : (w < 0.07 ? 1 : (w < 0.13 ? 0.25 : (w < 0.2 ? 0.9 : 0.9 * (1 - seg(w, 0.2, 0.42))))); };
+function camPath(c, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); c.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); c.fov = lerp(a[3], b[3], u); c.up.set(0, 1, 0); c.lookAt(l); c.updateProjectionMatrix(); }
+const inStorm = (t) => t >= T.tw && t < T.land;
+const U = V(0.6, 0.8, 0), F = V(0, 0, 1);
+function frame(t) {
+  if (inStorm(t)) {
+    let K = 0, KG = 0; for (const s of SEQ) { const k = fk(t, s.t); s.b.userData.set(k); K = Math.max(K, k); if (s.ground) KG = Math.max(KG, k); }
+    hemi.intensity = 1.15 + KG * 1.8 + K * 0.5; flashD.intensity = KG * 2.2 + K * 0.5; for (const m of CM) m.emissiveIntensity = 0.02 + K * 0.14 + KG * 0.1;
+    for (let i = 0; i < RN; i++) { const R_ = RD[i], y = ((R_[1] - t * 44 * R_[3]) % 52 + 52) % 52, x = R_[0] - (52 - y) * 0.12; rainPos[i * 6] = x; rainPos[i * 6 + 1] = y; rainPos[i * 6 + 2] = R_[2]; rainPos[i * 6 + 3] = x - 0.4; rainPos[i * 6 + 4] = y - 3.4; rainPos[i * 6 + 5] = R_[2]; } rainGeo.attributes.position.needsUpdate = true;
+    camPath(camS, [[T.tw, V(-6, 31, 292), V(0, 43.5, 0), 50], [T.land, V(6, 30, 270), V(0, 43, 0), 50]], t);
+    let sh = 0; for (const s of SEQ) if (s.ground && t >= s.t + 0.12 && t < s.t + 0.9) sh = Math.max(sh, 1 - seg(t, s.t + 0.12, s.t + 0.9));
+    if (sh > 0) { camS.position.x += Math.sin(t * 61) * 0.7 * sh; camS.position.y += Math.sin(t * 47 + 1) * 0.8 * sh; }
+    postS.render(); return; }
+  earth.rotation.y = 0.9 + t * 0.055; setFlashes(t);
+  const sv = t >= T.sat - 0.1 && t < T.sum; sat.visible = sv;
+  if (sv) { const a = lerp(0.15, 0.62, seg(t, T.sat, T.sum)); sat.position.copy(F).multiplyScalar(Math.cos(a)).addScaledVector(U, Math.sin(a)).multiplyScalar(13.4); sat.lookAt(0, 0, 0); sat.userData.cone.material.opacity = 0.16 + 0.07 * Math.sin(t * 9); }
+  if (t < T.sat) camPath(camG, [[0, V(0, 3.0, 74), V(0, 3.0, 0), 40], [T.sat, V(0, 2.9, 66), V(0, 2.9, 0), 40]], t);
+  else if (t < T.sum) camPath(camG, [[T.sat, V(1.5, 4.4, 62), V(1.5, 4.4, 0), 40], [T.sum, V(2.4, 4.6, 58), V(2.4, 4.6, 0), 40]], t);
+  else if (t < T.tw) camPath(camG, [[T.sum, V(-4.6, 5.6, 74), V(-4.6, 5.6, 0), 40], [T.tw, V(-4.2, 5.2, 66), V(-4.2, 5.2, 0), 40]], t);
+  else if (t < T.ans) camPath(camG, [[T.land, V(-3.6, 5.6, 72), V(-3.6, 5.6, 0), 40], [T.ans, V(-3.4, 5.4, 69), V(-3.4, 5.4, 0), 40]], t);
+  else camPath(camG, [[T.ans, V(-1.5, 4.6, 82), V(-1.5, 4.6, 0), 40], [DUR, V(-1.2, 4.2, 70), V(-1.2, 4.2, 0), 40]], t);
+  postG.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const note = (a, html) => `<div class="n" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const fmt = (n) => n.toLocaleString('en-US');
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.sat - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.sat - 0.5, T.sat - 0.1)) : 0;
+  O.set(O.title, 'How many times will<br><em>lightning flash</em><br>during this video?'); O.show(O.title, ta); O.title.style.top = '570px'; O.title.style.fontSize = '74px'; O.title.style.left = '40px'; O.title.style.width = '900px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1368px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  // the running count: 44 flashes for every second of the video, from the first frame
+  const tc = Math.min(t, T.end + 0.4); O.hudSet('Flashes since you pressed play', fmt(Math.floor(RATE * tc)), 'Video time ' + tc.toFixed(1) + ' s\n' + (t < L[4] + 0.9 ? 'Whole Earth, live count' : 'Whole Earth, 44 a second'));
+  O.show(O.hud, Math.min(seg(t, 0.15, 0.45), 1 - seg(t, T.end - 0.1, T.end + 0.2))); O.hud.style.top = '306px'; O.hud.style.left = '44px';
+  let chip = '', cha = 0;
+  if (t >= T.sat + 0.3 && t < T.sum) { chip = 'Satellite not to scale'; cha = win(T.sat + 0.3, T.sum); } else if (t >= T.tw + 0.3 && t < T.land) { chip = 'Not to scale'; cha = win(T.tw + 0.3, T.land); } else if (t >= T.land + 0.25 && t < T.ans) { chip = 'Illustration, not a real map'; cha = win(T.land + 0.25, T.ans); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-50px'; O.chip.style.top = '1296px';
+  let html = '', ca2 = 0; calc.style.top = '560px';
+  if (t >= T.sat && t < T.sum) { ca2 = win(T.sat, T.sum); html = '<div class="h">Step 1 · the rate</div>' + row(seg(t, L[4] + 0.9, L[4] + 1.2), '<b>44</b> flashes a second') + row(seg(t, L[4] + 2.0, L[4] + 2.3), '<i>counted from orbit, ± 5</i>') + row(seg(t, L[5] + 0.9, L[5] + 1.2), '<i>old guess (1925): 100</i>') + note(seg(t, L[6] + 0.6, L[6] + 0.9), 'Cloud and ground flashes · NASA'); }
+  else if (t >= T.sum && t < T.tw) { ca2 = win(T.sum, T.tw); html = '<div class="h">Step 2 · the sum</div>' + row(seg(t, L[7] + 0.9, L[7] + 1.2), '<b>44</b> × <b>60</b> seconds') + row(seg(t, L[8] + 0.3, L[8] + 0.6), '= <b>2,640</b> a minute') + row(seg(t, L[9] + 1.0, L[9] + 1.3), '× <b>1,440</b> minutes') + row(seg(t, L[10] + 0.9, L[10] + 1.2), '≈ <b>3.8 million</b> a day') + row(seg(t, L[11] + 1.1, L[11] + 1.4), '≈ <b>1.4 billion</b> a year'); }
+  else if (t >= T.tw && t < T.land) { ca2 = win(T.tw, T.land); html = '<div class="h">The twist</div>' + row(seg(t, L[13] + 0.3, L[13] + 0.6), 'In the clouds ≈ <b>3 in 4</b>') + row(seg(t, L[14] + 0.3, L[14] + 0.6), 'To the ground ≈ <b>1 in 4</b>') + row(seg(t, L[14] + 1.2, L[14] + 1.5), '44 × ¼ = <b>11</b> a second'); }
+  else if (t >= T.land && t < T.ans) { ca2 = win(T.land, T.ans); html = '<div class="h">Where it flashes</div>' + row(seg(t, L[15] + 0.3, L[15] + 0.6), 'Over land ≈ <b>9 in 10</b>') + row(seg(t, L[15] + 1.2, L[15] + 1.5), '<i>land to sea, about 10 to 1</i>'); }
+  else if (t >= T.ans && t < T.end) { ca2 = win(T.ans, T.end + 0.3); html = '<div class="h">The answer</div>' + row(seg(t, L[16] + 0.3, L[16] + 0.6), '<b>44</b> × <b>' + Math.floor(t) + '</b> seconds') + row(seg(t, L[16] + 1.7, L[16] + 2.0), '≈ <b>2,000</b> flashes') + note(seg(t, L[17] + 0.5, L[17] + 0.8), 'And still counting'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let lab = ''; const Lb = (x, y, a, html, al) => `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;opacity:${clamp(a).toFixed(3)};${al || ''}">${html}</div>`;
+  if (t >= T.sat + 0.6 && t < T.sum) { const a = win(T.sat + 0.6, T.sum), p = proj(sat.position, camG); lab += Lb(clamp(p[0] - 360, 40, 560), p[1] + 50, a, 'Lightning sensor<br>in orbit'); }
+  if (inStorm(t)) { const a = win(T.tw + 0.4, T.land); let nc = 0, ng = 0; for (const s of SEQ) if (t >= s.t) s.ground ? ng++ : nc++;
+    lab += Lb(60, 900, a, 'Stayed in the clouds<b>' + nc + '</b>'); lab += Lb(60, 1130, a, 'Hit the ground<b>' + ng + '</b>', 'color:#ffd64a'); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, d, k] of [[T.sat, 0.3, 0.5], [T.sum, 0.3, 0.5], [T.tw, 0.3, 0.5], [T.land, 0.3, 0.5], [T.ans, 0.3, 0.5]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  if (inStorm(t)) for (const s of SEQ) if (s.ground) fl = Math.max(fl, fk(t, s.t) * 0.2);
+  O.flash.style.background = `rgba(235,240,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

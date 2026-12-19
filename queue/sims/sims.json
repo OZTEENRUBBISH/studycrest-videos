@@ -865,6 +865,18 @@
     "https://data.water.vic.gov.au/how-we-measure-rainfall",
     "https://www.eea.europa.eu/en/newsroom/news/new-data-co2-emissions-of-new-cars-and-vans"
    ]
+  },
+  {
+   "file": "sim-66-flashes.mp4",
+   "title": "How many times will lightning flash during this video?",
+   "made": "2026-12-20",
+   "caption": "How many times will lightning flash during this video? Work it out: satellites counting from orbit found about 44 flashes every second, over the whole Earth, day and night. × 60 = 2,640 a minute. × 1,440 minutes ≈ 3.8 million a day, and nearly 1.4 billion a year. The twist: about three out of four never touch the ground, and about nine out of ten are over land. By the end of this video, around 2,000 flashes have gone off somewhere. ⚡\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #lightning #weather #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): how many lightning flashes happen on Earth while one short video plays? Rate: NASA's Optical Transient Detector (on the MicroLab-1 satellite, launched April 1995) gave 'an average of 44 +/- 5 lightning flashes (intracloud and cloud-to-ground combined) occurring around the globe every second' and 'nearly 1.4 billion flashes' a year, 'well below the traditional estimate of 100 flashes per second that was derived in 1925 from world thunder-day records' (Christian et al., NASA NTRS 20020051098); the card shows '44, counted from orbit, ± 5' and 'old guess (1925): 100'. NASA Earthdata gives the seasonal range as 35 a second in the northern winter to 55 in the northern summer, so 44 is a yearly average, not the rate at every moment. Sums: 44 × 60 = 2,640 a minute; × 1,440 minutes = 3,801,600 a day ('about three point eight million'); 44 × 31,557,600 s = 1.39 billion a year ('nearly one point four billion', matching the paper). Twist: cloud-to-ground lightning 'is known to make up only about 25% of all lightning activity' (NASA Earthdata), so 'three out of four stay inside the clouds' and 44 × 1/4 = 11 a second reach the ground ('only about eleven'); the storm scene shows eight flashes, six in the cloud and two to the ground. Land: 'lightning occurs mainly over land areas, with an average land:ocean ratio of 10:1' (same NASA paper), 10/11 = 91%, said as 'nine out of ten'; the globe has 60 storm cells over land and 6 over the sea and every flash picks one at random. The counter in the corner is 44 × the video time from the first frame, and the globe draws exactly 44 flashes in every second (both hemispheres together, so about half are in view). The line 'Since this video started? About two thousand flashes' is spoken at 42.6 to 45.5 s, when the count is 1,875 to 2,000 (asserted in audio_flashes.py: 1,900 to 2,200 at the words 'two thousand'). Honest limits: the globe's continents are drawn from noise, not a real map (labelled 'Illustration, not a real map'); the satellite and the storm are far too big (labelled 'not to scale'); real lightning clusters in the afternoon over tropical land and is not spread evenly in time. All sums are asserted in audio_flashes.py and in the page. Voice: Kokoro (no Gemini key in this run).",
+   "sources": [
+    "https://ntrs.nasa.gov/citations/20020051098",
+    "https://www.earthdata.nasa.gov/topics/atmosphere/lightning",
+    "https://nssl.noaa.gov/education/svrwx101/lightning/faq"
+   ]
   }
  ]
 }
