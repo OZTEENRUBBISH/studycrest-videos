@@ -302,6 +302,15 @@ CH = {
     fix_say="Fix it, and the area is thirty.", fix_show="Fix it, and the area is 30 cm².",
     result=["*30 cm²*,", "not 60."],
     hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#maths #mathsstudent #geometry #mathshelp"),
+ # Density = mass ÷ volume = 240 ÷ 30 = 8 g/cm³. Wrong: 30 ÷ 240 = 0.125 g/cm³ (mass and volume swapped).
+ "chemistry-density": dict(tag="CHEMISTRY · DENSITY", hook="one-line",
+    q="A metal block has a mass of 240 g and a volume of 30 cm³. Find its density.",
+    lines=["density = mass ÷ volume", "= 30 ÷ 240", "= 0.125 g/cm³"], wrong=1,
+    hint="Mass goes on top: 240 ÷ 30", fix="= 240 ÷ 30", final="= 8 g/cm³",
+    why="The mass and the volume are swapped.", why_show="The mass and the volume are swapped.",
+    fix_say="Fix it, and the density is eight.", fix_show="Fix it, and the density is 8 g/cm³.",
+    result=["*8 g/cm³*,", "not 0.125."],
+    hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#chemistry #chemistrystudent #science #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
