@@ -293,6 +293,15 @@ CH = {
     fix_say="Fix it, and equity is fifty-five thousand dollars.", fix_show="Fix it, and equity is $55,000.",
     result=["*$55,000*,", "not $125,000."],
     hook_caption="Your teacher would take marks here. Where?", hashtags="#accounting #accountingstudent #business #commerce"),
+ # Area of a triangle = 0.5 x base x height = 0.5 x 10 x 6 = 30 cm². Wrong: 10 x 6 = 60 cm² (the half left out).
+ "maths-triangle-area": dict(tag="MATHS · AREA OF A TRIANGLE", hook="one-slip",
+    q="A triangle has a base of 10 cm and a height of 6 cm. Find its area.",
+    lines=["A = 0.5 × b × h", "= 10 × 6", "= 60 cm²"], wrong=1,
+    hint="Halve it: 0.5 × 10 × 6", fix="= 0.5 × 10 × 6", final="= 30 cm²",
+    why="You forgot to multiply by a half.", why_show="You forgot to multiply by a half.",
+    fix_say="Fix it, and the area is thirty.", fix_show="Fix it, and the area is 30 cm².",
+    result=["*30 cm²*,", "not 60."],
+    hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#maths #mathsstudent #geometry #mathshelp"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
