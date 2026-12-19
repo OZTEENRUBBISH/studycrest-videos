@@ -720,6 +720,12 @@
    "kind": "fix",
    "due_at": "2026-12-20T06:00:00+11:00",
    "buffer_post_id": "6b2693704100e28c1163f4ad"
+  },
+  {
+   "file": "sim-66-flashes",
+   "kind": "sim",
+   "due_at": "2026-12-20T18:00:00+11:00",
+   "buffer_post_id": "6b2695e4b93d5bf2fbaaf07b"
   }
  ],
  "making": []
