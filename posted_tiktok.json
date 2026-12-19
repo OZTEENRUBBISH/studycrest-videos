@@ -726,13 +726,13 @@
    "kind": "sim",
    "due_at": "2026-12-20T18:00:00+11:00",
    "buffer_post_id": "6b2695e4b93d5bf2fbaaf07b"
+  },
+  {
+   "file": "studycrest-100-fix-engineering-density-volume",
+   "kind": "fix",
+   "due_at": "2026-12-20T12:00:00+11:00",
+   "buffer_post_id": "6b26aefbcdca2b4c2a22fe78"
   }
  ],
- "making": [
-  {
-   "key": "engineering-density-volume",
-   "status": "making",
-   "claimed_at": "2026-12-20T03:20:00+11:00"
-  }
- ]
+ "making": []
 }
