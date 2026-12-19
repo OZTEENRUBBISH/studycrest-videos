@@ -877,6 +877,19 @@
     "https://www.earthdata.nasa.gov/topics/atmosphere/lightning",
     "https://nssl.noaa.gov/education/svrwx101/lightning/faq"
    ]
+  },
+  {
+   "file": "sim-67-breaths.mp4",
+   "title": "How many breaths will you take in your life?",
+   "made": "2026-12-20",
+   "caption": "How many breaths will you take in your whole life? Work it out: a resting adult takes 12 to 20 breaths a minute, so take 15. A day has 1,440 minutes, so that's 15 × 1,440 = 21,600 breaths a day. × 365 days = 7,884,000 a year, and × 80 years = 630,720,000: about 630 million. At about half a litre each, that's over 300 million litres of air, a cube 68 metres on every side. The twist: air goes in at 21% oxygen and comes out at about 16%, so you breathe most of the oxygen straight back out. 🌬️\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #biology #breathing #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): how many breaths in a lifetime, and how much air is that? Rate: American Lung Association, 'The normal respiratory rate for an adult at rest is from 12 to 20 breaths per minute' (read 20 Dec 2026); the film says 'an adult takes twelve to twenty breaths' in 'one minute, at rest' and takes 15 as its example ('Let's use fifteen', shown 'Say 15 breaths a minute'). Sums (run, and asserted in the page and in audio_breaths.py): 60 × 24 = 1,440 minutes in a day; 15 × 1,440 = 21,600 breaths a day (said 'over twenty-one thousand'); × 365 = 7,884,000 a year (said 'nearly eight million'); × 80 = 630,720,000 (said 'six hundred and thirty million'). Air: tidal volume 'approximately 500 ml per inspiration at rest' for a healthy young adult (Wikipedia, Tidal volume) and '~500 mL for an average healthy male and ~400 mL for an average healthy female' (University of Iowa, Ventilator 101), said as 'about half a litre'; 630,720,000 × 0.5 L = 315,360,000 L ('over three hundred million litres') = 315,360 m³, a cube 68.07 m on a side ('sixty-eight metres tall'); the cube is drawn 68 m on a side at true scale beside the person ('Cube drawn to scale'). Twist: inhaled air 'typically contains about 21% oxygen' and exhaled air 'around 16 - 17%' (LibreTexts, A Closer Look at the Air We Breathe), so 16/21 = 76% (17/21 = 81%) of the oxygen breathed in comes straight back out: 'most of the oxygen'. Honest limits, labelled or worded on screen: 15 a minute, half a litre and 80 years are stated examples ('Say', 'about', 'imagine you live to eighty'); the lung association notes babies and children breathe faster (30 to 60 a minute in the first year) and breathing is faster and deeper during exercise, so a real total is higher on breaths, while children's breaths are smaller; leap days are left out of the 365; the bottle is drawn large ('Bottle not to scale'); visible breath mist stands for each breath out. The idea's hot-air balloon and stadium comparisons were dropped because no balloon volume could be read from a source in this run; the cube needs only the arithmetic. Voice: Kokoro through voice.py (no Gemini key in this run; huggingface.co not reachable), every line transcribed and matched ('all lines clear', 'all lines fit', 45.5 s, 136 words).",
+   "sources": [
+    "https://www.lung.org/blog/respiratory-rate-vital-signs",
+    "https://en.wikipedia.org/wiki/Tidal_volume",
+    "https://ventilator.course.uiowa.edu/node/61",
+    "https://med.libretexts.org/Courses/Las_Positas_College/BIO_50%3A_Anatomy_and_Physiology_(Zingg)/11%3A_Respiratory_Systems/11.04%3A_A_Closer_Look_at_the_Air_We_Breathe"
+   ]
   }
  ]
 }
