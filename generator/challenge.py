@@ -284,6 +284,15 @@ CH = {
     fix_say="Fix it, and it's three hundred dollars.", fix_show="Fix it, and it's $300.",
     result=["*$300*,", "not $30,000."],
     hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#finance #financestudent #business #commerce"),
+ # Equity = assets − liabilities = 90,000 − 35,000 = $55,000. Wrong: 90,000 + 35,000 = $125,000 (liabilities added instead of subtracted).
+ "accounting-equity": dict(tag="ACCOUNTING · EQUITY", hook="teacher",
+    q="A business has assets of $90,000 and liabilities of $35,000. Find the owner's equity.",
+    lines=["equity = assets − liabilities", "= 90,000 + 35,000", "= $125,000"], wrong=1,
+    hint="Subtract liabilities: 90,000 − 35,000", fix="= 90,000 − 35,000", final="= $55,000",
+    why="Subtract the liabilities. Don't add them.", why_show="Subtract the liabilities. Don't add them.",
+    fix_say="Fix it, and equity is fifty-five thousand dollars.", fix_show="Fix it, and equity is $55,000.",
+    result=["*$55,000*,", "not $125,000."],
+    hook_caption="Your teacher would take marks here. Where?", hashtags="#accounting #accountingstudent #business #commerce"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
