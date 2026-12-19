@@ -728,5 +728,11 @@
    "buffer_post_id": "6b2695e4b93d5bf2fbaaf07b"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "engineering-density-volume",
+   "status": "making",
+   "claimed_at": "2026-12-20T03:20:00+11:00"
+  }
+ ]
 }
