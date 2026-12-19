@@ -283,7 +283,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `accounting-inventory-cents` (silly slips: the cost of 2,400 pens left in cents in an inventory value, $180,000 where the answer is $1,800, the hint asks whether the cost is in dollars; 17 Dec 2026),
 `maths-map-scale-night-before` (leaving study to the night before: test tomorrow and rushing, a map scale of 500 m to the centimetre left in metres when the answer is wanted in km, 3,000 km between two towns where the answer is 3 km, the hint asks whether the scale is in km; 17 Dec 2026),
 `chemistry-heat-kilograms` (not knowing why an answer is wrong: 2 kg of water left in kilograms in q = m × c × temperature rise with c per gram, 83.6 J where the answer key says 83,600 J, the hint asks whether the mass is in grams; 19 Dec 2026),
-`physics-momentum-grams` (silly slips: a 150 g cricket ball left in grams in p = m × v, 3,000 kg m/s where the answer is 3 kg m/s, the hint asks whether the mass is in kilograms; 19 Dec 2026).
+`physics-momentum-grams` (silly slips: a 150 g cricket ball left in grams in p = m × v, 3,000 kg m/s where the answer is 3 kg m/s, the hint asks whether the mass is in kilograms; 19 Dec 2026),
+`nursing-syrup-night-before` (leaving study to the night before: dosage test tomorrow and only just started, a 0.5 g dose left in grams against a syrup of 250 mg in 5 mL, 0.01 mL where the answer is 10 mL, the hint asks whether the dose is in mg; 20 Dec 2026).
 
 ## Challenge reels (`challenge.py`): every new Instagram reel from 9 Dec 2026
 

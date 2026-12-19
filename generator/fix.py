@@ -857,6 +857,29 @@ FIX = {
             ("The real momentum? Just three, not three thousand!", "reveal", "final", "The real momentum? Just 3, not 3,000!"),
             ("Caught on the line where it happened.", "explain", "result")] + OFFER,
     hook_caption="One tiny slip, and the whole answer's wrong? 😩", hashtags="#physics #physicsstudent #momentum"),
+ # problem: leaving study to the night before. subject: nursing. Liquid medicine: volume = dose ÷ strength × 5 mL with both in milligrams:
+ # 0.5 g = 500 mg, so 500 ÷ 250 × 5 = 10 mL. wrong: the dose left in grams, 0.5 ÷ 250 × 5 = 0.01 mL (a thousand times too small, less than
+ # one drop at the standard 20 drops per mL = 0.05 mL a drop); the hint asks whether the dose is in mg.
+ "nursing-syrup-night-before": dict(tag="NURSING · LIQUID MEDICINE", problem="leaving study to the night before", subject="nursing",
+    q="A child is prescribed 0.5 g of a medicine. The syrup holds 250 mg in every 5 mL. Find the volume to give in mL.",
+    lines=["volume = dose ÷ strength × 5", "= 0.5 ÷ 250 × 5", "= 0.01 mL"], wrong=1,
+    hint="Hint: is the dose in mg?", fix="= 500 ÷ 250 × 5", final="= 10 mL",
+    hook=Q3("Dosage test", "tomorrow.", "Just started?"), cover=("Dosage test", "tomorrow.", "Just started?"),
+    heads=dict(problem=("Nearly midnight.", "You rush the working."), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Fixed tonight:", "10 mL, not 0.01.")),
+    script=[("Dosage test tomorrow, and you only just started?", "hook", "hook"),
+            ("Half a gram of medicine, given as a syrup.", "explain", "q", "0.5 grams of medicine, given as a syrup."),
+            ("It's nearly midnight, so you rush it.", "explain", "w0"),
+            ("And you get zero point zero one millilitres.", "explain", "w2", "And you get 0.01 millilitres."),
+            ("That's less than a single drop. Something's off.", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is the dose in milligrams?", "explain", "hint"),
+            ("Half a gram is five hundred milligrams.", "explain", "fix", "0.5 grams is 500 milligrams."),
+            ("The real volume? Ten millilitres!", "reveal", "final", "The real volume? 10 millilitres!"),
+            ("You caught it tonight, before the test.", "explain", "result")] + OFFER,
+    hook_caption="Dosage test tomorrow, and you only just started? 😬", hashtags="#nursing #nursingstudent #dosagecalculations"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
