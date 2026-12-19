@@ -714,13 +714,13 @@
    "kind": "sim",
    "due_at": "2026-12-20T00:00:00+11:00",
    "buffer_post_id": "6b2562b2b0080467bdb8a2a0"
+  },
+  {
+   "file": "studycrest-99-fix-nursing-syrup-night-before",
+   "kind": "fix",
+   "due_at": "2026-12-20T06:00:00+11:00",
+   "buffer_post_id": "6b2693704100e28c1163f4ad"
   }
  ],
- "making": [
-  {
-   "key": "nursing-syrup-night-before",
-   "status": "making",
-   "claimed_at": "2026-12-20T01:22:00+11:00"
-  }
- ]
+ "making": []
 }
