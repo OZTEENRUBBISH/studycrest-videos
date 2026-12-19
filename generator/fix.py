@@ -880,6 +880,29 @@ FIX = {
             ("The real volume? Ten millilitres!", "reveal", "final", "The real volume? 10 millilitres!"),
             ("You caught it tonight, before the test.", "explain", "result")] + OFFER,
     hook_caption="Dosage test tomorrow, and you only just started? 😬", hashtags="#nursing #nursingstudent #dosagecalculations"),
+ # problem: not knowing why an answer is wrong. subject: engineering. Mass = density × volume with the volume in cubic metres:
+ # 2,000 cm³ = 2,000 ÷ 1,000,000 = 0.002 m³, so 7,850 × 0.002 = 15.7 kg. wrong: the volume left in cm³, 7,850 × 2,000 = 15,700,000 kg
+ # (a million times too big); the answer key says 15.7 kg and the hint asks whether the volume is in m³.
+ "engineering-density-volume": dict(tag="ENGINEERING · DENSITY", problem="not knowing why an answer is wrong", subject="engineering",
+    q="A steel block has a volume of 2,000 cm³. Steel's density is 7,850 kg/m³. Find the mass of the block in kg.",
+    lines=["m = density × volume", "= 7,850 × 2,000", "= 15,700,000 kg"], wrong=1,
+    hint="Hint: is the volume in m³?", fix="= 7,850 × 0.002", final="= 15.7 kg",
+    hook=Q3("Your answer's", "way off.", "But where?"), cover=("Your answer's", "way off.", "But where?"),
+    heads=dict(problem=("The answer key says 15.7 kg.", "So where's the mistake?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Now you know why:", "15.7 kg, not millions.")),
+    script=[("Your answer is way off, and you can't see where?", "hook", "hook"),
+            ("A steel block, two thousand cubic centimetres.", "explain", "q", "A steel block, 2,000 cubic centimetres."),
+            ("You know the formula, so you multiply.", "explain", "w0"),
+            ("And you get nearly sixteen million kilograms.", "explain", "w2", "And you get nearly 16 million kilograms."),
+            ("The answer key says millions less. But why?", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is the volume in cubic metres?", "explain", "hint"),
+            ("One cubic metre holds a million cubic centimetres.", "explain", "fix", "1 cubic metre holds a million cubic centimetres."),
+            ("The real mass? Fifteen point seven kilograms!", "reveal", "final", "The real mass? 15.7 kilograms!"),
+            ("Now you know which line went wrong.", "explain", "result")] + OFFER,
+    hook_caption="Your answer's way off, and you can't see where? 🤔", hashtags="#engineering #engineeringstudent #density"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
