@@ -716,5 +716,11 @@
    "buffer_post_id": "6b2562b2b0080467bdb8a2a0"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "nursing-syrup-night-before",
+   "status": "making",
+   "claimed_at": "2026-12-20T01:22:00+11:00"
+  }
+ ]
 }
