@@ -285,7 +285,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `chemistry-heat-kilograms` (not knowing why an answer is wrong: 2 kg of water left in kilograms in q = m × c × temperature rise with c per gram, 83.6 J where the answer key says 83,600 J, the hint asks whether the mass is in grams; 19 Dec 2026),
 `physics-momentum-grams` (silly slips: a 150 g cricket ball left in grams in p = m × v, 3,000 kg m/s where the answer is 3 kg m/s, the hint asks whether the mass is in kilograms; 19 Dec 2026),
 `nursing-syrup-night-before` (leaving study to the night before: dosage test tomorrow and only just started, a 0.5 g dose left in grams against a syrup of 250 mg in 5 mL, 0.01 mL where the answer is 10 mL, the hint asks whether the dose is in mg; 20 Dec 2026),
-`engineering-density-volume` (not knowing why an answer is wrong: a 2,000 cm³ steel block left in cubic centimetres in mass = density × volume, 15,700,000 kg where the answer key says 15.7 kg, the hint asks whether the volume is in m³; 20 Dec 2026).
+`engineering-density-volume` (not knowing why an answer is wrong: a 2,000 cm³ steel block left in cubic centimetres in mass = density × volume, 15,700,000 kg where the answer key says 15.7 kg, the hint asks whether the volume is in m³; 20 Dec 2026),
+`economics-real-gdp` (silly slips: the × 100 dropped from real GDP = nominal ÷ deflator × 100, $4 billion where the answer is $400 billion, the hint asks where the × 100 went; 21 Dec 2026).
 
 ## Challenge reels (`challenge.py`): every new Instagram reel from 9 Dec 2026
 

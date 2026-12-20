@@ -903,6 +903,28 @@ FIX = {
             ("The real mass? Fifteen point seven kilograms!", "reveal", "final", "The real mass? 15.7 kilograms!"),
             ("Now you know which line went wrong.", "explain", "result")] + OFFER,
     hook_caption="Your answer's way off, and you can't see where? 🤔", hashtags="#engineering #engineeringstudent #density"),
+ # problem: silly slips losing marks. subject: economics. Real GDP = nominal GDP ÷ GDP deflator × 100: 500 ÷ 125 × 100 = $400 billion.
+ # wrong: the × 100 dropped, 500 ÷ 125 = $4 billion (a hundred times too small); the hint asks where the × 100 went.
+ "economics-real-gdp": dict(tag="ECONOMICS · REAL GDP", problem="silly slips losing marks", subject="economics",
+    q="Nominal GDP is $500 billion and the GDP deflator is 125. Find real GDP in billions of dollars.",
+    lines=["real = nominal ÷ deflator × 100", "= 500 ÷ 125", "= $4 billion"], wrong=1,
+    hint="Hint: where did the × 100 go?", fix="= 500 ÷ 125 × 100", final="= $400 billion",
+    hook=Q3("One step missing.", "Whole answer", "gone?"), cover=("One step missing.", "Whole answer", "gone?"),
+    heads=dict(problem=("You knew the formula.", "So why is it so small?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right answer:", "$400 billion, not 4.")),
+    script=[("One step missing, and the whole answer's gone?", "hook", "hook"),
+            ("Nominal GDP, five hundred billion dollars.", "explain", "q", "Nominal GDP, $500 billion."),
+            ("You know the formula, so you divide.", "explain", "w0"),
+            ("And real GDP comes out as four billion.", "explain", "w2", "And real GDP comes out as $4 billion."),
+            ("Four billion? Where did the economy go?", "explain", "doubt", "$4 billion? Where did the economy go?"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, where's the times one hundred?", "explain", "hint", "The hint asks, where's the × 100?"),
+            ("Put it back, and multiply by one hundred.", "explain", "fix", "Put it back, and multiply by 100."),
+            ("Real GDP? Four hundred billion dollars!", "reveal", "final", "Real GDP? $400 billion!"),
+            ("Caught on the line where it happened.", "explain", "result")] + OFFER,
+    hook_caption="One step missing, and the whole answer's gone? 😩", hashtags="#economics #economicsstudent #gdp"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
