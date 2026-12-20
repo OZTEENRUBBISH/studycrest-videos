@@ -756,6 +756,12 @@
    "kind": "fix",
    "due_at": "2026-12-21T12:00:00+11:00",
    "buffer_post_id": "6b27ffc61ade8fa540a8feb1"
+  },
+  {
+   "file": "sim-69-phone",
+   "kind": "sim",
+   "due_at": "2026-12-22T00:00:00+11:00",
+   "buffer_post_id": "6b2804630a2e7b2b427f5dd5"
   }
  ],
  "making": []
