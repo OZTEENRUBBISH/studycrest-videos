@@ -311,6 +311,15 @@ CH = {
     fix_say="Fix it, and the density is eight.", fix_show="Fix it, and the density is 8 g/cm³.",
     result=["*8 g/cm³*,", "not 0.125."],
     hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#chemistry #chemistrystudent #science #stem"),
+ # 15 mg per kg for a 20 kg child: 15 x 20 = 300 mg. Wrong: 15 ÷ 20 = 0.75 mg (divided by the weight instead of multiplied).
+ "nursing-dose-weight": dict(tag="NURSING · DOSE BY WEIGHT", hook="looks-right",
+    q="A child weighs 20 kg. The dose is 15 mg per kg of body weight. Find the dose.",
+    lines=["dose = mg per kg × weight", "= 15 ÷ 20", "= 0.75 mg"], wrong=1,
+    hint="Multiply by the weight: 15 × 20", fix="= 15 × 20", final="= 300 mg",
+    why="You multiply by the weight, not divide.", why_show="You multiply by the weight, not divide.",
+    fix_say="Fix it, and the dose is three hundred milligrams.", fix_show="Fix it, and the dose is 300 mg.",
+    result=["*300 mg*,", "not 0.75."],
+    hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#nursing #nursingstudent #nursingschool #dosagecalculations"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
