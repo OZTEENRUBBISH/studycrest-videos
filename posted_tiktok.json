@@ -740,5 +740,11 @@
    "buffer_post_id": "6b26b3b37e60991f2d6257b8"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "economics-real-gdp",
+   "status": "making",
+   "claimed_at": "2026-12-21T01:24:00+11:00"
+  }
+ ]
 }
