@@ -320,6 +320,15 @@ CH = {
     fix_say="Fix it, and the dose is three hundred milligrams.", fix_show="Fix it, and the dose is 300 mg.",
     result=["*300 mg*,", "not 0.75."],
     hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#nursing #nursingstudent #nursingschool #dosagecalculations"),
+ # 2 red + 8 blue = 10 marbles; P(red) = 2 ÷ 10 = 0.2. Wrong: 2 ÷ 8 = 0.25 (divided by the blue marbles, not the total).
+ "statistics-probability": dict(tag="STATISTICS · PROBABILITY", hook="teacher",
+    q="A bag holds 2 red marbles and 8 blue marbles. One is picked at random. Find P(red).",
+    lines=["P(red) = red ÷ total", "= 2 ÷ 8", "= 0.25"], wrong=1,
+    hint="Total is 2 + 8 = 10: 2 ÷ 10", fix="= 2 ÷ 10", final="= 0.2",
+    why="The total is ten marbles, not eight.", why_show="The total is 10 marbles, not 8.",
+    fix_say="Fix it, and the probability is zero point two.", fix_show="Fix it, and the probability is 0.2.",
+    result=["*0.2*,", "not 0.25."],
+    hook_caption="Your teacher takes marks here. Can you see where in 3 seconds?", hashtags="#statistics #probability #maths #mathsstudent"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
