@@ -752,5 +752,11 @@
    "buffer_post_id": "6b27e9f0544619e1601528cf"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "physics-what-to-revise",
+   "status": "making",
+   "claimed_at": "2026-12-21T03:25:00+11:00"
+  }
+ ]
 }
