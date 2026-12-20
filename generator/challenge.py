@@ -329,6 +329,15 @@ CH = {
     fix_say="Fix it, and the probability is zero point two.", fix_show="Fix it, and the probability is 0.2.",
     result=["*0.2*,", "not 0.25."],
     hook_caption="Your teacher takes marks here. Can you see where in 3 seconds?", hashtags="#statistics #probability #maths #mathsstudent"),
+ # P = I² x R = 2² x 10 = 4 x 10 = 40 W. Wrong: 2 x 10 = 20 W (the current not squared).
+ "engineering-power-loss": dict(tag="ENGINEERING · POWER LOSS", hook="one-slip",
+    q="A current of 2 A flows through a 10 ohm resistor. Find the power lost as heat.",
+    lines=["P = I² × R", "= 2 × 10", "= 20 W"], wrong=1,
+    hint="I² is 2 × 2 = 4, not 2", fix="= 4 × 10", final="= 40 W",
+    why="The current has to be squared first.", why_show="The current has to be squared first.",
+    fix_say="Square it, and the power is forty watts.", fix_show="Square it, and the power is 40 watts.",
+    result=["*40 W*,", "not 20 W."],
+    hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#engineering #engineeringstudent #electricalengineering #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
