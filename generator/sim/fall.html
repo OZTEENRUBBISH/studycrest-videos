@@ -1,0 +1,184 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// You step out of a plane at cruising height. How long until you reach the ground?  Told as a problem being solved: the question, the height
+// (about 35,000 ft = 10,668 m, drawn as a true-scale tape from the ground to the plane), the fall with no air (t = sqrt(2h/g) = 47 s, landing at
+// about 1,650 km/h, faster than sound), the fall with air (drag grows until it equals your weight: about 200 km/h), the sum (10,668 m at 55.6 m/s
+// = 192 s, just over three minutes), then the twist: the air is thin up high, so you start faster (over 300 km/h) and slow down as it thickens;
+// with the standard atmosphere the whole fall takes about 2 min 32 s. The parachute opens at the end.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, person, cloud, skyDome, overlay, capAt, proj, arrow, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/46.2/*END*/;
+const L = /*L*/[0.35, 2.225, 3.902, 5.865, 6.925, 9.637, 12.042, 13.749, 15.787, 17.764, 20.087, 21.351, 23.167, 26.977, 29.31, 32.026, 33.142, 35.261, 37.693, 40.211, 43.111]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[5.82, 6.87, "Start with <em>the height</em>."], [6.88, 9.58, "Airliners cruise at about<br><em>35,000 feet</em>."], [9.59, 11.63, "That's nearly<br><em>11 kilometres</em> up."], [11.99, 13.69, "First, pretend there's<br><em>no air</em> at all."], [13.7, 15.73, "Gravity <em>speeds you up</em><br>the whole way down."], [15.74, 17.7, "You'd land in just<br><em>47 seconds</em>."], [17.71, 19.58, "Going faster than<br><em>the speed of sound</em>!"], [20.04, 21.29, "But the air<br><em>pushes back</em>."], [21.3, 23.11, "Soon it <em>balances</em><br>your weight exactly."], [23.12, 26.57, "Your speed stops rising,<br>near <em>200 km/h</em>."], [26.93, 28.76, "So divide <em>the height</em><br>by that speed."], [29.26, 31.32, "That's just over<br><em>3 minutes</em> of falling!"], [31.98, 33.08, "And here's <em>the twist</em>."], [33.09, 35.2, "High up, the <em>thin air</em><br>lets you fall faster."], [35.21, 37.63, "Over <em>300 km/h</em>,<br>at first."], [37.64, 40.0, "As the air thickens,<br>you actually <em>slow down</em>!"], [40.16, 42.6, "The real fall is nearer<br><em>2½ minutes</em>."]]/*END*/;
+// ----- the sums (asserted here and in audio_fall.py)
+const HT = 35000 * 0.3048, G = 9.81, VT = 200 / 3.6, T_VAC = Math.sqrt(2 * HT / G), V_VAC = G * T_VAC, T_SIMPLE = HT / VT, SOUND = 343;
+const rho = (z) => 1.225 * Math.pow((288.15 - 0.0065 * z) / 288.15, 9.80665 / (287.05 * 0.0065) - 1);          // standard atmosphere below 11 km
+const REAL = []; { let z = HT, v = 0, t = 0, i = 0; const dt = 0.01; while (z > 0) { if (i % 10 === 0) REAL.push([t, z, v]); const vt = VT * Math.sqrt(1.225 / rho(z)); v += G * (1 - (v / vt) ** 2) * dt; z -= v * dt; t += dt; i++; } REAL.push([t, 0, v]); }
+const T_REAL = REAL[REAL.length - 1][0], V_PEAK = Math.max(...REAL.map(r => r[2])) * 3.6;
+if (Math.abs(HT - 10668) > 1e-6 || !(T_VAC > 46.5 && T_VAC < 46.8) || !(V_VAC * 3.6 > 1640 && V_VAC * 3.6 < 1655) || !(V_VAC > SOUND) || !(T_SIMPLE > 191.5 && T_SIMPLE < 192.5) || !(T_REAL > 150 && T_REAL < 154) || !(V_PEAK > 320 && V_PEAK < 335)) throw new Error('sum is wrong');
+const realAt = (tau) => { const x = clamp(tau, 0, T_REAL - 0.11) / 0.1, i = Math.floor(x), u = x - i; return [lerp(REAL[i][1], REAL[i + 1][1], u), lerp(REAL[i][2], REAL[i + 1][2], u)]; };
+const fmt = (n) => Math.round(n).toLocaleString('en-US'), mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:600px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.76);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:46px;line-height:1.34;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  .lab{background:rgba(8,12,30,.62);border-radius:16px;padding:8px 16px 10px}
+  .km{position:absolute;font-weight:800;font-size:27px;letter-spacing:2px;text-shadow:0 2px 10px rgba(0,0,0,.9);white-space:nowrap}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.7),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html, cls) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; if (cls) d.className = cls; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// =====================================================  the world at true scale (metres): farmland, a town and a coastline below, cloud layers, the plane 10,668 m up
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xc4dcf0, 9000, 80000);
+const cam = new THREE.PerspectiveCamera(46, W / H, 1.5, 160000);
+const sky = skyDome(0x1c58bd, 0xb5d6f2, 0xc4dcf0); sky.scale.setScalar(110); world.add(sky);
+world.add(new THREE.HemisphereLight(0xe2efff, 0x8aa070, 1.7));
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.4); sun.position.set(0.5, 1, 0.6); world.add(sun);
+{ // the ground: a patchwork of fields, a river, roads, a town, and the sea along one side (one canvas, 1 px = 44 m)
+  const N = 2048, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), R = rng(68);
+  x.fillStyle = '#6fa650'; x.fillRect(0, 0, N, N);
+  const cols = ['#6fae4f', '#8cbf5a', '#c9c46a', '#a58c52', '#4f9a4a', '#d9cf8a', '#7fb65c', '#5d9647', '#b7b05c', '#94c468'];
+  for (let i = 0; i < 5200; i++) { const w = 10 + R() * 34, h = 10 + R() * 34; x.fillStyle = cols[Math.floor(R() * cols.length)]; x.fillRect(Math.floor(R() * N / 4) * 4, Math.floor(R() * N / 4) * 4, w, h); }
+  x.strokeStyle = 'rgba(40,70,30,.55)'; x.lineWidth = 1; for (let i = 0; i < 260; i++) { x.fillStyle = '#3f7d3c'; const a = R() * N, b = R() * N; x.beginPath(); x.ellipse(a, b, 6 + R() * 22, 5 + R() * 16, R() * 3, 0, 6.3); x.fill(); }      // woods
+  x.strokeStyle = '#d8d2c2'; x.lineWidth = 2; for (let i = 0; i < 16; i++) { x.beginPath(); let a = R() * N, b = 0; x.moveTo(a, b); while (b < N) { a += (R() - 0.5) * 120; b += 60 + R() * 80; x.lineTo(a, b); } x.stroke(); x.beginPath(); a = 0; b = R() * N; x.moveTo(a, b); while (a < N) { b += (R() - 0.5) * 120; a += 60 + R() * 80; x.lineTo(a, b); } x.stroke(); }
+  x.strokeStyle = '#3f86cf'; x.lineWidth = 7; x.beginPath(); { let a = 380, b = 0; x.moveTo(a, b); while (b < N) { a += (R() - 0.35) * 90; b += 50; x.lineTo(a, b); } } x.stroke();
+  for (const [tx, ty, tr, n] of [[1010, 1120, 60, 520], [640, 560, 34, 220], [1300, 420, 30, 180], [520, 1560, 36, 220], [1250, 1640, 28, 160]]) for (let i = 0; i < n; i++) { const a = R() * 6.283, r = Math.pow(R(), 0.7) * tr; x.fillStyle = ['#c9c2b8', '#9aa3ad', '#d8d2c6', '#b08a72', '#e6e1d8'][Math.floor(R() * 5)]; x.fillRect(tx + r * Math.cos(a), ty + r * Math.sin(a), 2 + R() * 3, 2 + R() * 3); }
+  // the sea along the right-hand side with a wavy coast and a strip of sand
+  const coast = (yy) => 1560 + 70 * Math.sin(yy / 190) + 40 * Math.sin(yy / 67 + 1) + 18 * Math.sin(yy / 23);
+  x.fillStyle = '#e8d9a8'; x.beginPath(); x.moveTo(N, 0); for (let yy = 0; yy <= N; yy += 8) x.lineTo(coast(yy) - 7, yy); x.lineTo(N, N); x.fill();
+  x.fillStyle = '#2f7fc6'; x.beginPath(); x.moveTo(N, 0); for (let yy = 0; yy <= N; yy += 8) x.lineTo(coast(yy), yy); x.lineTo(N, N); x.fill();
+  x.fillStyle = '#1f66ad'; x.beginPath(); x.moveTo(N, 0); for (let yy = 0; yy <= N; yy += 8) x.lineTo(coast(yy) + 90, yy); x.lineTo(N, N); x.fill();
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: tex })); world.add(g);
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(400000, 400000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x6f9f62 })); far.position.y = -30; world.add(far);
+  // cloud layers: fair-weather cumulus at 1.5 to 3 km and thin cloud at 6 to 7 km (kept clear of the column you fall down)
+  const Rc = rng(7); for (let i = 0; i < 150; i++) { const hi = i >= 118; const cl = cloud(Rc); let px, pz; do { px = (Rc() - 0.5) * 70000; pz = (Rc() - 0.5) * 70000; } while (Math.hypot(px, pz) < 3200); cl.position.set(px, hi ? 5600 + Rc() * 1500 : 1500 + Rc() * 1700, pz); const s = hi ? 14 + Rc() * 10 : 20 + Rc() * 26; cl.scale.set(s, s * (hi ? 0.35 : 0.8), s); world.add(cl); }
+}
+// ----- the tape: a true-scale ruler from the ground to the plane, a tick every kilometre
+const tape = new THREE.Group(); world.add(tape); const tapeM = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), tapeY = new THREE.MeshBasicMaterial({ color: 0xffd64a, fog: false });
+{ const p = new THREE.Mesh(new THREE.BoxGeometry(46, HT, 46), tapeM); p.position.y = HT / 2; tape.add(p);
+  for (let k = 0; k <= 10; k++) { const tk = new THREE.Mesh(new THREE.BoxGeometry(k % 5 === 0 ? 900 : 520, 40, 40), k % 5 === 0 ? tapeY : tapeM); tk.position.set(0, k * 1000, 0); tape.add(tk); }
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1300, 46, 46), tapeY); top.position.y = HT; tape.add(top); }
+const kmLabs = [0, 2, 4, 6, 8].map(k => [k * 1000, mk('km' + k, k === 0 ? 'Ground' : k + ' km', 'km')]); const topLab = mk('kmTop', '10,668 m', 'km'); topLab.style.color = '#ffd64a';
+// ----- the airliner (a generic low-poly jet, about 40 m long, nose toward +x)
+const DOORX = 9; const plane = new THREE.Group(); { const wM = mat(0xf4f6fa), gM = mat(0x8a93a3);
+  const f = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 30, 14).rotateZ(Math.PI / 2), wM); plane.add(f);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.9, 5, 14).rotateZ(-Math.PI / 2), wM); nose.position.x = 17.5; plane.add(nose);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(1.9, 8, 14).rotateZ(Math.PI / 2), wM); tail.position.set(-19, 0.3, 0); plane.add(tail);
+  for (const s of [-1, 1]) { const w = box(5.5, 0.35, 16, 0xe9edf3, -2.5, -0.6, s * 9.3); w.rotation.y = -s * 0.42; plane.add(w); const e = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 3.4, 10).rotateZ(Math.PI / 2), gM); e.position.set(0.6, -1.5, s * 6.0); plane.add(e); const st = box(3.2, 0.25, 5.5, 0xe9edf3, -20.5, 0.8, s * 3); st.rotation.y = -s * 0.45; plane.add(st); }
+  const fin = box(4.5, 5.5, 0.3, 0x2f56d6, -20, 3.4, 0); fin.rotation.z = 0.5; plane.add(fin);
+  for (let i = 0; i < 20; i++) plane.add(box(0.5, 0.42, 3.86, 0x2b3a55, -11.4 + i * 1.2, 0.55, 0)); plane.add(box(2.6, 0.5, 3.0, 0x2b3a55, 15.6, 0.75, 0)); plane.add(box(1.05, 1.95, 0.12, 0x10162a, DOORX, -0.45, 1.86)); plane.add(box(30, 0.16, 3.84, 0x2f56d6, 0, -0.35, 0));
+  plane.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } }); world.add(plane); }
+// ----- you, the arrows of weight and air drag, the parachute, and the air streaming past
+const hero = person(rng(2), 'stand', { shirt: 0xe2574c, pants: 0x1e3aa8, skin: 0xe0ac7e, hair: 0x2b1b12, shoe: 0xffffff, shorts: false }); world.add(hero);
+hero.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+{ const u = hero.userData; const pk = box(0.4, 0.5, 0.16, 0x2b3350, 0, 0.36, -0.2); pk.castShadow = false; u.hips.add(pk); }                 // the parachute pack on your back
+const AL = 1.1, aW = arrow(AL, 0xff5a4a, 0.09), aD = arrow(AL, 0x58a6ff, 0.09); world.add(aW); world.add(aD); aW.rotation.z = Math.PI;
+for (const a of [aW, aD]) a.traverse(o => { if (o.material) { o.material.fog = false; o.material.depthTest = false; } o.renderOrder = 5; });
+const chute = new THREE.Group(); { const cm = [mat(0xf2994a, { side: THREE.DoubleSide }), mat(0xffffff, { side: THREE.DoubleSide })];
+  for (let i = 0; i < 10; i++) { const g = new THREE.Mesh(new THREE.SphereGeometry(3.4, 3, 6, i / 10 * 6.2832, 0.62832, 0, Math.PI / 2.2), cm[i % 2]); g.scale.y = 0.62; g.position.y = 6.0; chute.add(g); }
+  const pts = []; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832; pts.push(V(3.36 * Math.cos(a), 6.3, 3.36 * Math.sin(a)), V(0.2 * Math.cos(a), 1.5, 0.2 * Math.sin(a))); }
+  chute.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffffff }))); world.add(chute); }
+const NS = 90, streakM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false }), streaks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.035, 2.6, 0.035), streakM, NS); streaks.frustumCulled = false; world.add(streaks);
+const SP = []; { const R = rng(31); for (let i = 0; i < NS; i++) { const a = R() * 6.283, r = 2.2 + R() * 11; SP.push([r * Math.cos(a), R() * 34, r * Math.sin(a)]); } }
+const puffs = []; { const R = rng(44); for (let i = 0; i < 9; i++) { const c = cloud(R); const a = R() * 6.283, r = 70 + R() * 170; c.userData.o = [r * Math.cos(a), R() * 700, r * Math.sin(a)]; c.scale.setScalar(0.5 + R() * 0.6); world.add(c); puffs.push(c); } }
+const _d = new THREE.Object3D();
+function setStream(on, phase, op = 0.3) { streaks.visible = on; for (const c of puffs) c.visible = on; if (!on) return; streakM.opacity = op;
+  for (let i = 0; i < NS; i++) { const s = SP[i]; _d.position.set(hero.position.x + s[0], hero.position.y + ((s[1] + phase) % 34 + 34) % 34 - 17, hero.position.z + s[2]); _d.updateMatrix(); streaks.setMatrixAt(i, _d.matrix); } streaks.instanceMatrix.needsUpdate = true;
+  for (const c of puffs) { const o = c.userData.o; c.position.set(hero.position.x + o[0], hero.position.y + ((o[1] + phase * 0.7) % 700 + 700) % 700 - 350, hero.position.z + o[2]); } }
+function belly(t, k = 1) {          // k = 1: stable belly-to-earth; k = 0: upright under the parachute
+  const u = hero.userData; u.pose(t * 1.2, 'stand'); u.hips.position.y = 0; u.hips.rotation.x = 1.4 * k; const w = 0.05 * Math.sin(t * 9);
+  u.aL.rotation.set(0.45 * k + w, 0, -1.25 * k - 0.5 * (1 - k)); u.aR.rotation.set(0.45 * k - w, 0, 1.25 * k + 0.5 * (1 - k)); if (k < 0.5) { u.aL.rotation.x = u.aR.rotation.x = -2.6 * (1 - k); }
+  u.lL.rotation.set(0.5 * k + w, 0, -0.28 * k); u.lR.rotation.set(0.5 * k - w, 0, 0.28 * k); }
+const post = makePost(renderer, world, cam, { bloom: 0.16, bloomThreshold: 0.93, warm: 0.02, sat: 1.16 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { h: L[3] - 0.3, vac: L[6] - 0.3, air: L[10] - 0.35, div: L[13] - 0.3, rev: L[14] - 0.3, twist: L[15] - 0.35, chute: L[19] + 0.35, end: L[20] - 0.25 };
+const JUMP = L[0] + 1.3;                                   // you step out
+const VA0 = L[7] + 0.2, VA1 = L[8] + 1.7;                  // the fall with no air, sped up to fit
+const AI0 = L[10] + 0.2, AI1 = L[12] + 1.6;                // drag builds until it equals your weight (16 seconds of falling)
+const DV0 = L[13] + 0.4, DV1 = L[14] + 1.5;                // the steady fall, sped up
+const TW0 = L[16], TW1 = T.chute, TAU0 = 14, TAU1 = (() => { for (const r of REAL) if (r[1] < 1200) return r[0]; })();      // the real fall from just after you jump to 1,200 m
+const tape_shot = (t) => (t >= T.h && t < T.air) || (t >= T.div && t < T.twist);
+function camPath(keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); }
+const S = { alt: HT, v: 0, tau: 0, drag: 0 };                // what the HUD reads
+function frame(t) {
+  const ts = tape_shot(t); tape.visible = ts; aW.visible = aD.visible = false; chute.visible = false; hero.rotation.set(0, 0, 0); plane.visible = true; plane.rotation.set(0, 0, 0);
+  if (t < T.h) {                                             // --- the plane, cruising; you step out of the door
+    const tau = Math.max(0, t - JUMP), drop = 0.5 * G * tau * tau; plane.scale.setScalar(1); plane.position.set(60 * tau, HT, 0); hero.scale.setScalar(1);
+    const u = hero.userData;
+    if (tau <= 0) { u.pose(t * 2, 'stand'); u.hips.position.y = 0.82; hero.position.set(DOORX, HT - 1.42, 2.3); hero.rotation.y = 0.3; u.aL.rotation.z = -0.35; u.aR.rotation.z = 0.35; }
+    else { const k = smooth(seg(tau, 0.1, 1.1)); belly(t, k); hero.userData.hips.position.y = 0.82 * (1 - k); hero.position.set(DOORX + 2 * easeOut(seg(tau, 0, 2)), HT - 1.42 - drop, 2.3 + 2.2 * easeOut(seg(tau, 0, 1.2))); hero.rotation.y = 0.3 + 1.1 * k; }
+    setStream(tau > 0.4, drop * 1.0, 0.22 * seg(tau, 0.4, 1.5)); S.alt = hero.position.y; S.v = G * tau;
+    const hp = hero.position; if (tau <= 0) camPath([[0, V(DOORX + 15, HT + 3.6, 33), V(DOORX - 3.5, HT + 3.4, 0), 46], [JUMP, V(DOORX + 13, HT + 3.0, 29), V(DOORX - 3, HT + 2.6, 1), 46]], t);
+    else { const k = easeIO(seg(tau, 0, 1.6)); cam.position.set(lerp(DOORX + 13, hp.x + 6.5, k), lerp(HT + 3.0, hp.y + 2.4 + 0.4 * tau, k), lerp(29, hp.z + 9.5, k)); cam.fov = 46; cam.up.set(0, 1, 0); cam.lookAt(V(lerp(DOORX - 3, hp.x - 0.4, k), lerp(HT + 2.6, hp.y + 1.9 + 0.5 * tau, k), lerp(1, hp.z, k))); cam.updateProjectionMatrix(); }
+  } else if (ts) {                                           // --- the tape: the whole height at true scale, plane and person drawn large
+    setStream(false, 0); plane.scale.setScalar(34); plane.position.set(-1500, HT + 260, 0); plane.rotation.y = 0.35; hero.scale.setScalar(430); belly(t, 1); hero.rotation.y = Math.PI / 2;
+    let z = HT, v = 0, tau = 0;
+    if (t >= T.vac && t < T.air) { tau = seg(t, VA0, VA1) * T_VAC; z = Math.max(0, HT - 0.5 * G * tau * tau); v = G * tau; }
+    else if (t >= T.div) { tau = seg(t, DV0, DV1) * T_SIMPLE; z = Math.max(0, HT - VT * tau); v = VT; }
+    hero.position.set(640, z + 330, 0); S.alt = z; S.v = v; S.tau = tau;
+    const sway = Math.sin(t * 0.35) * 350; camPath([[0, V(-2940 + sway, 4300, 26000), V(-2940, 3500, 0), 40], [DUR, V(-2940 + sway, 4300, 26000), V(-2940, 3500, 0), 40]], t);
+  } else if (t < T.div) {                                    // --- with air: drag grows until it equals your weight
+    const tau = seg(t, AI0, AI1) * 16, v = VT * Math.tanh(G * tau / VT), dist = VT * VT / G * Math.log(Math.cosh(G * tau / VT)); plane.visible = false; hero.scale.setScalar(1); belly(t, 1); hero.rotation.y = 0.5;
+    hero.position.set(0, 9600 - dist, 0); setStream(true, dist + (t - T.air) * 6, 0.12 + 0.3 * v / VT); S.alt = hero.position.y; S.v = v; S.tau = tau; S.drag = (v / VT) ** 2;
+    aW.visible = aD.visible = true; aW.position.set(-0.05, hero.position.y - 0.35, 0.55); aD.position.set(-0.05, hero.position.y + 0.4, 0.55); aD.scale.set(1, Math.max(0.02, S.drag), 1);
+    const hp = hero.position; camPath([[T.air, V(7.2, hp.y + 1.0, 8.0), V(-1.8, hp.y - 0.15, 0), 44], [T.div, V(6.2, hp.y + 1.6, 8.6), V(-1.8, hp.y - 0.15, 0), 44]], t);
+  } else {                                                   // --- the twist: the real fall through thin air into thick, then the parachute
+    plane.visible = false; hero.scale.setScalar(1); const open = smooth(seg(t, T.chute, T.chute + 0.8));
+    const tau = lerp(TAU0, TAU1, seg(t, TW0, TW1)), [z, v] = realAt(tau), after = Math.max(0, t - T.chute);
+    belly(t, 1 - open); hero.rotation.y = 0.5; hero.userData.hips.position.y = 0;
+    hero.position.set(0, z - 5.5 * after, 0); S.alt = hero.position.y; S.v = lerp(v, 5.5, open); S.tau = tau;
+    setStream(true, (HT - z) * 0.35 + after * 5.5, 0.34 * (1 - 0.8 * open));
+    chute.visible = open > 0.01; chute.position.copy(hero.position); chute.position.y -= 0.9; chute.scale.set(0.25 + 0.75 * easeOut(open), open, 0.25 + 0.75 * easeOut(open));
+    const hp = hero.position, k = smooth(seg(t, T.chute - 0.2, T.chute + 1.4));
+    cam.position.set(hp.x + lerp(4.4, 9.0, k), hp.y + lerp(7.0, 3.0, k), hp.z + lerp(6.4, 24.5, k)); cam.fov = lerp(50, 46, k); cam.up.set(0, 1, 0); cam.lookAt(V(hp.x - lerp(1.6, 2.2, k), hp.y + lerp(-0.8, 3.4, k), hp.z)); cam.updateProjectionMatrix();
+  }
+  sky.position.set(cam.position.x, 0, cam.position.z); post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const labW = mk('labW', 'Weight', 'lab'), labD = mk('labD', 'Air drag', 'lab'), labYou = mk('labYou', 'You', 'lab'); labW.style.color = '#ffb3aa'; labD.style.color = '#b9d8ff';
+function overlayFrame(t) {
+  const ta = t < T.h - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.h - 0.5, T.h - 0.1)) : 0;
+  O.set(O.title, 'You step out of a plane<br>at <em>cruising height</em>.<br>How long is <em>the fall</em>?'); O.show(O.title, ta); O.title.style.top = '400px'; O.title.style.fontSize = '76px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b)), ts = tape_shot(t);
+  let chip = '', cha = 0;
+  if (t >= T.h + 0.3 && t < T.vac) { chip = 'Plane and person not to scale'; cha = win(T.h + 0.3, T.vac); } else if (t >= T.vac + 0.3 && t < T.air) { chip = 'No air · sped up'; cha = win(T.vac + 0.3, T.air); }
+  else if (t >= T.air + 0.3 && t < T.div) { chip = 'With air · sped up'; cha = win(T.air + 0.3, T.div); } else if (t >= T.div + 0.3 && t < T.twist) { chip = 'Steady 200 km/h · sped up'; cha = win(T.div + 0.3, T.twist); }
+  else if (t >= T.twist + 0.3 && t < T.chute) { chip = 'The real fall · sped up'; cha = win(T.twist + 0.3, T.chute); } else if (t >= T.chute + 0.2 && t < T.end) { chip = 'Never jump without a parachute'; cha = win(T.chute + 0.2, T.end); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '322px';
+  // the sum, built line by line as it is spoken: one card for each step of the problem
+  let html = '', ca2 = 0;
+  if (t >= T.h && t < T.vac) { ca2 = win(T.h, T.vac); html = '<div class="h">Step 1 · the height</div>' + row(seg(t, L[4] + 1.0, L[4] + 1.3), 'About <b>35,000 feet</b>') + row(seg(t, L[5] + 0.3, L[5] + 0.6), '× 0.3048 m a foot') + row(seg(t, L[5] + 1.0, L[5] + 1.3), '= <b>10,668 m</b>'); }
+  else if (t >= T.vac && t < T.air) { ca2 = win(T.vac, T.air); html = '<div class="h">Step 2 · with no air</div>' + row(seg(t, L[7] + 0.4, L[7] + 0.7), 'time = √(2 × height ÷ g)') + row(seg(t, L[7] + 1.5, L[7] + 1.8), '= √(2 × 10,668 ÷ 9.8)') + row(seg(t, L[8] + 1.0, L[8] + 1.3), '= <b>47 seconds</b>') + row(seg(t, L[9] + 0.5, L[9] + 0.8), 'at about <b>1,650 km/h</b>'); }
+  else if (t >= T.air && t < T.div) { ca2 = win(T.air, T.div); html = '<div class="h">Step 3 · with air</div>' + row(seg(t, L[10] + 0.6, L[10] + 0.9), 'Drag grows with speed') + row(seg(t, L[11] + 1.0, L[11] + 1.3), 'Drag = weight: <i>steady</i>') + row(seg(t, L[12] + 1.6, L[12] + 1.9), 'About <b>200 km/h</b>'); }
+  else if (t >= T.div && t < T.twist) { ca2 = win(T.div, T.twist); html = '<div class="h">Step 4 · the fall</div>' + row(seg(t, L[13] + 0.3, L[13] + 0.6), '200 km/h = 55.6 m/s') + row(seg(t, L[13] + 1.2, L[13] + 1.5), '10,668 m ÷ 55.6 m/s') + row(seg(t, L[14] + 0.25, L[14] + 0.5), '= 192 s = <b>3 min 12 s</b>'); }
+  else if (t >= T.twist && t < T.end) { ca2 = win(T.twist, T.end); html = '<div class="h">The twist · thin air</div>' + row(seg(t, L[17] + 0.6, L[17] + 0.9), 'Up high: about <b>330 km/h</b>') + row(seg(t, L[18] + 1.2, L[18] + 1.5), 'Near the ground: <b>200</b>') + row(seg(t, L[19] + 1.0, L[19] + 1.3), 'Real fall ≈ <b>2 min 32 s</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '860px';
+  if (t >= L[4] + 0.3 && t < T.vac) { O.hudSet('Cruising height', t < L[5] + 1.0 ? '35,000 ft' : '10,668 m', 'Nearly 11 km\nabove the ground'); ha = win(L[4] + 0.3, T.vac); O.hud.style.top = '800px'; }
+  else if (t >= T.vac + 0.3 && t < T.air) { const fast = S.v > SOUND; O.hudSet('Falling with no air', S.tau.toFixed(1) + ' s', fmt(S.v * 3.6) + ' km/h\n' + (fast ? 'Faster than sound (1,235)' : 'and still speeding up')); ha = win(T.vac + 0.3, T.air); O.hud.style.top = '870px'; }
+  else if (t >= T.air + 0.3 && t < T.div) { O.hudSet('Your speed', fmt(S.v * 3.6) + ' km/h', 'After ' + Math.floor(S.tau) + (Math.floor(S.tau) === 1 ? ' second' : ' seconds') + ' of falling\nDrag = ' + Math.round(S.drag * 100) + '% of your weight'); ha = win(T.air + 0.3, T.div); O.hud.style.top = '800px'; }
+  else if (t >= T.div + 0.3 && t < T.twist) { O.hudSet('Time falling', mmss(S.tau), 'Height left ' + fmt(S.alt) + ' m\nat a steady 200 km/h'); ha = win(T.div + 0.3, T.twist); O.hud.style.top = '800px'; }
+  else if (t >= T.twist + 0.3 && t < T.end) { const open = t >= T.chute + 0.5; O.hudSet('Your speed', fmt(S.v * 3.6) + ' km/h', open ? 'Parachute open\n' + fmt(S.alt) + ' m to go' : 'Height ' + fmt(S.alt) + ' m\n' + (S.alt > 7500 ? 'Thin air up here' : 'Air getting thicker')); ha = win(T.twist + 0.3, T.end); O.hud.style.top = '800px'; }
+  O.show(O.hud, ha);
+  // labels: kilometres on the tape, and the two forces
+  const ka = ts ? Math.min(seg(t, (t < T.air ? T.h : T.div) + 0.2, (t < T.air ? T.h : T.div) + 0.5), 1 - seg(t, (t < T.air ? T.air : T.twist) - 0.3, (t < T.air ? T.air : T.twist))) : 0;
+  for (const [y, el] of kmLabs) { O.show(el, ka); if (ka > 0) { const [x, yy] = proj(V(-330, y, 0), cam); el.style.left = (x - 118) + 'px'; el.style.top = (yy - 18) + 'px'; el.style.width = '110px'; el.style.textAlign = 'right'; } }
+  O.show(topLab, ka); O.show(labYou, ka); if (ka > 0) { const [x, yy] = proj(V(-560, HT, 0), cam); topLab.style.left = (x - 178) + 'px'; topLab.style.top = (yy + 26) + 'px'; topLab.style.width = '170px'; topLab.style.textAlign = 'right'; const [hx, hy] = proj(hero.position, cam); labYou.style.left = (hx - 44) + 'px'; labYou.style.top = (hy > 520 ? hy - 112 : hy + 52) + 'px'; }
+  const fa = t >= T.air + 0.5 && t < T.div ? win(T.air + 0.5, T.div) : 0; O.show(labW, fa); O.show(labD, fa * seg(S.drag, 0.05, 0.2));
+  if (fa > 0) { const [wx, wy] = proj(aW.position.clone().add(V(0, -AL, 0)), cam); labW.style.left = (wx - 200) + 'px'; labW.style.top = (wy - 90) + 'px'; const [dx, dy] = proj(aD.position.clone().add(V(0, AL * Math.max(0.02, S.drag), 0)), cam); labD.style.left = (dx - 70) + 'px'; labD.style.top = (dy - 62) + 'px'; }
+  let fl = 0; for (const [a, d, k] of [[T.h, 0.3, 0.5], [T.vac, 0.3, 0.5], [T.air, 0.3, 0.5], [T.div, 0.3, 0.5], [T.rev, 0.25, 0.3], [T.twist, 0.3, 0.5]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + d)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

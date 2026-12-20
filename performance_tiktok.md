@@ -204,3 +204,49 @@ Outside this window: sim-01-gravity (15 Nov) stood at 127,853 views at the 22 No
 - Simulations: more everyday things added up to a surprising total. Tonight's is how far all your hair grows in a year. Five ideas added in that vein: a lifetime of drinking water against a swimming pool, a lifetime asleep, a sheet of paper folded 42 times, the turns of a bike wheel on the way to school, and the DNA in your body laid end to end.
 - Real events stay in the plan but go after the what-ifs with a personal number while reach is this low.
 - Worth the owner's attention: views have now sat between about 110 and 240 for two full weeks whatever the kind, subject or hook, so the ceiling looks like the account's reach, not the videos. The new narrator (13 Dec) has no settled reading yet; next week's review is the first that can compare it.
+
+## Week to Monday 21 December 2026 (reviewed 21 Dec, about 1:50am Sydney)
+
+25 posts went out through Buffer between 14 Dec 12:04am and 21 Dec 12:03am: 13 simulations and 12 Problem → Fix ads. Four slots were empty (6:00am, 12:00pm and 6:00pm on 18 Dec and 12:00am on 19 Dec: no videos were made on the night of 18 Dec). No post has status error. Buffer last refreshed the numbers at about 5:53am on 20 December, so the posts of 19 Dec and sim-65-roof have early readings and the four newest have none.
+
+| Rank | Post | Kind | Sent (Sydney) | Views | Likes | Comments | Shares | Avg watch |
+|---|---|---|---|---|---|---|---|---|
+| 1 | sim-63-nails (How long would your fingernails get if you never cut them?) | simulation | 18 Dec 12:55am | 196 | 4 | 0 | 0 | 10.1 s of 48 s |
+| 2 | sim-59-sleep (How many years of your life will you spend asleep?) | simulation | 16 Dec 12:05am | 192 | 2 | 0 | 0 | 8.8 s of 51 s |
+| 3 | studycrest-95-fix-chemistry-heat-kilograms | ad, fix | 19 Dec 6:03am | 186 | 0 | 0 | 0 | 2.8 s of 34 s (early) |
+| 4 | sim-62-dna (How long is all the DNA in your body?) | simulation | 17 Dec 6:03pm | 185 | 8 | 1 | 0 | 8.8 s of 55 s |
+| 5 | sim-58-pool (Could you drink a whole swimming pool in a lifetime?) | simulation | 15 Dec 6:02pm | 185 | 2 | 0 | 0 | 12.3 s of 49 s |
+| 6 | sim-60-bike (How many times does your bike wheel turn on the way to school?) | simulation | 16 Dec 6:02pm | 184 | 2 | 0 | 0 | 8.0 s of 48 s |
+| 7 | studycrest-91-fix-accounting-inventory-cents | ad, fix | 17 Dec 6:02am | 181 | 1 | 0 | 0 | 3.1 s of 35 s |
+| 8 | sim-64-words (How many words will you say in your life?) | simulation | 19 Dec 6:02pm | 178 | 6 | 1 | 1 | 9.7 s of 49 s (early) |
+| 9 | sim-61-steps (How far will you walk in your lifetime?) | simulation | 17 Dec 12:06am | 173 | 1 | 0 | 0 | 8.0 s of 48 s |
+| 10 | studycrest-82-fix-nursing-weight-grams | ad, fix | 15 Dec 6:02am | 173 | 0 | 0 | 0 | 2.8 s of 33 s |
+| 11 | sim-57-paper (What if you folded a sheet of paper 42 times?) | simulation | 15 Dec 12:04am | 172 | 1 | 0 | 0 | 7.4 s of 51 s |
+| 12 | sim-56-hair (How far does your hair grow in a year?) | simulation | 14 Dec 6:03pm | 172 | 5 | 0 | 2 | 9.7 s of 50 s |
+| 13 | studycrest-78-fix-physics-wave-night-before | ad, fix | 14 Dec 12:01pm | 171 | 5 | 0 | 0 | 2.7 s of 32 s |
+| 14 | studycrest-87-fix-finance-present-value | ad, fix | 16 Dec 12:02pm | 162 | 3 | 0 | 0 | 2.9 s of 35 s |
+| 15 | sim-55-blink (How long are your eyes shut from blinking each day?) | simulation | 14 Dec 12:04am | 159 | 3 | 0 | 0 | 8.5 s of 56 s |
+| 16 | studycrest-77-fix-chemistry-gas-kelvin | ad, fix | 14 Dec 6:02am | 138 | 2 | 0 | 0 | 2.6 s of 33 s |
+| 17 | sim-65-roof (How much rain just landed on your roof?) | simulation | 20 Dec 12:03am | 129 | 9 | 0 | 0 | 8.7 s of 46 s (early) |
+| 18 | studycrest-92-fix-maths-map-scale-night-before | ad, fix | 17 Dec 12:01pm | 122 | 0 | 0 | 0 | 2.1 s of 33 s |
+| 19 | studycrest-86-fix-economics-night-before | ad, fix | 16 Dec 6:02am | 113 | 0 | 0 | 0 | 3.0 s of 33 s |
+| 20 | studycrest-96-fix-physics-momentum-grams | ad, fix | 19 Dec 12:02pm | 93 | 0 | 0 | 0 | 1.4 s of 33 s (early) |
+| 21 | studycrest-83-fix-engineering-torque-cm | ad, fix | 15 Dec 12:01pm | 87 | 1 | 0 | 0 | 1.9 s of 32 s |
+| – | sim-67-breaths (How many breaths will you take in your life?) | simulation | 21 Dec 12:03am | no reading yet | | | | |
+| – | studycrest-100-fix-engineering-density-volume | ad, fix | 20 Dec 12:01pm | no reading yet | | | | |
+| – | sim-66-flashes (How many times will lightning flash during this video?) | simulation | 20 Dec 6:02pm | no reading yet | | | | |
+| – | studycrest-99-fix-nursing-syrup-night-before | ad, fix | 20 Dec 6:01am | no reading yet | | | | |
+
+### What it says
+- Fix ads against simulations, posts sent before 19 Dec (settled readings): 8 fix ads had 87 to 181 views (middle value 150) and 9 simulations had 159 to 196 (middle value 184). Last week the middles were 183 and 169.5, so the ads slipped and the simulations edged up; nothing passed 200 views, and the ceiling still looks like the account's reach.
+- Watch time: fix ads 1.9 to 3.1 s (middle 2.8 s, down from 3.2 s); simulations 7.4 to 12.3 s (middle 8.8 s, up from 8.5 s).
+- Likes: 28 on the 9 settled simulations (1.7% of views, down from 3.1%), 12 on the 8 settled fix ads (1.0%, down from 1.2%). The week's two comments and three shares were all on simulations (DNA, words; hair, words).
+- Best simulations: fingernails (196 views, 10.1 s), a lifetime asleep (192), DNA (185 views, 8 likes and a comment), the swimming pool (185 views and the longest watch of the week, 12.3 s). On early readings the rain on your roof has the most likes of the week (9 from 129 views). All are everyday things or your own body added up to a number; the body ones (nails, DNA, hair, words) drew the likes, comments and shares.
+- Best ads: accounting, cost left in cents (181), nursing, weight left in grams (173), physics wave night-before (171 views and 5 of the ads' 12 likes). Weakest: engineering torque (87), economics night-before (113), maths map scale (122). Night-before ads were three of the four weakest settled ads last week and two of the three weakest this week.
+- Voice: every video sent this week was read by Kokoro, because no run had the Gemini key (~/.gemini_tts_key was missing and the prompt does not carry it). So there is still no reading on the Algieba narrator Max picked on 13 Dec.
+
+### Changes to the plan
+- Simulations: keep to everyday and body numbers added up, with the personal number in the hook. Tonight's is the fall from a plane at cruising height (you, a stopwatch, and a twist). Three ideas added in that vein: what a year of charging your phone costs, how much water a year of showers uses, and how much sunlight lands on your roof in a day.
+- Real events stay in the plan but keep going after the what-ifs with a personal number while reach is this low.
+- Ads: keep the unit-slip check ads with an absurd wrong answer and keep rotating subjects, but rest the "night before" framing for a while: use the other problems (silly slips, not knowing why an answer is wrong) until a night-before ad earns its place back. Tonight's is a silly slip in economics (the × 100 dropped from real GDP, $4 billion where the answer is $400 billion).
+- Worth the owner's attention: (1) the Gemini key has not reached any run this week, so every video is in the fallback voice; (2) views have now sat between about 90 and 240 for three full weeks whatever the kind, subject or hook.

@@ -572,8 +572,7 @@
    "hook": "You step out of an airliner at cruising height. How long until you reach the ground? Work it out from the height and the fastest speed the air lets you fall",
    "setting": "The open sky above a patchwork of fields and a coastline, with an altitude tape on the side and a stopwatch running",
    "the surprising true point": "You do not keep speeding up: air resistance holds a falling person at a steady top speed of a few hundred kilometres an hour, so the fall takes minutes, not seconds; cruising height and terminal speed must be sourced and stated when the video is made",
-   "status": "making",
-   "claimed_at": "2026-12-21T01:24:00+11:00"
+   "status": "made"
   },
   {
    "title": "Would a lifetime of drinking water fill a swimming pool?",
@@ -621,8 +620,7 @@
    "hook": "You talk every single day. Add up every word you'll ever say: how many is that? Work it out from one day",
    "setting": "A school corridor and a kitchen table with speech bubbles piling up into a mountain of words, then a shelf of books for scale",
    "the surprising true point": "A study that recorded people through the day found an average of about sixteen thousand words a day, so a lifetime comes to hundreds of millions of words, enough to fill thousands of books; the daily figure and a typical book length must be sourced (for example Mehl et al., Science 2007) when the video is made",
-   "status": "made",
-   "file": "sim-64-words.mp4"
+   "status": "made"
   },
   {
    "title": "How long would your fingernails get if you never cut them?",
@@ -638,8 +636,7 @@
    "hook": "A storm cloud empties over your house. How much water just landed on your roof? Work it out from the depth of rain and the size of the roof",
    "setting": "A suburban house in a downpour, with the rain gauge in the garden and the gutters running, then the same water stacked as bottles and weighed against a car",
    "the surprising true point": "A centimetre of rain sounds like nothing, but spread over a whole roof it is well over a thousand litres, more than a tonne of water; the roof area and rainfall depth must be stated as an example and the sum (area × depth) run when the video is made",
-   "status": "made",
-   "file": "sim-65-roof.mp4"
+   "status": "made"
   },
   {
    "title": "How many breaths will you take in your lifetime?",
@@ -647,8 +644,7 @@
    "hook": "You are breathing right now without thinking about it. How many breaths will you take in your whole life? Work it out from one minute",
    "setting": "A bedroom at night with a sleeper's chest rising and falling, then the breaths drawn as puffs filling a hot-air balloon and a stadium",
    "the surprising true point": "At a resting rate of a dozen or so breaths a minute it comes to hundreds of millions of breaths, and the air you move would fill a huge volume; the resting rate and the volume of one breath must be sourced from a physiology reference when the video is made",
-   "status": "made",
-   "file": "sim-67-breaths"
+   "status": "made"
   },
   {
    "title": "If you took all the salt out of the sea, how deep would it bury the land?",
@@ -672,8 +668,31 @@
    "hook": "Somewhere on Earth, lightning is flashing right now. How many flashes will there be before this video ends? Work it out from one second",
    "setting": "The whole Earth from space at night with storms sparkling over the tropics, a counter running, then one storm seen from a hillside",
    "the surprising true point": "Satellites that count lightning from orbit put the worldwide rate at dozens of flashes every second, so thousands happen in under a minute and millions every day, most of them over land in the tropics; the rate must be taken from the satellite studies (NASA) when the video is made",
-   "status": "made",
-   "file": "sim-66-flashes.mp4"
+   "status": "made"
+  },
+  {
+   "title": "What does it cost to charge your phone for a whole year?",
+   "kind": "what-if",
+   "hook": "You charge your phone every night. What does a whole year of charging cost you? Work it out from the battery's size",
+   "setting": "A bedside table at night with a phone on charge, then a year of nights flicking past and an electricity meter beside a kettle for scale",
+   "the surprising true point": "Far less than people guess: a phone battery holds only a few watt-hours, so a year of nightly charges is a handful of kilowatt-hours, about what a kettle uses in a few days; the battery size and a price per kilowatt-hour must be sourced and stated when the video is made",
+   "status": "planned"
+  },
+  {
+   "title": "How much water do your showers use in a year?",
+   "kind": "what-if",
+   "hook": "One shower a day, every day. How much water is that in a year? Work it out from the flow of the shower head",
+   "setting": "A bathroom with a running shower and a bucket filling under it, then a backyard swimming pool and a row of water tanks for scale",
+   "the surprising true point": "A few litres a minute sounds small, but times the minutes and the days it comes to tens of thousands of litres a year, enough to fill a backyard pool; the flow rate must come from an official water-efficiency source when the video is made",
+   "status": "planned"
+  },
+  {
+   "title": "How much sunlight lands on your roof in one day?",
+   "kind": "what-if",
+   "hook": "The Sun shines on your roof all day. How much energy lands on it? Work it out, then compare it with what your home uses",
+   "setting": "A suburban house under a clear sky with the Sun arcing over it, a square metre marked on the roof and a power meter running",
+   "the surprising true point": "On a clear day far more energy falls on an ordinary roof than the home under it uses; the sunlight per square metre and the household use must come from official sources when the video is made, and the film must say panels only catch part of it",
+   "status": "planned"
   }
  ]
 }
