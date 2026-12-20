@@ -925,6 +925,25 @@ FIX = {
             ("Real GDP? Four hundred billion dollars!", "reveal", "final", "Real GDP? $400 billion!"),
             ("Caught on the line where it happened.", "explain", "result")] + OFFER,
     hook_caption="One step missing, and the whole answer's gone? 😩", hashtags="#economics #economicsstudent #gdp"),
+ # problem: not knowing what will be on the test. subject: physics. Test Predictor's real screens (the sample test: 10 questions, 22 marks, 35 minutes;
+ # 6 + 10 + 6 = 22 marks), told as six topics on the notice and no idea which to revise. The notice lists six topics: forces, Newton's laws, friction, momentum, energy, impulse.
+ "physics-what-to-revise": dict(kind="screens", tag="PHYSICS · TEST PREDICTOR", problem="not knowing what will be on the test", subject="physics",
+    notice=("Year 11 Physics", "Module 2: Dynamics", ["In class, next Wednesday", "10 questions · 22 marks · 35 minutes", "Forces, Newton's laws, friction,", "momentum, energy and impulse"]),
+    doubt="which topic first?",
+    hook=Q3("Test next week.", "What do you", "even revise?"), cover=("Test next week.", "What do you", "even revise?"), cover_hand="Six topics...", hook_marks="?",
+    heads=dict(problem=("Six topics on the notice.", "Which ones do you revise?"), check=("Test Predictor builds", "a practice test to match."),
+               struct=("Same sections.", "Same 35 minutes."), result=("Sit it, get it marked,", "see what needs work.")),
+    script=[("A test next week, and no idea what to revise?", "hook", "hook"),
+            ("The notice lists six topics. Twenty-two marks.", "explain", "q", "The notice lists six topics. 22 marks."),
+            ("Which topic do you study first?", "explain", "doubt"),
+            ("Stop guessing. Give that notice to StudyCrest.", "explain", "scan"),
+            ("Its Test Predictor builds a practice test to match.", "explain", "match"),
+            ("Multiple choice, short answer, extended response.", "explain", "sections"),
+            ("A timer gives you the same thirty-five minutes.", "explain", "timer", "A timer gives you the same 35 minutes."),
+            ("Sit it with your pen, then get it marked.", "explain", "mark"),
+            ("Now you can see what needs work!", "reveal", "result")] + OFFER,
+    body="A test notice gives you the topics, not the questions. StudyCrest's Test Predictor writes a practice test from your test notice and a past paper: the same number of questions and marks, with new questions. Sit it against the timer, then get it marked so you can see what needs more work.",
+    hook_caption="Test next week, and no idea what to revise? 😬", hashtags="#physics #dynamics #practicetest"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
