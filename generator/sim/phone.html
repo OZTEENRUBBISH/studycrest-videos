@@ -1,0 +1,184 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// You charge your phone every night. What does a whole year of charging cost?  Told as a problem being solved: the bedroom at night with the
+// phone on charge, the battery (about 15 Wh; a 2,000 W kettle uses that in 27 s), a year of nights (15 Wh x 365 = 5,475 Wh = 5.475 kWh, about 5.5),
+// an example price of 50 cents a kWh (on the expensive side), the sum (5.475 x $0.50 = $2.74 a year, 0.75 cents a night, shown as three $1 coins
+// with change to spare), then the twist: a 2,000 W heater uses the same 5.475 kWh in 2 h 44 min.
+// World: 1 unit = 1 m, true scale (the phone is 7.5 cm x 15.5 cm, the coins 25 mm across).
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, skyDome, overlay, capAt, proj, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/46.5/*END*/;
+const L = /*L*/[0.35, 2.161, 3.806, 6.322, 7.478, 9.415, 11.009, 14.393, 16.014, 18.6, 21.475, 24.047, 25.77, 29.151, 31.479, 33.699, 34.815, 37.759, 40.597, 43.356]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[6.27, 7.42, "Start with <em>the battery</em>."], [7.43, 9.3, "It holds about<br><em>fifteen watt-hours</em>."], [9.36, 10.95, "Sounds like a lot?<br><em>It isn't.</em>"], [10.96, 13.88, "An electric kettle uses that<br>in about <em>thirty seconds</em>."], [14.34, 15.95, "Now fill it <em>every night</em><br>for a year."], [15.96, 18.39, "<em>Fifteen</em> times <em>three hundred<br>and sixty-five</em>."], [18.55, 20.96, "That's about<br><em>5.5 kilowatt-hours</em>."], [21.43, 23.99, "Let's say power costs<br><em>fifty cents</em> a kilowatt-hour."], [24.0, 25.56, "That's on the<br><em>expensive side</em>."], [25.72, 28.55, "Now multiply <em>5.5</em><br>by <em>fifty cents</em>."], [29.1, 31.17, "<em>Under three dollars.</em><br>For the whole year!"], [31.43, 33.09, "That's less than<br><em>one cent a night</em>."], [33.65, 34.75, "And here's <em>the twist</em>."], [34.77, 37.55, "A small heater burns that much<br>in <em>under three hours</em>."], [37.71, 40.09, "Your phone's <em>whole year</em>.<br>One chilly evening."], [40.55, 42.85, "A year of charging costs<br><em>less than a coffee</em>."]]/*END*/;
+const WH = 15, NIGHTS = 365, YEAR_WH = WH * NIGHTS, KWH = YEAR_WH / 1000, PRICE = 0.5, COST = KWH * PRICE, KETTLE_W = 2000, KETTLE_S = WH / KETTLE_W * 3600, HEATER_W = 2000, HEATER_H = KWH / (HEATER_W / 1000);
+if (YEAR_WH !== 5475 || KWH !== 5.475 || COST.toFixed(2) !== '2.74' || KETTLE_S !== 27 || Math.abs(HEATER_H - 2.7375) > 1e-9 || Math.round(HEATER_H * 60) !== 164 || (COST / 365 * 100).toFixed(2) !== '0.75') throw new Error('sum is wrong');
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const CLEAN = new URLSearchParams(location.search).get('clean') === '1';
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:800px;padding:24px 30px 22px;border-radius:26px;background:rgba(8,12,30,.82);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:8px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:45px;line-height:1.32;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.62);border-radius:26px;padding:14px 0 18px}
+  #title{background:rgba(8,12,30,.55);border-radius:30px;padding:18px 0 26px}
+  .lab{background:rgba(8,12,30,.74);border-radius:16px;padding:8px 18px 10px;text-align:center}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.8),rgba(8,12,30,.55) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html, cls) => { const d = document.createElement('div'); d.id = id; if (cls) d.className = cls; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const HERO = { skin: 0xe0ac7e, shirt: 0xf2c94c, pants: 0x1e3aa8, hair: 0x2b1b12, shorts: false, shoe: 0xf5f5f5 };
+
+// =====================================================  the bedroom (1 unit = 1 m)
+const world = new THREE.Scene(); world.background = new THREE.Color(0x0b0e1c);
+const cam = new THREE.PerspectiveCamera(50, W / H, 0.02, 60);
+const hemi = new THREE.HemisphereLight(0x9fb2e8, 0x3a3550, 1.0); world.add(hemi);
+const key = new THREE.DirectionalLight(0xffd9a0, 1.7); key.castShadow = true; key.shadow.mapSize.set(4096, 4096); world.add(key); world.add(key.target);
+const KD = V(0.35, 1, 0.55).normalize();
+function keyFit(c, r) { key.target.position.copy(c); key.position.copy(c).addScaledVector(KD, r * 3 + 8); Object.assign(key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: r * 6 + 20 }); key.shadow.camera.updateProjectionMatrix(); key.shadow.bias = -0.0004; key.shadow.normalBias = r * 0.004; }
+const nos = (m) => { m.castShadow = false; return m; };
+const cyl = (r1, r2, h, color, x, y, z, opt, n = 20) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, n), mat(color, opt)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; };
+// floor, walls, skirting
+world.add(nos(box(9, 0.1, 8, 0xa9825c, 0, -0.05, 0))); for (let i = -9; i <= 9; i++) world.add(nos(box(0.012, 0.004, 8, 0x8a6847, i * 0.45, 0.002, 0)));
+world.add(nos(box(9, 2.9, 0.1, 0x3f4f7e, 0, 1.45, -2.05))); world.add(nos(box(0.1, 2.9, 8, 0x384873, -2.65, 1.45, 0))); world.add(nos(box(0.1, 2.9, 8, 0x384873, 2.65, 1.45, 0)));
+world.add(nos(box(5.3, 0.1, 0.03, 0xe9e4d8, 0, 0.05, -1.99))); world.add(nos(box(0.03, 0.1, 8, 0xe9e4d8, -2.59, 0.05, 0)));
+{ const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.015, 40), mat(0xd9694f)); rug.position.set(-0.2, 0.008, 0.1); rug.receiveShadow = true; world.add(rug); const r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.017, 40), mat(0xf0d9a8)); r2.position.set(-0.2, 0.009, 0.1); r2.receiveShadow = true; world.add(r2); }
+// the window on the back wall: the sky outside, a moon or a sun, curtains
+const WIN = V(0.45, 1.55, -1.99); const glassM = new THREE.MeshBasicMaterial({ color: 0x1a2550 }); const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.15), glassM); glass.position.copy(WIN); world.add(glass);
+const orbM = new THREE.MeshBasicMaterial({ color: 0xf4f1dc }); const orb = new THREE.Mesh(new THREE.CircleGeometry(0.1, 28), orbM); world.add(orb);
+const starM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true }); { const R = rng(7); for (let i = 0; i < 26; i++) { const s = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.012), starM); s.position.set(WIN.x + (R() - 0.5) * 1.4, WIN.y + (R() - 0.5) * 1.05, WIN.z + 0.002); world.add(s); } }
+for (const [w, h, x, y] of [[1.62, 0.06, 0, 0.6], [1.62, 0.06, 0, -0.6], [0.06, 1.2, 0.78, 0], [0.06, 1.2, -0.78, 0], [0.035, 1.15, 0, 0], [1.5, 0.035, 0, 0]]) world.add(nos(box(w, h, 0.05, 0xf4f1ea, WIN.x + x, WIN.y + y, WIN.z + 0.02)));
+world.add(nos(box(1.8, 0.05, 0.16, 0xf4f1ea, WIN.x, WIN.y - 0.65, WIN.z + 0.07))); world.add(nos(box(2.2, 0.04, 0.04, 0x6b4a32, WIN.x, WIN.y + 0.78, WIN.z + 0.08)));
+for (const s of [-1, 1]) for (let i = 0; i < 4; i++) world.add(nos(box(0.085, 1.62, 0.05, i % 2 ? 0xd9694f : 0xc4573f, WIN.x + s * (0.82 + i * 0.085), WIN.y - 0.05, WIN.z + 0.07 + (i % 2) * 0.012)));
+// the bed, with you asleep in it
+const BED = V(-1.95, 0, -0.9);
+world.add(box(1.16, 0.3, 2.06, 0x6b4a32, BED.x, 0.15, BED.z)); world.add(box(1.08, 0.2, 2.0, 0xf4f1ea, BED.x, 0.4, BED.z)); world.add(box(1.2, 1.0, 0.08, 0x5a3d28, BED.x, 0.5, -1.96));
+world.add(box(0.72, 0.13, 0.42, 0xffffff, BED.x, 0.56, -1.68)); world.add(box(1.12, 0.16, 1.42, 0x2f56d6, BED.x, 0.53, BED.z + 0.28)); world.add(box(1.12, 0.165, 0.2, 0xe9eefc, BED.x, 0.531, BED.z - 0.42));
+const sleeper = new THREE.Group(); sleeper.add(box(0.26, 0.2, 0.28, HERO.skin, 0, 0, 0)); sleeper.add(box(0.28, 0.16, 0.12, HERO.hair, 0, 0.03, -0.12)); sleeper.add(box(0.5, 0.2, 0.9, 0x2a4fc8, 0, -0.02, 0.62)); sleeper.position.set(BED.x, 0.68, -1.62); shadowAll(sleeper); world.add(sleeper);
+// the bedside table: lamp, phone on charge, cable to the socket
+const TB = V(-1.02, 0.5, -1.7);
+world.add(box(0.56, 0.5, 0.46, 0x8a6847, TB.x, 0.25, TB.z)); world.add(box(0.6, 0.03, 0.5, 0x6b4a32, TB.x, 0.5, TB.z)); world.add(nos(box(0.46, 0.16, 0.012, 0x775a3d, TB.x, 0.34, TB.z + 0.232))); world.add(nos(box(0.07, 0.025, 0.03, 0xffd64a, TB.x, 0.34, TB.z + 0.245)));
+const TOP = 0.516;
+const lampShade = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.15, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe2a8, side: THREE.DoubleSide }));
+{ const lx = TB.x - 0.17, lz = TB.z - 0.1; world.add(cyl(0.06, 0.07, 0.025, 0x3a3f47, lx, TOP + 0.012, lz)); world.add(cyl(0.012, 0.012, 0.22, 0x3a3f47, lx, TOP + 0.13, lz)); lampShade.position.set(lx, TOP + 0.3, lz); world.add(lampShade); }
+const lampGlow = new THREE.PointLight(0xffc880, 0.5, 4, 2); lampGlow.position.set(TB.x - 0.17, TOP + 0.3, TB.z - 0.1); world.add(lampGlow);
+const PH = V(TB.x + 0.07, TOP, TB.z + 0.06), PW = 0.075, PL = 0.155;
+const phone = new THREE.Group(); phone.position.copy(PH); phone.rotation.y = 0.22; world.add(phone);
+phone.add(box(PW, 0.008, PL, 0x15171c, 0, 0.004, 0));
+const scr = document.createElement('canvas'); scr.width = 300; scr.height = 620; const sx = scr.getContext('2d'); const scrT = new THREE.CanvasTexture(scr); scrT.colorSpace = THREE.SRGBColorSpace; scrT.anisotropy = 8;
+{ const s = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.006, PL - 0.006), new THREE.MeshBasicMaterial({ map: scrT })); s.rotation.x = -Math.PI / 2; s.position.y = 0.0085; phone.add(s); }
+let scrK = ''; function screen(p, big) { const k = Math.round(p * 100) + '|' + big; if (k === scrK) return; scrK = k; const g = sx.createLinearGradient(0, 0, 0, 620); g.addColorStop(0, '#101a3c'); g.addColorStop(1, '#060a18'); sx.fillStyle = g; sx.fillRect(0, 0, 300, 620);
+  sx.strokeStyle = '#ffffff'; sx.lineWidth = 9; sx.lineJoin = 'round'; sx.strokeRect(70, 170, 160, 290); sx.fillStyle = '#ffffff'; sx.fillRect(118, 146, 64, 22);
+  const hgt = 270 * clamp(p); sx.fillStyle = p > 0.25 ? '#3ddc6a' : '#ffb020'; sx.fillRect(80, 450 - hgt, 140, hgt);
+  sx.fillStyle = '#ffd64a'; sx.beginPath(); sx.moveTo(165, 235); sx.lineTo(120, 325); sx.lineTo(150, 325); sx.lineTo(135, 395); sx.lineTo(182, 300); sx.lineTo(152, 300); sx.closePath(); sx.fill(); sx.strokeStyle = '#0a1020'; sx.lineWidth = 4; sx.stroke();
+  sx.fillStyle = '#ffffff'; sx.textAlign = 'center'; sx.font = '700 64px Inter, Arial'; sx.fillText(Math.round(p * 100) + '%', 150, 545); sx.font = '600 30px Inter, Arial'; sx.fillStyle = '#b9c8f0'; sx.fillText(big ? 'full = 15 Wh' : 'Charging', 150, 100); scrT.needsUpdate = true; }
+{ const a = phone.rotation.y, bx = PH.x + Math.sin(a) * (PL / 2 + 0.012), bz = PH.z + Math.cos(a) * (PL / 2 + 0.012); const plug = box(0.012, 0.006, 0.024, 0xf4f4f0, bx, TOP + 0.005, bz); plug.rotation.y = a; world.add(plug);
+  const pts = [V(bx + 0.004, TOP + 0.004, bz + 0.012), V(bx + 0.05, TOP + 0.004, bz + 0.07), V(TB.x + 0.24, TOP + 0.004, TB.z + 0.2), V(TB.x + 0.3, TOP - 0.02, TB.z + 0.05), V(TB.x + 0.34, 0.33, -1.9), V(TB.x + 0.36, 0.3, -1.97)];
+  const cb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.0022, 6), mat(0xf4f4f0)); cb.castShadow = true; world.add(cb);
+  world.add(nos(box(0.09, 0.13, 0.012, 0xf4f4f0, TB.x + 0.36, 0.3, -1.994))); world.add(box(0.04, 0.045, 0.03, 0xffffff, TB.x + 0.36, 0.3, -1.975)); }
+// three one-dollar coins (25 mm) and a coffee
+const coins = []; for (let i = 0; i < 3; i++) { const c = cyl(0.0125, 0.0125, 0.003, 0xe0b23c, PH.x + 0.062 + (i === 2 ? 0.014 : i * 0.03), TOP + 0.0015 + (i === 2 ? 0.003 : 0), PH.z + 0.03 + (i === 2 ? -0.002 : i * 0.006), { metalness: 0.75, roughness: 0.35, emissive: 0x6b4c08, emissiveIntensity: 0.5 }, 28); world.add(c); coins.push(c); }
+const coffee = new THREE.Group(); coffee.add(cyl(0.04, 0.032, 0.095, 0xf7f4ee, 0, 0.0475, 0)); coffee.add(cyl(0.035, 0.035, 0.004, 0x5a3520, 0, 0.094, 0)); { const hd = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.007, 8, 18), mat(0xf7f4ee)); hd.position.set(0.045, 0.05, 0); hd.castShadow = true; coffee.add(hd); } coffee.position.set(PH.x + 0.16, TOP, PH.z - 0.1); world.add(coffee);
+// the desk: kettle, laptop, books, chair
+const DK = V(1.75, 0.76, -1.62);
+world.add(box(1.4, 0.05, 0.66, 0xd9c7a3, DK.x, 0.735, DK.z)); for (const [a, b] of [[-0.64, -0.27], [0.64, -0.27], [-0.64, 0.27], [0.64, 0.27]]) world.add(box(0.05, 0.71, 0.05, 0x8a6847, DK.x + a, 0.355, DK.z + b));
+const KT = V(DK.x - 0.35, DK.y, DK.z + 0.02); const kettle = new THREE.Group(); kettle.position.copy(KT); world.add(kettle);
+{ kettle.add(cyl(0.085, 0.09, 0.02, 0x2a2d33, 0, 0.01, 0)); kettle.add(cyl(0.07, 0.085, 0.2, 0xcfd6de, 0, 0.12, 0, { metalness: 0.6, roughness: 0.3 })); kettle.add(cyl(0.05, 0.07, 0.025, 0x2a2d33, 0, 0.232, 0)); kettle.add(cyl(0.014, 0.014, 0.02, 0x2a2d33, 0, 0.255, 0));
+  const sp = box(0.05, 0.035, 0.04, 0xcfd6de, -0.085, 0.2, 0, { metalness: 0.6, roughness: 0.3 }); sp.rotation.z = 0.5; kettle.add(sp); kettle.add(box(0.022, 0.17, 0.03, 0x2a2d33, 0.115, 0.13, 0)); kettle.add(box(0.05, 0.022, 0.03, 0x2a2d33, 0.092, 0.21, 0)); kettle.add(box(0.05, 0.022, 0.03, 0x2a2d33, 0.092, 0.05, 0)); }
+const kLed = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.012), new THREE.MeshBasicMaterial({ color: 0x2255ff })); kLed.position.set(KT.x + 0.118, KT.y + 0.06, KT.z + 0.018); world.add(kLed);
+const steam = []; { const R = rng(12); for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.022, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false })); m.userData = { o: R(), dx: (R() - 0.5) * 0.06, dz: (R() - 0.5) * 0.06 }; world.add(m); steam.push(m); } }
+{ world.add(box(0.34, 0.016, 0.24, 0x9aa3ad, DK.x + 0.2, DK.y + 0.008, DK.z + 0.05)); const lid = box(0.34, 0.22, 0.012, 0x7d8794, DK.x + 0.2, DK.y + 0.115, DK.z - 0.08); lid.rotation.x = -0.25; world.add(lid);
+  let y = DK.y; for (const [c, w] of [[0x2f56d6, 0.24], [0xe2574c, 0.22], [0x2bb673, 0.25], [0xf2c94c, 0.2]]) { const b = box(w, 0.035, 0.17, c, DK.x + 0.55, y + 0.0175, DK.z - 0.1); b.rotation.y = (y * 37 % 1 - 0.5) * 0.5; world.add(b); y += 0.035; }
+  world.add(cyl(0.035, 0.03, 0.1, 0x34495e, DK.x - 0.05, DK.y + 0.05, DK.z - 0.2)); for (let i = 0; i < 3; i++) { const p = box(0.008, 0.15, 0.008, [0xe2574c, 0xf2c94c, 0x2f56d6][i], DK.x - 0.06 + i * 0.012, DK.y + 0.13, DK.z - 0.2); p.rotation.z = (i - 1) * 0.15; world.add(p); }
+  world.add(box(0.44, 0.05, 0.44, 0x34495e, DK.x + 0.15, 0.46, DK.z + 0.62)); world.add(box(0.44, 0.5, 0.05, 0x34495e, DK.x + 0.15, 0.74, DK.z + 0.84)); for (const [a, b] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) world.add(box(0.04, 0.44, 0.04, 0x2a2d33, DK.x + 0.15 + a, 0.22, DK.z + 0.62 + b)); }
+// shelf, posters and a clock on the walls
+{ world.add(box(1.1, 0.04, 0.2, 0x6b4a32, 1.85, 1.75, -1.9)); let x = 1.4; const R = rng(5); for (let i = 0; i < 9; i++) { const w = 0.04 + R() * 0.04, h = 0.2 + R() * 0.1; world.add(box(w, h, 0.15, [0x2f56d6, 0xe2574c, 0x2bb673, 0xf2c94c, 0x9b59b6, 0xf2994a][i % 6], x + w / 2, 1.77 + h / 2, -1.9)); x += w + 0.006; }
+  const g = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09, 1), mat(0x2f86c9)); g.position.set(2.25, 1.9, -1.9); g.castShadow = true; world.add(g); world.add(cyl(0.04, 0.05, 0.03, 0x6b4a32, 2.25, 1.785, -1.9));
+  world.add(nos(box(0.5, 0.7, 0.012, 0xf2c94c, -1.1, 1.6, -1.992))); world.add(nos(box(0.42, 0.3, 0.014, 0x2f56d6, -1.1, 1.72, -1.99))); world.add(nos(box(0.42, 0.05, 0.014, 0x34495e, -1.1, 1.46, -1.99))); world.add(nos(box(0.3, 0.05, 0.014, 0x34495e, -1.16, 1.37, -1.99)));
+  const cf = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.03, 30).rotateX(Math.PI / 2), mat(0xf4f1ea)); cf.position.set(-0.45, 2.2, -1.985); world.add(cf); const cr = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.014, 8, 30), mat(0x34495e)); cr.position.set(-0.45, 2.2, -1.97); world.add(cr); }
+const hHand = nos(box(0.016, 0.09, 0.006, 0x1a1d24, 0, 0.045, 0)), mHand = nos(box(0.011, 0.13, 0.006, 0x1a1d24, 0, 0.065, 0)); const hPiv = new THREE.Group(), mPiv = new THREE.Group(); hPiv.add(hHand); mPiv.add(mHand); for (const p of [hPiv, mPiv]) { p.position.set(-0.45, 2.2, -1.965); world.add(p); }
+// the heater: a 2,000 W panel heater with glowing bars
+const HT = V(0.25, 0, -1.2); const heater = new THREE.Group(); heater.position.copy(HT); heater.rotation.y = 0.25; world.add(heater);
+const barM = new THREE.MeshBasicMaterial({ color: 0x3a2a26 }); { heater.add(box(0.66, 0.46, 0.12, 0xe9e6df, 0, 0.3, 0)); heater.add(box(0.6, 0.38, 0.02, 0x2a2d33, 0, 0.3, 0.056)); for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.028, 0.02), barM); b.position.set(0, 0.17 + i * 0.085, 0.066); heater.add(b); }
+  for (let i = 0; i < 7; i++) heater.add(nos(box(0.006, 0.38, 0.006, 0x8a8f98, -0.27 + i * 0.09, 0.3, 0.08))); for (const s of [-1, 1]) heater.add(box(0.05, 0.07, 0.22, 0x2a2d33, s * 0.26, 0.035, 0)); heater.add(box(0.05, 0.03, 0.03, 0xe2574c, 0.27, 0.56, 0)); shadowAll(heater); heater.traverse(o => { if (o.material === barM) o.castShadow = false; }); }
+const heatGlow = new THREE.PointLight(0xff6a2a, 0, 3.5, 2); heatGlow.position.set(HT.x + 0.1, 0.4, HT.z + 0.45); world.add(heatGlow);
+const hero = person(rng(2), 'stand', HERO); hero.position.set(HT.x + 1.25, 0, HT.z + 0.5); hero.rotation.y = -Math.PI / 2 - 0.3; world.add(hero);
+const post = makePost(renderer, world, cam, { bloom: 0.32, bloomThreshold: 0.9, bloomRadius: 0.7, sat: 1.14, con: 1.05, warm: 0.02 });
+
+// =====================================================  timeline
+const T = { bat: L[3] - 0.3, ket: L[6] - 0.3, year: L[7] - 0.3, price: L[10] - 0.3, twist: L[15] - 0.3, fin: L[18] - 0.3, end: L[19] - 0.25 };
+function camPath(keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); return l; }
+const NIGHT = new THREE.Color(0x16224e), DAYC = new THREE.Color(0x8fd0ff), DUSK = new THREE.Color(0xff9a5c), _c = new THREE.Color();
+let S = { night: 0, wh: 0, secs: 0, mins: 0, shot: '', day: 0 };
+function frame(t) {
+  const shot = t < T.bat ? 'room' : t < T.ket ? 'bat' : t < T.year ? 'ket' : t < T.price ? 'year' : t < T.twist ? 'price' : t < T.fin ? 'twist' : 'fin'; S.shot = shot;
+  // the year: 365 nights counted while day and night flick past the window
+  const yu = easeIO(seg(t, L[7] + 0.5, L[9] - 0.1)); S.night = shot === 'year' ? Math.max(1, Math.round(NIGHTS * yu)) : 0; const cyc = yu * 9; const day = shot === 'year' && yu > 0 && yu < 1 ? smooth(0.5 - 0.5 * Math.cos(cyc * Math.PI * 2)) : 0; S.day = day;
+  _c.copy(NIGHT).lerp(DUSK, clamp(1 - Math.abs(day - 0.35) / 0.3) * 0.7).lerp(DAYC, smooth(seg(day, 0.35, 0.9))); glassM.color.copy(_c); starM.opacity = 1 - seg(day, 0.05, 0.3);
+  const ang = shot === 'year' ? cyc * Math.PI * 2 : 0.6 + t * 0.004; orb.position.set(WIN.x + 0.42 * Math.cos(ang * 0.5 + 0.4), WIN.y + 0.2 + 0.2 * Math.sin(ang * 0.5 + 0.4), WIN.z + 0.004); orbM.color.set(day > 0.5 ? 0xfff3b0 : 0xf4f1dc); orb.scale.setScalar(day > 0.5 ? 1.25 : 1);
+  hemi.intensity = lerp(1.0, 2.3, day); hemi.color.set(0x9fb2e8).lerp(_c.set(0xffffff), day); key.intensity = lerp(1.7, 2.6, day); key.color.set(0xffd9a0).lerp(_c.set(0xfff6e6), day);
+  lampShade.material.color.set(0xffe2a8).lerp(_c.set(0x9a8f7a), day); lampGlow.intensity = lerp(0.5, 0, day);
+  // the battery on the phone's screen
+  let p = 1; if (shot === 'room') p = 0.22 + 0.1 * seg(t, 0, T.bat); else if (shot === 'bat') p = easeIO(seg(t, L[4] + 0.2, L[4] + 1.9)); else if (shot === 'year') p = yu >= 1 ? 1 : (cyc % 1); S.wh = Math.round(WH * p); screen(p, shot === 'bat' || shot === 'ket');
+  // the kettle: 27 seconds
+  const ku = seg(t, L[6] + 0.5, T.year - 0.5); S.secs = Math.round(KETTLE_S * ku); const boil = shot === 'ket' && ku > 0; kLed.material.color.set(boil && ku < 1 ? 0xff5a2a : 0x2255ff);
+  steam.forEach((m, i) => { const u = (t * 0.55 + m.userData.o) % 1; m.visible = boil && !CLEAN; m.position.set(KT.x - 0.1 + m.userData.dx * u * 2 - u * 0.03, KT.y + 0.23 + u * 0.38, KT.z + m.userData.dz * u * 2); m.scale.setScalar(0.5 + u * 1.9); m.material.opacity = 0.55 * Math.sin(Math.PI * u) * clamp(ku * 3); });
+  // the answer: three one-dollar coins drop beside the phone
+  coins.forEach((c, i) => { const a = shot === 'price' ? easeOut(seg(t, L[13] + 0.85 + i * 0.22, L[13] + 1.15 + i * 0.22)) : shot === 'fin' ? 1 : 0; c.visible = a > 0.001; c.position.y = TOP + 0.0015 + (i === 2 ? 0.003 : 0) + (1 - a) * 0.12; });
+  coffee.visible = shot === 'fin';
+  // the heater: the same energy in 2 h 44 min
+  const hu = easeIO(seg(t, L[16] + 0.4, L[17] + 1.2)); S.mins = Math.round(HEATER_H * 60 * hu); const hot = shot === 'twist' ? smooth(seg(t, T.twist + 0.2, T.twist + 1.2)) : 0;
+  barM.color.set(0x3a2a26).lerp(_c.set(0xff7a22), hot); heatGlow.intensity = hot * 2.2; heater.visible = shot === 'twist'; hero.visible = shot === 'twist'; sleeper.visible = shot !== 'twist';
+  const hu2 = hero.userData; hu2.pose(t * 2, 'sit'); hu2.aL.rotation.x = hu2.aR.rotation.x = -1.25 + Math.sin(t * 2.2) * 0.05; hu2.aL.rotation.z = 0.15; hu2.aR.rotation.z = -0.15;
+  const clk = shot === 'twist' ? 19 + S.mins / 60 : 23.7; hPiv.rotation.z = -clk / 12 * Math.PI * 2; mPiv.rotation.z = -(clk % 1) * Math.PI * 2;
+  if (shot === 'room') { keyFit(V(-0.3, 0.5, -0.9), 3.4); camPath([[0, V(1.55, 1.55, 2.9), V(-0.75, 0.85, -1.5), 46], [T.bat, V(1.2, 1.45, 2.3), V(-0.8, 0.8, -1.55), 46]], t); }
+  else if (shot === 'bat') { keyFit(V(PH.x, TOP, PH.z), 0.5); camPath([[T.bat, V(PH.x + 0.13, TOP + 0.47, PH.z + 0.36), V(PH.x + 0.005, TOP, PH.z - 0.005), 34], [T.ket, V(PH.x + 0.11, TOP + 0.42, PH.z + 0.32), V(PH.x + 0.005, TOP, PH.z - 0.005), 34]], t); }
+  else if (shot === 'ket') { keyFit(V(DK.x, 0.8, DK.z), 1.2); camPath([[T.ket, V(KT.x - 0.28, KT.y + 0.42, KT.z + 0.95), V(KT.x + 0.04, KT.y + 0.2, KT.z), 40], [T.year, V(KT.x - 0.22, KT.y + 0.4, KT.z + 0.85), V(KT.x + 0.04, KT.y + 0.2, KT.z), 40]], t); }
+  else if (shot === 'year') { keyFit(V(-0.3, 0.5, -0.9), 3.4); camPath([[T.year, V(0.9, 1.35, 2.5), V(-0.55, 1.0, -1.7), 50], [T.price, V(0.6, 1.3, 2.1), V(-0.55, 1.0, -1.7), 50]], t); }
+  else if (shot === 'price') { keyFit(V(PH.x, TOP, PH.z), 0.6); camPath([[T.price, V(PH.x + 0.2, TOP + 0.4, PH.z + 0.42), V(PH.x + 0.045, TOP, PH.z), 34], [T.twist, V(PH.x + 0.17, TOP + 0.34, PH.z + 0.36), V(PH.x + 0.045, TOP, PH.z), 34]], t); }
+  else if (shot === 'twist') { keyFit(V(HT.x, 0.4, HT.z + 0.4), 2.2); camPath([[T.twist, V(HT.x + 0.2, 1.3, HT.z + 4.6), V(HT.x + 0.5, 0.78, HT.z), 46], [T.fin, V(HT.x + 0.28, 1.25, HT.z + 4.3), V(HT.x + 0.5, 0.78, HT.z), 46]], t); }
+  else { keyFit(V(PH.x, TOP, PH.z), 1.0); camPath([[T.fin, V(PH.x + 0.42, TOP + 0.42, PH.z + 0.78), V(PH.x + 0.03, TOP + 0.05, PH.z - 0.05), 38], [DUR, V(PH.x + 0.5, TOP + 0.5, PH.z + 0.95), V(PH.x + 0.03, TOP + 0.07, PH.z - 0.05), 38]], t); }
+  cam.updateProjectionMatrix(); post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.bat - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.bat - 0.5, T.bat - 0.1)) : 0;
+  O.set(O.title, 'What does a <em>year</em><br>of charging<br><em>your phone</em> cost?'); O.show(O.title, ta); O.title.style.top = '420px'; O.title.style.fontSize = '80px'; O.title.style.left = '70px'; O.title.style.width = '840px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0;
+  if (t >= T.bat + 0.3 && t < T.ket) { chip = 'A typical phone battery'; cha = win(T.bat + 0.3, T.ket); }
+  else if (t >= T.ket + 0.3 && t < T.year) { chip = 'Example kettle · 2,000 watts'; cha = win(T.ket + 0.3, T.year); }
+  else if (t >= T.price + 0.3 && t < L[13] - 0.2) { chip = 'Example price · 50 cents a kWh'; cha = win(T.price + 0.3, L[13] - 0.2); }
+  else if (t >= T.twist + 0.3 && t < T.fin) { chip = 'Example heater · 2,000 watts'; cha = win(T.twist + 0.3, T.fin); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '27px'; O.chip.firstChild.style.letterSpacing = '2.5px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0; calc.style.top = '400px';
+  if (t >= L[8] - 0.2 && t < T.price) { ca2 = win(L[8] - 0.2, T.price); html = '<div class="h">Step 1 · a year of charging</div>' + row(seg(t, L[8] + 0.3, L[8] + 0.6), '15 Wh × 365 <i>nights</i>') + row(seg(t, L[8] + 1.5, L[8] + 1.8), '= 5,475 Wh') + row(seg(t, L[9] + 0.5, L[9] + 0.8), '= 5.475 kWh ≈ <b>5.5 kWh</b>'); }
+  else if (t >= L[12] - 0.2 && t < T.twist) { ca2 = win(L[12] - 0.2, T.twist); html = '<div class="h">Step 2 · the cost</div>' + row(seg(t, L[12] + 0.4, L[12] + 0.7), '5.475 kWh × $0.50 <i>a kWh</i>') + row(seg(t, L[13] + 0.1, L[13] + 0.35), '= <b>$2.74</b> for the whole year') + row(seg(t, L[14] + 0.3, L[14] + 0.6), '÷ 365 = <b>0.75 cents</b> a night'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '430px';
+  if (t >= L[4] + 0.1 && t < T.ket) { O.hudSet('Phone battery', S.wh + ' Wh', 'about 15 watt-hours\nwhen it is full'); ha = win(L[4] + 0.1, T.ket); }
+  else if (t >= L[6] + 0.3 && t < T.year) { O.hudSet('Kettle switched on', S.secs + ' s', '2,000 W for 27 s\n= 15 Wh'); ha = win(L[6] + 0.3, T.year); }
+  else if (t >= T.year + 0.3 && t < T.price) { O.hudSet('Night', fmt(S.night) + ' of 365', fmt(S.night * WH) + ' Wh so far'); ha = win(T.year + 0.3, T.price); O.hud.style.top = '700px'; }
+  else if (t >= T.price + 0.3 && t < L[12] - 0.3) { O.hudSet('Price of power', '50c a kWh', 'an example, on the\nexpensive side'); ha = win(T.price + 0.3, L[12] - 0.3); }
+  else if (t >= L[16] + 0.2 && t < T.fin) { O.hudSet('Heater running', Math.floor(S.mins / 60) + ' h ' + String(S.mins % 60).padStart(2, '0') + ' min', '2,000 W for 2 h 44 min\n= 5.475 kWh'); ha = win(L[16] + 0.2, T.fin); }
+  else if (t >= T.fin + 0.3 && t < T.end) { O.hudSet('A year of charging', '$2.74', '15 Wh a night × 365\nat 50 cents a kWh'); ha = win(T.fin + 0.3, T.end); }
+  O.show(O.hud, ha);
+  // labels pinned to things in the world
+  let lab = ''; const Lb = (v, dx, dy, a, html, w, ymin = 300, ymax = 1235) => { const q = proj(v, cam); const x = clamp(q[0] + dx, 40, 930 - w), y = clamp(q[1] + dy, ymin, ymax); return `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;width:${w}px;opacity:${clamp(a).toFixed(3)}">${html}</div>`; };
+  if (t >= L[6] + 0.6 && t < T.year) { const a = win(L[6] + 0.6, T.year); lab += Lb(V(KT.x, KT.y + 0.02, KT.z), -150, -20, a, 'Electric kettle<b>2,000 W</b>', 300); }
+  if (t >= T.year + 0.5 && t < L[8] - 0.4) { const a = win(T.year + 0.5, L[8] - 0.4); lab += Lb(PH, -120, -150, a, 'Phone on charge', 300); }
+  if (t >= L[13] + 1.5 && t < T.twist) { const a = win(L[13] + 1.5, T.twist); lab += Lb(V(PH.x + 0.08, TOP, PH.z + 0.04), -120, 70, a, 'Three $1 coins<b>with change</b>', 320, 300, 1250); }
+  if (t >= L[16] + 0.4 && t < T.fin) { const a = win(L[16] + 0.4, T.fin); lab += Lb(V(HT.x, 0.6, HT.z), -140, -170, a, 'Small heater<b>2,000 W</b>', 280); }
+  if (t >= L[18] + 0.5 && t < T.end) { const a = win(L[18] + 0.5, T.end); lab += Lb(V(PH.x + 0.16, TOP + 0.1, PH.z - 0.1), 30, -150, a, 'One coffee', 220); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, dd, k] of [[T.bat, 0.3, 0.5], [T.ket, 0.3, 0.5], [T.year, 0.3, 0.5], [T.price, 0.3, 0.5], [L[13] + 0.2, 0.25, 0.3], [T.twist, 0.3, 0.5], [T.fin, 0.3, 0.4]]) if (t >= a - 0.06 && t < a + dd) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + dd)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

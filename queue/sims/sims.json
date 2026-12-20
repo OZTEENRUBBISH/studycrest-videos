@@ -902,6 +902,18 @@
     "https://time.com/5309905/how-high-do-planes-fly/",
     "https://hypertextbook.com/facts/1998/JianHuang.shtml"
    ]
+  },
+  {
+   "file": "sim-69-phone.mp4",
+   "title": "You charge your phone every night. What does a whole year of charging cost?",
+   "made": "2026-12-21",
+   "caption": "You charge your phone every night. What does a whole year of charging cost? Work it out: a phone battery holds about 15 watt-hours, which a kettle uses in about 30 seconds. 15 Wh × 365 nights = 5,475 Wh, about 5.5 kilowatt-hours. Even at 50 cents a kilowatt-hour, which is on the expensive side, that's $2.74: under three dollars for the whole year, less than one cent a night. The twist: a small 2,000-watt heater burns through the same energy in under three hours. 🔋\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #electricity #phonecharging #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): what does a year of charging a phone cost? Battery: the film says 'about fifteen watt-hours'; the TidBITS iPhone battery tables (read 21 Dec 2026; figures from iFixit teardowns, regulatory filings and Apple's EU energy labels) give 14.35 Wh for the iPhone 17 and about 12 to 22 Wh across recent models, and Apple's own battery page gives no capacity. Kettle: an example 2,000 W kettle uses 15 Wh in 15 ÷ 2,000 h = 27 s ('about thirty seconds'; labelled 'Example kettle · 2,000 watts'). A full charge every night: 15 Wh × 365 = 5,475 Wh = 5.475 kWh ('about five point five'). Price: an example of 50 cents a kWh, labelled as an example and said to be 'on the expensive side'; the Australian Energy Regulator's Default Market Offer 2026-27 information kit (May 2026, prices from 1 July 2026) gives $1,899 a year for 3,900 kWh (Ausgrid), $2,328 for 4,900 kWh (Endeavour), $2,604 for 4,600 kWh (Essential), $1,988 for 4,600 kWh (Energex) and $2,334 for 4,000 kWh (SA Power Networks), which work out at about 43 to 58 cents a kWh with the daily charges included. Cost: 5.475 × $0.50 = $2.74 ('under three dollars'), and $2.74 ÷ 365 = 0.75 cents ('less than one cent a night'). Twist: an example 2,000 W heater uses 5.475 kWh in 5.475 ÷ 2 = 2.74 h = 2 h 44 min ('under three hours'). All sums are asserted in phone.html and audio_phone.py. Honest limits: the sum counts one full 15 Wh charge a night and leaves out the charger's own losses (a charger takes somewhat more from the wall than reaches the battery), no figure for which was verified, so the film says 'under three dollars' for the battery's energy and makes no claim to the cent about a real bill; phones, prices and kettles vary, and each is labelled an example or 'about'; 'less than a coffee' is a comparison with no price stated. The U.S. EIA price table could not be opened in this run, so nothing is quoted from it. Voice: Kokoro through voice.py (no Gemini key in this run); all 20 lines passed the transcription check.",
+   "sources": [
+    "https://tidbits.com/resources/2026-09/iphone-battery-life-specs.html",
+    "https://www.aer.gov.au/system/files/2026-05/Information%20Kit%20-%20Default%20Market%20Offer%20-%202026-27_0.pdf",
+    "https://www.apple.com/iphone/battery.html"
+   ]
   }
  ]
 }

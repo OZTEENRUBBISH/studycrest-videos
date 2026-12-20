@@ -260,6 +260,7 @@ def _norm(text, years=False):
     t = t.replace("study crest", "studycrest").replace("start up", "startup").replace("%", " percent ").replace("$", " dollars ").replace("’", "'")
     t = re.sub(r"(\d),(\d{3})", r"\1\2", t); t = re.sub(r"(\d)\s*[x×]\s*(\d)", r"\1 times \2", t);      # Whisper can write a spoken sum as "60 x 0.377"
     t = re.sub(r"dollars\s+([\d.]+)(\s+(?:hundred|thousand|million|billion|trillion)\b)?", r"\1\2 dollars", t);      # "$1.5 trillion" is read "one point five trillion dollars"
+    t = re.sub(r"(\d)\s*kwh\b", r"\1 kilowatt hours", t); t = re.sub(r"(\d)\s*wh\b", r"\1 watt hours", t)      # Whisper writes "5.5 kWh" and "15 Wh"
     t = re.sub(r"(\d)\s*mg/kg\b", r"\1 milligrams per kilogram", t); t = re.sub(r"(\d)\s*mg\b", r"\1 milligrams", t)      # Whisper writes doses short: 10 mg/kg, 35mg
     t = re.sub(r"(\d)\s*mm/month\b", r"\1 millimeters a month", t); t = re.sub(r"(\d)\s*mm\b", r"\1 millimeters", t); t = re.sub(r"(\d)\s*km/s\b", r"\1 kilometers a second", t); t = re.sub(r"(\d)\s*m/s\b", r"\1 meters a second", t); t = re.sub(r"(\d)\s*km/h\b", r"\1 kilometers an hour", t); t = re.sub(r"(\d)\s*km\b", r"\1 kilometers", t); t = re.sub(r"(\d)\s*m\b", r"\1 meters", t)      # Whisper writes units short: 8 km, 5 m, 28,000 km/h (done before the decimals, so "4.7 km" is read too)
     t = re.sub(r"(\d+)\.(\d+)", lambda m: _num(int(m.group(1))) + " point " + " ".join(_ONES[int(c)] for c in m.group(2)), t)
