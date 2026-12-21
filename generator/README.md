@@ -288,7 +288,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `engineering-density-volume` (not knowing why an answer is wrong: a 2,000 cm³ steel block left in cubic centimetres in mass = density × volume, 15,700,000 kg where the answer key says 15.7 kg, the hint asks whether the volume is in m³; 20 Dec 2026),
 `economics-real-gdp` (silly slips: the × 100 dropped from real GDP = nominal ÷ deflator × 100, $4 billion where the answer is $400 billion, the hint asks where the × 100 went; 21 Dec 2026),
 `physics-what-to-revise` (not knowing what will be on the test: Test Predictor's real screens again, told as six topics on the notice and no idea which to revise, sit the practice test, get it marked and see what needs work; 21 Dec 2026),
-`maths-circle-diameter` (not knowing why an answer is wrong: a 10 m diameter used as the radius in the area of a circle, 314 m² where the answer key says 78.5 m², the hint asks whether 10 m is the radius; 22 Dec 2026).
+`maths-circle-diameter` (not knowing why an answer is wrong: a 10 m diameter used as the radius in the area of a circle, 314 m² where the answer key says 78.5 m², the hint asks whether 10 m is the radius; 22 Dec 2026),
+`accounting-depreciation-months` (silly slips: the 5-year life of a van left in years when the depreciation for each month is asked, $6,000 a month where the answer is $500, the hint asks whether the life is in months; 22 Dec 2026).
 
 ## Challenge reels (`challenge.py`): every new Instagram reel from 9 Dec 2026
 

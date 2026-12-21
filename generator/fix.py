@@ -967,6 +967,29 @@ FIX = {
             ("The real area? Seventy-eight point five square metres!", "reveal", "final", "The real area? 78.5 square metres!"),
             ("Now you know which line went wrong.", "explain", "result")] + OFFER,
     hook_caption="Right formula, wrong answer, and no idea why? 🤔", hashtags="#maths #mathsstudent #areaofacircle"),
+ # problem: silly slips losing marks. subject: accounting. Straight-line depreciation for each MONTH: (cost − residual) ÷ months of life.
+ # 36,000 − 6,000 = 30,000 and 5 years = 60 months, so 30,000 ÷ 60 = $500 a month. wrong: the life left in years, 30,000 ÷ 5 = $6,000
+ # "a month" (twelve times too big: the van would be written off in 30,000 ÷ 6,000 = 5 months); the hint asks whether the life is in months.
+ "accounting-depreciation-months": dict(tag="ACCOUNTING · DEPRECIATION", problem="silly slips losing marks", subject="accounting",
+    q="A van cost $36,000. Its residual value is $6,000 and its useful life is 5 years. Find the straight-line depreciation for each month.",
+    lines=["dep = (cost − residual) ÷ months", "= 30,000 ÷ 5", "= $6,000 a month"], wrong=1,
+    hint="Hint: is the life in months?", fix="= 30,000 ÷ 60", final="= $500 a month",
+    hook=Q3("One word missed.", "All the marks", "gone?"), cover=("One word missed.", "All the marks", "gone?"),
+    heads=dict(problem=("You knew the method.", "So why is it so big?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right answer:", "$500 a month, not $6,000.")),
+    script=[("One word missed, and all the marks are gone?", "hook", "hook"),
+            ("A van that cost thirty-six thousand dollars.", "explain", "q", "A van that cost $36,000."),
+            ("You know the method, so you divide.", "explain", "w0"),
+            ("And you get six thousand dollars a month.", "explain", "w2", "And you get $6,000 a month."),
+            ("At that rate, it's written off in five months!", "explain", "doubt", "At that rate, it's written off in 5 months!"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint says, is the life in months?", "explain", "hint"),
+            ("Five years means sixty months.", "explain", "fix", "5 years means 60 months."),
+            ("The real answer? Five hundred dollars a month!", "reveal", "final", "The real answer? $500 a month!"),
+            ("Caught on the line where it happened.", "explain", "result")] + OFFER,
+    hook_caption="One word missed, and all the marks are gone? 😩", hashtags="#accounting #accountingstudent #depreciation"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
