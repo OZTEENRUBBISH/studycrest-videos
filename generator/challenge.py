@@ -338,6 +338,15 @@ CH = {
     fix_say="Square it, and the power is forty watts.", fix_show="Square it, and the power is 40 watts.",
     result=["*40 W*,", "not 20 W."],
     hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#engineering #engineeringstudent #electricalengineering #stem"),
+ # 50 cents = $0.50; TR = 0.50 x 400 = $200. Wrong: 50 x 400 = $20,000 (cents used as dollars).
+ "economics-revenue-cents": dict(tag="ECONOMICS · TOTAL REVENUE", hook="one-line",
+    q="A stall sells 400 apples at 50 cents each. Find the total revenue in dollars.",
+    lines=["TR = P × Q", "= 50 × 400", "= $20,000"], wrong=1,
+    hint="50 cents is $0.50, not $50", fix="= 0.50 × 400", final="= $200",
+    why="The price is fifty cents, not fifty dollars.", why_show="The price is 50 cents, not 50 dollars.",
+    fix_say="Fix it, and it's two hundred dollars.", fix_show="Fix it, and it's $200.",
+    result=["*$200*,", "not $20,000."],
+    hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#economics #economicsstudent #business #commerce"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
