@@ -762,13 +762,13 @@
    "kind": "sim",
    "due_at": "2026-12-22T00:00:00+11:00",
    "buffer_post_id": "6b2804630a2e7b2b427f5dd5"
+  },
+  {
+   "file": "studycrest-109-fix-maths-circle-diameter",
+   "kind": "fix",
+   "due_at": "2026-12-22T06:00:00+11:00",
+   "buffer_post_id": "6b2934af6368d570928b2661"
   }
  ],
- "making": [
-  {
-   "key": "maths-circle-diameter",
-   "status": "making",
-   "claimed_at": "2026-12-22T01:20:00+11:00"
-  }
- ]
+ "making": []
 }
