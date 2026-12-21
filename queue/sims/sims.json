@@ -914,6 +914,17 @@
     "https://www.aer.gov.au/system/files/2026-05/Information%20Kit%20-%20Default%20Market%20Offer%20-%202026-27_0.pdf",
     "https://www.apple.com/iphone/battery.html"
    ]
+  },
+  {
+   "file": "sim-70-pole.mp4",
+   "title": "Do you weigh the same at the equator and the North Pole?",
+   "made": "2026-12-22",
+   "caption": "You step on a scale at the equator, then carry it to the North Pole. Does it show the same number? Work it out: on the equator the ground races east at about 1,674 km/h, and that spin tries to fling you off, just a little. It also makes the planet bulge, so the pole sits 21 km closer to the centre. Gravity is 9.780 m/s² at the equator and 9.832 at the pole, so 70 × 9.832 ÷ 9.780 = 70.37: the scale says about 70.4 kg, around 370 grams more. Your mass never changed. The pull did. 🌍\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #gravity #northpole #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): does a bathroom scale show the same number at the equator and at the North Pole? Figures from NASA's Earth Fact Sheet (read 22 Dec 2026): 'Surface acceleration (eq) (m/s2)' 9.780, 'Surface acceleration (pole) (m/s2)' 9.832, 'Equatorial radius (km)' 6378.137, 'Polar radius (km)' 6356.752, 'Sidereal rotation period (hrs)' 23.9345. A bathroom scale shows kilograms for the force pressing on it, so a scale that says 70.0 kg at sea level on the equator says 70 × 9.832 ÷ 9.780 = 70.37 kg at the pole (said 'seventy point four', shown 70.37 on the card and 70.4 on the scale), 0.37 kg more (said 'about three hundred and seventy grams'), 0.53% (Wikipedia, Theoretical gravity: 'the gravity at the equator is about 0.53% less than that at the poles, with gravity at the poles being unaffected by the rotation'; it splits this into about 0.35% from the rotation and 0.18% from the mass attraction being weaker farther from the centre). The WGS 84 constants 9.7803253359 and 9.8321849378 give the same reading, 70.37. Spin: 2π × 6,378.137 = 40,075 km round the equator in 23.9345 h = 1,674 km/h (said 'nearly one thousand seven hundred', shown 1,674 km/h; sim-44-speed used 24 h and said about 1,670). Bulge: 6,378.137 − 6,356.752 = 21.4 km (said and shown 21 km). All sums are asserted in pole.html and audio_pole.py. Simplifications, labelled on screen: the globe's spin is sped up and its bulge is drawn at 7% where the real one is 0.3% ('Spin sped up · not to scale', 'Bulge exaggerated · not to scale'); both places are taken at sea level with NASA's figures ('Sea level · NASA gravity figures'), and local gravity varies slightly from place to place; 'fling you off, just a little' is the everyday way of saying part of gravity's pull goes into keeping you turning with the ground; the red arrow beside the figure at the pole is a drawing, not to scale. The North Pole is sea ice at sea level; the marker pole, tent, sled and flags are generic. Voice: Kokoro through voice.py (no Gemini key in this run); all 19 lines passed the transcription check (four lines were rewritten more simply first). The wtamu.edu explainer could not be opened in this run, so nothing is quoted from it.",
+   "sources": [
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html",
+    "https://en.wikipedia.org/wiki/Theoretical_gravity"
+   ]
   }
  ]
 }

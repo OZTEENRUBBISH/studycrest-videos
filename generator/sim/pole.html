@@ -1,0 +1,177 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// What if you weighed yourself at the equator, then at the North Pole?  Told as a problem being solved: a bathroom scale says 70.0 kg on a beach on
+// the equator; the Earth's spin (40,075 km round in 23.93 h = 1,674 km/h on the equator, nothing at the pole) and its bulge (equatorial radius
+// 6,378 km, polar radius 6,357 km: the pole is 21 km closer to the centre) make gravity stronger at the pole: 9.832 against 9.780 m/s2, so the same
+// scale says 70 x 9.832 / 9.780 = 70.37 kg on the sea ice at the North Pole, about 370 g more. The mass never changed.
+// Figures: NASA Earth Fact Sheet (surface acceleration at the equator and the pole, radii, sidereal rotation period).
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, palm, umbrella, cloud, skyDome, stars, globe, arrow, overlay, capAt, proj, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/48.6/*END*/;
+const L = /*L*/[0.35, 2.006, 3.583, 5.986, 8.646, 10.377, 13.287, 16.153, 17.993, 21.024, 24.34, 25.997, 29.747, 32.571, 35.267, 37.782, 39.841, 42.113, 45.513]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[5.94, 8.24, "On the equator, it says<br><em>70 kilograms</em>."], [8.6, 10.32, "But the ground here<br>is <em>racing east</em>."], [10.33, 13.18, "Nearly <em>1,700 kilometres</em><br>an hour!"], [13.24, 15.74, "That spin tries to <em>fling you off</em>.<br>Just a little."], [16.1, 17.93, "It also makes the whole<br>planet <em>bulge</em>."], [17.94, 20.91, "The pole sits <em>21 kilometres</em><br>closer to the centre."], [20.97, 23.83, "No spin, and closer in.<br><em>Gravity pulls harder.</em>"], [24.29, 25.94, "How much harder?<br><em>Compare the two.</em>"], [25.95, 29.69, "Equator, <em>9.78</em>.<br>North Pole, <em>9.83</em>."], [29.7, 31.97, "Divide them, then<br><em>multiply by 70</em>."], [32.52, 35.06, "The scale says<br><em>70.4 kilograms</em>!"], [35.22, 37.67, "About <em>370 grams</em><br>heavier."], [37.73, 39.43, "And you didn't eat a thing<br><em>on the way</em>."], [39.79, 42.0, "Your <em>mass</em> never changed.<br><em>The pull did.</em>"], [42.06, 45.0, "Same person. Same scale.<br><em>A different spot on Earth.</em>"]]/*END*/;
+const M = 70, GE = 9.780, GP = 9.832, POLE = M * GP / GE, RE = 6378.137, RP = 6356.752, DAY = 23.9345, ROUND = 2 * Math.PI * RE, SPIN = ROUND / DAY;
+if (POLE.toFixed(2) !== '70.37' || POLE.toFixed(1) !== '70.4' || Math.round((POLE - M) * 100) * 10 !== 370 || Math.round(ROUND) !== 40075 || Math.round(SPIN) !== 1674 || Math.round(RE) !== 6378 || Math.round(RP) !== 6357 || Math.round(RE - RP) !== 21 || ((GP / GE - 1) * 100).toFixed(2) !== '0.53') throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:600px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.76);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  .lab{background:rgba(8,12,30,.62);padding:10px 18px 12px;border-radius:16px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.7),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xd6e7f3, 160, 900);
+const cam = new THREE.PerspectiveCamera(44, W / H, 0.05, 6000);
+const sky = skyDome(0x2a74d6, 0xcfe6f7, 0xc3d7e4); world.add(sky); const hemi = new THREE.HemisphereLight(0xffffff, 0x999999, 1.4); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+{ const r = 24; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 200 }); sun.shadow.camera.updateProjectionMatrix(); }
+const starP = stars(rng(9), 2200, 700); world.add(starP);
+const ico = (r, col, d = 0) => new THREE.Mesh(new THREE.IcosahedronGeometry(r, d), mat(col));
+const cyl = (r0, r1, h, col, n = 10, opt) => new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), mat(col, opt));
+const basic = (col, o = {}) => new THREE.MeshBasicMaterial({ color: col, fog: false, ...o });
+function sign(l1, l2, bg, fg) {       // a small board on a post with two lines of text
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, 512, 256); x.strokeStyle = fg; x.lineWidth = 10; x.strokeRect(12, 12, 488, 232);
+  x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 74px Inter, Arial, sans-serif'; x.fillText(l1, 256, 92); x.font = '700 62px Inter, Arial, sans-serif'; x.fillText(l2, 256, 180);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const g = new THREE.Group(); g.add(box(0.1, 1.9, 0.1, 0x8b6b45, 0, 0.95, 0));
+  const b = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.75, 0.07), [mat(0xffffff), mat(0xffffff), mat(0xffffff), mat(0xffffff), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }), mat(0xffffff)]); b.position.set(0, 1.95, 0.06); g.add(b); return shadowAll(g); }
+// three places, 400 m apart: 0 a beach on the equator, 1 the Earth from space, 2 the sea ice at the North Pole
+const SX = [0, 400, 800];
+const SET = [
+  { sky: [0x1f7fe0, 0x9fd6f7, 0xbfe6f2], fog: [0xcfe8f4, 120, 1400], hemi: [0xfff6e6, 0xd9c7a0, 1.5], sun: [0xfff2dc, 2.6, V(4, 11, 6)], exp: 1.0, star: 0 },
+  { sky: [0x000000, 0x02030a, 0x04050c], fog: [0x04050c, 2000, 6000], hemi: [0x8fa2c8, 0x30323c, 0.5], sun: [0xffffff, 3.0, V(-8, 5, 9)], exp: 1.0, star: 0.95 },
+  { sky: [0x5f9fe0, 0xd9e6f2, 0xf2dcc8], fog: [0xe6eef6, 70, 700], hemi: [0xeaf3ff, 0xbfd0e6, 1.45], sun: [0xffe9cf, 2.0, V(-10, 4.2, 7)], exp: 1.0, star: 0 }];
+const sets = SX.map((x) => { const g = new THREE.Group(); g.position.x = x; world.add(g); return g; });
+
+// =====================================================  0: a beach on the equator
+{ const g = sets[0], R = rng(11);
+  const sand = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), mat(0xecd9a6)); sand.receiveShadow = true; g.add(sand);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(6000, 3000).rotateX(-Math.PI / 2), mat(0x1f9fc9, { roughness: 0.35 })); sea.position.set(0, 0.03, -1522); g.add(sea);
+  const shal = new THREE.Mesh(new THREE.PlaneGeometry(6000, 26).rotateX(-Math.PI / 2), mat(0x5fd0d9, { roughness: 0.35 })); shal.position.set(0, 0.04, -35); g.add(shal);
+  const foam = new THREE.Mesh(new THREE.PlaneGeometry(6000, 0.9).rotateX(-Math.PI / 2), mat(0xffffff)); foam.position.set(0, 0.05, -21.8); g.add(foam);
+  const wet = new THREE.Mesh(new THREE.PlaneGeometry(6000, 5).rotateX(-Math.PI / 2), mat(0xd6bf86)); wet.position.set(0, 0.012, -19.5); wet.receiveShadow = true; g.add(wet);
+  for (const [x, z] of [[-6.2, -6.5], [-9.5, -11], [-3.6, -13.5], [6.8, -8.5], [9.6, -13], [4.2, -15.5], [-13, -7], [13.5, -6.5], [-16, -15], [17, -14]]) { const p = palm(R); p.position.set(x, 0, z); p.rotation.y = R() * 6; p.scale.setScalar(0.85 + R() * 0.3); g.add(p); }
+  for (const [x, z, k] of [[-4.6, -4.2, 'sit'], [5.6, -5.2, 'sit'], [8.2, -3.4, 'stand'], [-8.4, -9.2, 'stand']]) { const u = umbrella(R); u.position.set(x, 0, z); g.add(u); const p = person(R, k); p.position.set(x + 0.7, k === 'sit' ? -0.35 : 0, z + 0.5); p.rotation.y = R() * 2 - 1; p.userData.pose(1, k); g.add(p); g.add(box(1.7, 0.03, 0.8, [0xe2574c, 0x2f56d6, 0x2bb673, 0xf2c94c][Math.floor(R() * 4)], x - 0.6, 0.02, z + 0.9)); }
+  for (let i = 0; i < 40; i++) { const s = ico(0.05 + R() * 0.08, [0xf7efe0, 0xd9b08a, 0xc9a273][i % 3]); s.position.set((R() - 0.5) * 30, 0.03, -R() * 18 + 6); if (Math.hypot(s.position.x, s.position.z - 0.35) < 1.2) continue; s.castShadow = false; g.add(s); }
+  for (let i = 0; i < 9; i++) { const c = cloud(R); c.position.set(-420 + i * 105 + R() * 40, 95 + R() * 60, -620 - R() * 300); c.scale.setScalar(1.6 + R() * 1.4); g.add(c); }
+  for (let i = 0; i < 3; i++) { const b = new THREE.Group(); b.add(box(3.2, 0.5, 1.0, 0xffffff, 0, 0.25, 0)); const sl = new THREE.Mesh(new THREE.ConeGeometry(1.2, 3.4, 3), mat(0xffffff)); sl.position.set(0.2, 2.3, 0); sl.scale.z = 0.12; b.add(sl); b.position.set(-60 + i * 55 + R() * 20, 0.05, -120 - R() * 90); g.add(b); }
+  const ln = box(0.22, 0.012, 46, 0xffd64a, 0, 0.012, -9); ln.castShadow = false; g.add(ln);                                                          // the equator, painted on the sand
+  const s = sign('EQUATOR', '0° latitude', '#ffd64a', '#1b2440'); s.position.set(-2.15, 0, -1.3); s.rotation.y = 0.25; g.add(s);
+  g.add(box(2.0, 0.03, 1.4, 0x2f56d6, 0, 0.015, 0.35)); g.add(box(1.7, 0.035, 1.1, 0xffffff, 0, 0.017, 0.35));                                       // a towel under the scale
+  shadowAll(g); sand.castShadow = sea.castShadow = false; }
+
+// =====================================================  1: the Earth from space (spin sped up, bulge exaggerated: both labelled)
+const RG = 10, squash = new THREE.Group(), spinG = new THREE.Group(); squash.add(spinG); sets[1].add(squash);
+const earth = globe(RG, 14); earth.traverse(o => { if (o.material) o.material.fog = false; }); spinG.add(earth);
+{ const eq = new THREE.Mesh(new THREE.TorusGeometry(RG * 1.004, 0.07, 6, 96).rotateX(Math.PI / 2), basic(0xffd64a)); spinG.add(eq);
+  const ax = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, RG * 2.7, 6), basic(0xcfe0ff, { transparent: true, opacity: 0.7 })); squash.add(ax); }
+const mEq = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), basic(0xff5a4a)); mEq.position.set(RG * 1.01, 0, 0); spinG.add(mEq);
+const mPole = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), basic(0x6fd0ff)); mPole.position.set(0, RG * 1.01, 0); spinG.add(mPole);
+const fling = arrow(3.4, 0xff5a4a, 0.16); fling.rotation.z = -Math.PI / 2; fling.position.set(RG * 1.05, 0, 0); spinG.add(fling);
+const pullE = arrow(3.0, 0xffd64a, 0.16); pullE.rotation.z = Math.PI; squash.add(pullE);                                                             // the pull of gravity at the pole
+
+// =====================================================  2: the sea ice at the North Pole
+{ const g = sets[2], R = rng(31);
+  const ice = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), mat(0xf2f7fc)); ice.receiveShadow = true; g.add(ice);
+  for (let i = 0; i < 70; i++) { const x = (R() - 0.5) * 150, z = -R() * 190 + 10; if (Math.hypot(x, z - 0.35) < 4.2) continue; const s = 0.5 + Math.pow(R(), 2) * 3.2, k = ico(s, [0xdfeaf5, 0xcfe0f0, 0xffffff, 0xbcd6ec][i % 4]); k.position.set(x, s * 0.2, z); k.rotation.set(R() * 3, R() * 3, R() * 3); k.scale.set(1.6, 0.6 + R() * 0.6, 1.1); k.castShadow = true; k.receiveShadow = true; g.add(k); }
+  for (let i = 0; i < 9; i++) { const w = new THREE.Mesh(new THREE.PlaneGeometry(40 + R() * 90, 1.5 + R() * 4).rotateX(-Math.PI / 2), mat(0x1d4f7a, { roughness: 0.3 })); w.position.set((R() - 0.5) * 260, 0.02, -45 - R() * 200); w.rotation.y = (R() - 0.5) * 0.5; g.add(w); }
+  for (let i = 0; i < 26; i++) { const p = new THREE.Mesh(new THREE.CircleGeometry(1.5 + R() * 4, 9).rotateX(-Math.PI / 2), mat(0xe2edf7)); p.position.set((R() - 0.5) * 90, 0.01, -R() * 70 + 8); p.scale.x = 1.8; p.receiveShadow = true; g.add(p); }
+  for (let i = 0; i < 14; i++) { const h = ico(40 + R() * 60, 0xe6eff8, 1); h.position.set(-800 + i * 125 + R() * 40, -22, -620 - R() * 260); h.scale.y = 0.2 + R() * 0.16; g.add(h); }
+  // the marker pole, a tent, a sled and a line of flags (generic)
+  { const p = new THREE.Group(); for (let k = 0; k < 6; k++) { const c = cyl(0.07, 0.07, 0.26, k % 2 ? 0xffffff : 0xe2574c, 10); c.position.y = 0.13 + k * 0.26; p.add(c); } const b = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), mat(0xe6ebf1)); b.position.y = 1.73; p.add(b); p.position.set(-1.15, 0, -0.9); g.add(shadowAll(p)); }
+  const s = sign('NORTH POLE', '90° north', '#1d2f6b', '#ffffff'); s.position.set(3.3, 0, -3.2); s.rotation.y = -0.25; g.add(s);
+  { const t = new THREE.Group(); const c = new THREE.Mesh(new THREE.ConeGeometry(1.9, 2.3, 4), mat(0xf2843a)); c.position.y = 1.15; c.rotation.y = Math.PI / 4; t.add(c); t.add(box(0.7, 1.1, 0.05, 0x7a3a1c, 0, 0.55, 1.2)); t.position.set(-6.4, 0, -8.5); t.rotation.y = 0.5; g.add(shadowAll(t)); }
+  { const d = new THREE.Group(); d.add(box(2.2, 0.08, 0.1, 0x8b6b45, 0, 0.12, -0.32)); d.add(box(2.2, 0.08, 0.1, 0x8b6b45, 0, 0.12, 0.32)); d.add(box(1.9, 0.07, 0.74, 0xb8946a, 0, 0.2, 0)); d.add(box(0.7, 0.45, 0.6, 0x2f56d6, -0.4, 0.46, 0)); d.add(box(0.6, 0.35, 0.55, 0xe2574c, 0.4, 0.41, 0)); d.position.set(4.6, 0, -4.6); d.rotation.y = -0.5; g.add(shadowAll(d)); }
+  for (let i = 0; i < 7; i++) { const f = new THREE.Group(); f.add(box(0.05, 1.5, 0.05, 0x888888, 0, 0.75, 0)); f.add(box(0.5, 0.3, 0.02, [0xe2574c, 0x2f56d6, 0xf2c94c, 0x2bb673][i % 4], 0.27, 1.32, 0)); f.position.set(-8.5 + i * 0.4, 0, -3.5 - i * 2.4); g.add(shadowAll(f)); }
+  for (let i = 0; i < 12; i++) { const f = box(0.14, 0.012, 0.32, 0xd6e3f0, 3.2 - i * 0.26 + (i % 2) * 0.22, 0.008, 6.5 - i * 0.52); f.rotation.y = -0.45; f.castShadow = false; g.add(f); } }
+const poleSun = new THREE.Mesh(new THREE.CircleGeometry(16, 24), basic(0xfff3dc)); world.add(poleSun); const poleHalo = new THREE.Mesh(new THREE.CircleGeometry(60, 28), basic(0xffe6c4, { transparent: true, opacity: 0.25, depthWrite: false })); world.add(poleHalo);
+
+// =====================================================  you (on the beach, then in a parka) and the bathroom scale
+const POS = V(0, 0, 0.35);
+const home = person(rng(2), 'stand', { shirt: 0xf2c94c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12, shoe: 0xffffff }); home.scale.setScalar(1.0); world.add(home);
+const parka = person(rng(2), 'stand', { shirt: 0xd8362f, pants: 0x27324a, sleeve: 0xd8362f, shorts: false, skin: 0xe0ac7e, hair: 0x2b1b12, shoe: 0x3a2a1c }); parka.scale.setScalar(1.0); world.add(parka);
+{ const h = parka.userData.hips; h.add(box(0.32, 0.12, 0.32, 0xd8362f, 0, 0.985, -0.01)); h.add(box(0.32, 0.34, 0.1, 0xd8362f, 0, 0.84, -0.15)); for (const sx of [-1, 1]) h.add(box(0.05, 0.3, 0.24, 0xd8362f, sx * 0.155, 0.84, -0.03)); h.add(box(0.36, 0.05, 0.06, 0xf4efe6, 0, 0.965, 0.15)); for (const sx of [-1, 1]) h.add(box(0.06, 0.3, 0.06, 0xf4efe6, sx * 0.155, 0.84, 0.13));
+  h.add(box(0.5, 0.08, 0.3, 0x27324a, 0, 0.0, 0)); h.add(box(0.05, 0.6, 0.03, 0xf2c94c, 0, 0.31, 0.135)); shadowAll(parka); }
+const scale = new THREE.Group(); { scale.add(box(0.74, 0.07, 0.56, 0xf7f7f7, 0, 0.035, 0)); scale.add(box(0.62, 0.012, 0.44, 0x2b3140, 0, 0.076, 0)); const d = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.014, 0.1), new THREE.MeshBasicMaterial({ color: 0x8fe8ff })); d.position.set(0, 0.078, 0.2); scale.add(d); scale.userData.d = d; shadowAll(scale); d.castShadow = false; } world.add(scale);
+const pull = arrow(1, 0xff5a4a, 0.07); pull.rotation.z = Math.PI; world.add(pull);        // the pull of gravity on you (drawn longer at the pole: the real change is half a percent)
+const post = makePost(renderer, world, cam, { bloom: 0.18, bloomThreshold: 0.92, warm: 0.02, sat: 1.14 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { close: L[3] - 0.3, globe: L[4] - 0.3, bulge: L[7] - 0.3, pole: L[10] - 0.3, rev: L[13] - 0.05, mass: L[16] - 0.2, end: L[18] - 0.25 };
+const setAt = (t) => t < T.globe ? 0 : t < T.pole ? 1 : 2;
+function camPath(keys, t, ox) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); cam.position.x += ox; const l = a[2].clone().lerp(b[2], u); l.x += ox; cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const CLOSE = [V(0.6, 1.55, 6.85), V(-0.72, 1.0, 0.35)];
+const skyPos = (px, py, dist) => { const v = V(px / 540 - 1, 1 - py / 960, 0.5).unproject(cam).sub(cam.position).normalize(); return cam.position.clone().addScaledVector(v, dist); };
+const BUL = 0.07;                                                                                 // drawn bulge (the real one is 0.3%)
+let labs = [];
+function frame(t) {
+  const k = setAt(t), S = SET[k], ox = SX[k];
+  const U = sky.material.uniforms; U.top.value.set(S.sky[0]); U.mid.value.set(S.sky[1]); U.bot.value.set(S.sky[2]); world.fog.color.set(S.fog[0]); world.fog.near = S.fog[1]; world.fog.far = S.fog[2];
+  hemi.color.set(S.hemi[0]); hemi.groundColor.set(S.hemi[1]); hemi.intensity = S.hemi[2]; sun.color.set(S.sun[0]); sun.intensity = S.sun[1]; sun.target.position.set(ox, 0, 0); sun.position.copy(S.sun[2]).multiplyScalar(4).add(V(ox, 0, 0)); sun.target.updateMatrixWorld();
+  for (let i = 0; i < 3; i++) sets[i].visible = i === k;
+  labs = [];
+  if (k === 0) { if (t < T.close) camPath([[0, V(1.5, 1.95, 9.4), V(-0.5, 1.36, 0.35), 44], [T.close, V(1.15, 1.85, 8.7), V(-0.5, 1.36, 0.35), 44]], t, ox); else camPath([[T.close, CLOSE[0].clone().add(V(0.3, 0, 0.3)), CLOSE[1], 44], [T.globe, CLOSE[0], CLOSE[1], 44]], t, ox); }
+  else if (k === 1) { camPath([[T.globe, V(3, 9, 86), V(0, 1.6, 0), 40], [T.bulge, V(-2, 7, 80), V(0, 1.6, 0), 40], [T.pole, V(-5, 6, 78), V(0, 1.6, 0), 40]], t, ox);
+    const e = smooth(seg(t, T.bulge + 0.3, T.bulge + 1.6)); squash.scale.set(1 + BUL * e, 1 - BUL * e, 1 + BUL * e); spinG.rotation.y = 0.55 * (t - (L[6] + 1.2));
+    const fa = Math.min(seg(t, L[6] + 0.3, L[6] + 0.7), 1 - seg(t, T.bulge - 0.4, T.bulge)); fling.visible = fa > 0; fling.userData.mat.opacity = fa; fling.scale.setScalar(0.6 + 0.4 * easeOut(fa));
+    const pa = seg(t, L[9] + 1.3, L[9] + 1.7); pullE.visible = pa > 0; pullE.userData.mat.opacity = pa; pullE.position.set(0, RG * 1.02 + 4.6 - 0.5 * easeOut(pa), 0); pullE.scale.setScalar(1.25);
+    squash.updateMatrixWorld(true);
+    const pE = proj(V(ox + RG * (1 + BUL * e), 0, 0), cam), pP = proj(V(ox, RG * (1 - BUL * e), 0), cam);
+    if (t >= L[5] + 0.2 && t < T.bulge - 0.1) labs.push([pE[0] - 330, pE[1] + 34, Math.min(seg(t, L[5] + 0.2, L[5] + 0.5), 1 - seg(t, T.bulge - 0.4, T.bulge - 0.1)), 'Equator<b>1,674 km/h</b>']);
+    if (t >= L[5] + 1.3 && t < T.bulge - 0.1) labs.push([pP[0] + 130, pP[1] + 6, Math.min(seg(t, L[5] + 1.3, L[5] + 1.6), 1 - seg(t, T.bulge - 0.4, T.bulge - 0.1)), 'North Pole<b>0 km/h</b>']);
+    if (t >= L[8] + 0.4) labs.push([pP[0] + 130, pP[1] + 6, Math.min(seg(t, L[8] + 0.4, L[8] + 0.7), 1 - seg(t, T.pole - 0.35, T.pole - 0.1)), 'North Pole<b>21 km closer</b>']); }
+  else { const wide = [V(4.6, 3.3, 13.8), V(-1.2, 1.8, 0)];
+    if (t < T.mass) camPath([[T.pole, wide[0], wide[1], 52], [L[11] - 0.1, CLOSE[0], CLOSE[1], 44], [T.mass, CLOSE[0].clone().add(V(-0.25, 0, -0.25)), CLOSE[1], 44]], t, ox);
+    else camPath([[T.mass, CLOSE[0], CLOSE[1], 44], [L[17], CLOSE[0].clone().add(V(0.2, 0.1, 0.5)), CLOSE[1], 44], [DUR, V(1.3, 1.9, 8.6), V(-0.5, 1.3, 0.35), 44]], t, ox); }
+  sky.position.copy(cam.position); starP.position.copy(cam.position); starP.visible = S.star > 0; starP.material.opacity = S.star;
+  poleSun.visible = poleHalo.visible = k === 2; if (k === 2) { poleSun.position.copy(skyPos(215, 842, 1500)); poleSun.quaternion.copy(cam.quaternion); poleHalo.position.copy(skyPos(215, 842, 1510)); poleHalo.quaternion.copy(cam.quaternion); }
+  // you and the scale
+  const hero = k === 2 ? parka : home; home.visible = k === 0; parka.visible = k === 2; scale.visible = k !== 1; const u = hero.userData; hero.position.set(ox + POS.x, 0.08, POS.z); hero.rotation.set(0, 0.22, 0); u.pose(t * 1.1, 'stand'); scale.position.set(ox + POS.x, 0, POS.z); scale.rotation.y = 0.22;
+  if (k === 0 && t < T.close) { const s = smooth(seg(t, L[2], L[2] + 0.45)) * (1 - smooth(seg(t, T.close - 0.5, T.close))); u.aL.rotation.z = -0.7 * s; u.aR.rotation.z = 0.7 * s; u.aL.rotation.x = u.aR.rotation.x = -0.45 * s; }                 // a shrug at the question
+  else if (k === 0) { u.aR.rotation.x = -0.5; u.aR.rotation.z = 0.25; }
+  else if (k === 2) { const sh = 0.02 * Math.sin(t * 23) * (1 - seg(t, T.rev, T.rev + 0.3)); u.aL.rotation.x = u.aR.rotation.x = -0.9; u.aL.rotation.z = 0.55 + sh; u.aR.rotation.z = -0.55 - sh;                                                     // arms hugged in against the cold
+    if (t >= L[13] + 0.6 && t < L[15]) { u.aL.rotation.z = -0.7; u.aR.rotation.z = 0.7; u.aL.rotation.x = u.aR.rotation.x = -0.45; }                                                                                                               // a shrug at the reading
+    if (t >= L[17] + 0.5) { u.aR.rotation.x = -2.7; u.aR.rotation.z = 0.35 + 0.25 * Math.sin(t * 7); } }
+  scale.userData.d.material.color.set(k === 2 && t >= T.rev ? 0xffd64a : 0x8fe8ff);
+  const pa = k === 2 && t >= L[13] + 0.5 && t < T.end ? seg(t, L[13] + 0.5, L[13] + 0.9) : 0;
+  pull.visible = pa > 0; pull.position.set(ox + POS.x + 0.47, 1.86, POS.z + 0.1); pull.scale.set(1, Math.max(0.02, 0.8 * easeOut(pa)), 1); pull.userData.mat.opacity = pa;
+  renderer.toneMappingExposure = S.exp; post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const kg = (v) => v.toFixed(1) + ' kg';
+function overlayFrame(t) {
+  const k = setAt(t), win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.close - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.close - 0.5, T.close - 0.1)) : 0;
+  O.set(O.title, 'Do you weigh the<br>same at the <em>equator</em><br>and the <em>North Pole</em>?'); O.show(O.title, ta); O.title.style.top = '400px'; O.title.style.fontSize = '80px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0;
+  if (k === 1 && t < T.bulge) { chip = 'Spin sped up · not to scale'; cha = win(T.globe + 0.2, T.bulge); } else if (k === 1) { chip = 'Bulge exaggerated · not to scale'; cha = win(T.bulge + 0.1, T.pole); }
+  else if (k === 2 && t < T.mass) { chip = 'Sea level · NASA gravity figures'; cha = win(T.pole + 0.3, T.mass); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '25px'; O.chip.firstChild.style.letterSpacing = '3px';
+  // the working, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (k === 1 && t < T.bulge) { ca2 = win(T.globe + 0.2, T.bulge); html = '<div class="h">The spin</div>' + row(seg(t, L[4] + 0.6, L[4] + 0.9), 'Equator: <b>40,075 km</b> round') + row(seg(t, L[4] + 1.2, L[4] + 1.5), 'One turn: <b>23.93 hours</b>') + row(seg(t, L[5] + 0.5, L[5] + 0.8), '= <b>1,674 km/h</b>'); }
+  else if (k === 1) { ca2 = win(T.bulge + 0.1, T.pole); html = '<div class="h">The bulge</div>' + row(seg(t, L[7] + 1.0, L[7] + 1.3), 'Equator radius: <b>6,378 km</b>') + row(seg(t, L[8] + 0.3, L[8] + 0.6), 'Pole radius: <b>6,357 km</b>') + row(seg(t, L[8] + 1.3, L[8] + 1.6), 'Pole: <b>21 km</b> closer in'); }
+  else if (k === 2 && t < T.mass) { ca2 = win(T.pole + 0.3, T.mass + 0.3); html = '<div class="h">The sum · gravity in m/s²</div>' + row(seg(t, L[11] + 0.2, L[11] + 0.5), 'Equator: <b>9.780</b>') + row(seg(t, L[11] + 1.9, L[11] + 2.2), 'North Pole: <b>9.832</b>') + row(seg(t, L[12] + 0.3, L[12] + 0.6), '70 × 9.832 ÷ 9.780') + row(seg(t, L[13] + 0.15, L[13] + 0.4), '= <b>70.37 kg</b>'); }
+  else if (k === 2 && t < T.end) { ca2 = win(T.mass + 0.3, T.end + 0.3); html = '<div class="h">Same you, two places</div>' + row(seg(t, L[16] + 0.3, L[16] + 0.6), 'Equator <b>70.0</b> · Pole <b>70.4</b>') + row(seg(t, L[16] + 0.9, L[16] + 1.2), 'Mass: <b>70 kg</b> both times') + row(seg(t, L[16] + 1.9, L[16] + 2.2), 'The pull: <b>0.53%</b> stronger'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  O.labels.innerHTML = labs.map(([x, y, a, h]) => `<div class="lab" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;opacity:${clamp(a).toFixed(3)}">${h}</div>`).join('');
+  // the scale's reading
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '790px';
+  if (k === 0) { O.hudSet('The scale says', '70.0 kg', 'On the equator · sea level'); ha = win(L[0] + 0.5, T.globe); O.hud.style.top = t >= T.close ? '820px' : '960px'; }
+  else if (k === 2) { O.hud.style.top = '830px'; const on = t >= L[13] + 0.1;
+    if (t < T.mass) { O.hudSet('The scale says', on ? kg(lerp(M, POLE, easeOut(seg(t, L[13] + 0.1, L[13] + 0.9)))) : '?', t >= L[14] + 0.3 ? 'North Pole · 370 g more' : 'North Pole · sea level'); ha = win(T.pole + 1.2, T.mass); }
+    else if (t < T.end) { O.hud.style.top = '790px'; O.hudSet('Your mass', '70 kg', 'The same in both places'); ha = win(T.mass + 0.2, T.end); } }
+  O.show(O.hud, ha);
+  let fl = 0; for (const [a, d, kk] of [[T.close, 0.3, 0.4], [T.globe, 0.35, 0.8], [T.bulge, 0.25, 0.25], [T.pole, 0.35, 0.8], [T.rev, 0.25, 0.3], [T.mass, 0.25, 0.2]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>
