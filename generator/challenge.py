@@ -347,6 +347,15 @@ CH = {
     fix_say="Fix it, and it's two hundred dollars.", fix_show="Fix it, and it's $200.",
     result=["*$200*,", "not $20,000."],
     hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#economics #economicsstudent #business #commerce"),
+ # 2 minutes = 120 s; P = W / t = 6000 / 120 = 50 W. Wrong: 6000 / 2 = 3000 W (minutes used as seconds).
+ "physics-power-minutes": dict(tag="PHYSICS · POWER", hook="looks-right",
+    q="A motor does 6,000 J of work in 2 minutes. Find its power in watts.",
+    lines=["P = W ÷ t", "= 6000 ÷ 2", "= 3000 W"], wrong=1,
+    hint="2 minutes is 120 s, not 2 s", fix="= 6000 ÷ 120", final="= 50 W",
+    why="The time's in minutes, not seconds.", why_show="The time's in minutes, not seconds.",
+    fix_say="Fix it, and it's fifty watts.", fix_show="Fix it, and it's 50 watts.",
+    result=["*50 W*,", "not 3000."],
+    hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#physics #physicsstudent #science #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
