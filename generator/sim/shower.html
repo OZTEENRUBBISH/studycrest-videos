@@ -1,0 +1,203 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// You take one shower a day. How much water is that in a year?  Told as a problem being solved (1 unit = 1 m):
+// the Australian Government's water rating scheme (WELS, waterrating.gov.au) works its example with a 3-star shower that flows at 9 L/min,
+// an old shower that flows at 15 L/min and a shower of 8 minutes a day. 9 x 8 = 72 L a shower (eight 9-litre buckets, to scale);
+// 72 x 365 = 26,280 L a year = 26.28 m3 = 26.28 tonnes (a cube 2.97 m wide, to scale); a backyard pool 6 m x 3 m x 1.5 m holds 27,000 L,
+// so the year of showers fills it to 1.46 m of its 1.5 m (97%, to scale); a family of four: 105,120 L = 3.9 pools;
+// the old shower: 15 x 8 x 365 = 43,800 L; swapping saves 17,520 L a year for one person.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, fbm, mat, box, shadowAll, person, palm, umbrella, cloud, skyDome, overlay, capAt, proj, makePost, tower } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/48.5/*END*/;
+const L = /*L*/[0.35, 1.627, 3.131, 5.728, 6.991, 9.341, 11.544, 13.593, 15.36, 18.172, 19.756, 23.015, 25.223, 27.324, 29.864, 33.025, 34.141, 36.617, 39.614, 42.739, 45.355]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[5.68, 6.93, "Start with<br><em>the shower head</em>."], [6.94, 9.23, "An efficient one pours<br><em>nine litres a minute</em>."], [9.29, 11.43, "That's a <em>full bucket</em>,<br>every single minute."], [11.49, 13.18, "Doesn't sound like much,<br><em>does it?</em>"], [13.54, 15.3, "Now say you stay in<br>for <em>eight minutes</em>."], [15.31, 17.66, "<em>Nine</em> times <em>eight</em>.<br>Seventy-two litres."], [18.12, 19.7, "Now shower <em>every day</em><br>for a year."], [19.71, 22.41, "<em>Seventy-two</em>, times <em>three<br>hundred and sixty-five</em>."], [22.96, 24.91, "Over <em>twenty-six<br>thousand litres</em>!"], [25.17, 26.91, "That's <em>twenty-six tonnes</em><br>of water."], [27.27, 29.05, "That nearly fills<br>a <em>backyard pool</em>."], [29.81, 32.41, "For a family of four, that is<br><em>nearly four pools</em>."], [32.98, 34.08, "And here's <em>the twist</em>."], [34.09, 36.51, "An old shower head pours<br><em>fifteen litres a minute</em>."], [36.57, 39.4, "Same shower. Almost<br><em>forty-four thousand litres</em>."], [39.56, 42.23, "Swap it, and you save<br><em>seventeen thousand litres</em>."], [42.69, 44.84, "One shower a day.<br><em>Nearly a pool a year</em>."]]/*END*/;
+const FLOW = 9, OLD = 15, MINS = 8, ONE = FLOW * MINS, YEARL = ONE * 365, OLDL = OLD * MINS * 365, SAVED = OLDL - YEARL, PL = 6, PW = 3, PD = 1.5, POOLL = PL * PW * PD * 1000, SIDE = Math.cbrt(YEARL / 1000), LEVEL = YEARL / 1000 / (PL * PW), PCT = YEARL / POOLL * 100, FAM = 4 * YEARL;
+if (ONE !== 72 || YEARL !== 26280 || OLDL !== 43800 || SAVED !== 17520 || POOLL !== 27000 || Math.abs(SIDE - 2.97) > 0.01 || Math.abs(LEVEL - 1.46) > 0.005 || Math.round(PCT) !== 97 || FAM !== 105120 || (FAM / POOLL).toFixed(1) !== '3.9') throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:548px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.76);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.7),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{background:rgba(8,12,30,.6);padding:8px 16px 10px;border-radius:14px;white-space:nowrap}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const labs = [0, 1].map(() => { const l = document.createElement('div'); l.className = 'lab'; O.labels.appendChild(l); return l; });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xd5e8fa, 160, 1300);
+const cam = new THREE.PerspectiveCamera(48, W / H, 0.05, 4000);
+const sky = skyDome(0x2a6bd0, 0xa6d2ff, 0xdfeeff); world.add(sky); const hemi = new THREE.HemisphereLight(0xe6f0ff, 0x6a6a55, 1.1); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+const cyl = (r0, r1, h, col, n = 10, opt) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), mat(col, opt)); m.castShadow = true; m.receiveShadow = true; return m; };
+const basic = (col, o = {}) => new THREE.MeshBasicMaterial({ color: col, ...o });
+const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const g = new THREE.Group(); world.add(g);
+const chrome = {};
+
+// =====================================================  the bathroom: a cutaway room in a dark studio, at x = BX
+const BX = 500, studio = new THREE.Group(); g.add(studio);
+const HEAD = V(BX - 0.8, 2.02, -0.9), TRAY = V(BX - 0.8, 0.05, -0.55);
+const buckets = [], headNew = new THREE.Group(), headOld = new THREE.Group();
+{ const R = rng(71);
+  const bd = new THREE.Mesh(new THREE.BoxGeometry(70, 50, 70), new THREE.MeshBasicMaterial({ color: 0x1a2342, side: THREE.BackSide, fog: false })); bd.position.set(BX, 24.8, 0); studio.add(bd);
+  const sf = new THREE.Mesh(new THREE.PlaneGeometry(70, 70).rotateX(-Math.PI / 2), mat(0x2b3763)); sf.position.set(BX, -0.16, 0); sf.receiveShadow = true; studio.add(sf);
+  const tile = (cols, rows, base, line) => canvasTex(cols * 40, rows * 40, (x) => { x.fillStyle = base; x.fillRect(0, 0, cols * 40, rows * 40); x.strokeStyle = line; x.lineWidth = 2; for (let i = 0; i <= cols; i++) { x.beginPath(); x.moveTo(i * 40, 0); x.lineTo(i * 40, rows * 40); x.stroke(); } for (let j = 0; j <= rows; j++) { x.beginPath(); x.moveTo(0, j * 40); x.lineTo(cols * 40, j * 40); x.stroke(); } });
+  const fl = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.15, 2.8), [mat(0xcfd6dc), mat(0xcfd6dc), new THREE.MeshLambertMaterial({ map: tile(11, 9, '#aeb9c4', '#8e99a6') }), mat(0xcfd6dc), mat(0xcfd6dc), mat(0xcfd6dc)]); fl.position.set(BX, -0.075, 0.1); fl.receiveShadow = true; studio.add(fl);
+  const wm = new THREE.MeshLambertMaterial({ map: tile(16, 13, '#f1f5f7', '#cdd8de') }), wm2 = new THREE.MeshLambertMaterial({ map: tile(14, 13, '#e7f1f4', '#c3d2da') });
+  const bw = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 0.12), [mat(0xe9eef0), mat(0xe9eef0), mat(0xe9eef0), mat(0xe9eef0), wm, mat(0xdfe5e8)]); bw.position.set(BX, 1.3, -1.36); bw.receiveShadow = true; bw.castShadow = true; studio.add(bw);
+  const lw = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.6, 2.8), [wm2, mat(0xdfe5e8), mat(0xe9eef0), mat(0xe9eef0), mat(0xe9eef0), mat(0xe9eef0)]); lw.position.set(BX - 1.66, 1.3, 0.1); lw.receiveShadow = true; lw.castShadow = true; studio.add(lw);
+  // shower: tray, glass screen, riser pipe, arm, the two heads (efficient and old)
+  studio.add(box(1.5, 0.05, 1.5, 0xf7f9fa, BX - 0.85, 0.025, -0.55)); studio.add(box(0.16, 0.012, 0.16, 0x9aa3ad, TRAY.x, 0.056, TRAY.z, chrome));
+  { const gl = new THREE.Mesh(new THREE.BoxGeometry(0.025, 2.0, 1.4), new THREE.MeshStandardMaterial({ color: 0xcfeaf5, transparent: true, opacity: 0.2, roughness: 0.05, depthWrite: false })); gl.position.set(BX - 0.08, 1.05, -0.6); gl.renderOrder = 3; studio.add(gl); studio.add(box(0.04, 2.0, 0.04, 0xc8ccd2, BX - 0.08, 1.05, 0.1, chrome)); studio.add(box(0.04, 0.04, 1.4, 0xc8ccd2, BX - 0.08, 2.06, -0.6, chrome)); }
+  { const p = cyl(0.018, 0.018, 1.25, 0xc8ccd2, 8, chrome); p.position.set(BX - 0.8, 1.55, -1.27); studio.add(p); const a = cyl(0.018, 0.018, 0.4, 0xc8ccd2, 8, chrome); a.rotation.x = Math.PI / 2; a.position.set(BX - 0.8, 2.17, -1.08); studio.add(a); const dn = cyl(0.018, 0.018, 0.12, 0xc8ccd2, 8, chrome); dn.position.set(BX - 0.8, 2.11, -0.9); studio.add(dn);
+    studio.add(box(0.14, 0.2, 0.05, 0xc8ccd2, BX - 0.8, 1.05, -1.28, chrome)); const kn = cyl(0.045, 0.045, 0.05, 0xdfe3e8, 10, chrome); kn.rotation.x = Math.PI / 2; kn.position.set(BX - 0.8, 1.05, -1.24); studio.add(kn);
+    const d1 = cyl(0.085, 0.03, 0.05, 0xd4d8dd, 16, chrome); d1.position.copy(HEAD).add(V(0, 0.025, 0)); headNew.add(d1); const f1 = cyl(0.078, 0.078, 0.012, 0x39424e, 16); f1.position.copy(HEAD); headNew.add(f1);
+    const d2 = cyl(0.15, 0.04, 0.07, 0xb9a27a, 16, { metalness: 0.7, roughness: 0.45 }); d2.position.copy(HEAD).add(V(0, 0.03, 0)); headOld.add(d2); const f2 = cyl(0.14, 0.14, 0.014, 0x4a4338, 16); f2.position.copy(HEAD); headOld.add(f2); studio.add(headNew); studio.add(headOld); }
+  // vanity, basin, mirror, towel, mat, plant, window, shelf with bottles
+  studio.add(box(0.9, 0.78, 0.48, 0x9a7650, BX + 0.95, 0.39, -1.05)); studio.add(box(0.96, 0.06, 0.52, 0xf7f9fa, BX + 0.95, 0.81, -1.04)); studio.add(box(0.5, 0.02, 0.3, 0xdde6ea, BX + 0.95, 0.845, -1.02)); studio.add(box(0.04, 0.16, 0.04, 0xc8ccd2, BX + 0.95, 0.92, -1.22, chrome)); studio.add(box(0.04, 0.04, 0.14, 0xc8ccd2, BX + 0.95, 0.99, -1.16, chrome));
+  for (const dx of [-0.2, 0.2]) studio.add(box(0.04, 0.2, 0.02, 0xd9c08a, BX + 0.95 + dx, 0.42, -0.8));
+  { const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.9, 0.03), new THREE.MeshStandardMaterial({ color: 0xbfe0f2, roughness: 0.08, metalness: 0.6, emissive: 0x6fa4c8, emissiveIntensity: 0.35 })); m.position.set(BX + 0.95, 1.62, -1.285); studio.add(m); studio.add(box(0.86, 0.96, 0.02, 0xf2f2f2, BX + 0.95, 1.62, -1.295)); }
+  studio.add(box(0.5, 0.03, 0.03, 0xc8ccd2, BX + 0.12, 1.5, -1.27, chrome)); { const tw = box(0.42, 0.62, 0.04, 0xf2994a, BX + 0.12, 1.2, -1.26); studio.add(tw); studio.add(box(0.42, 0.08, 0.045, 0xffffff, BX + 0.12, 1.0, -1.26)); }
+  studio.add(box(0.8, 0.025, 0.5, 0x2f56d6, BX + 0.35, 0.012, 0.25)); studio.add(box(0.7, 0.03, 0.4, 0x3f6ae0, BX + 0.35, 0.02, 0.25));
+  { const pot = cyl(0.07, 0.055, 0.11, 0xe2574c, 8); pot.position.set(BX + 1.25, 0.9, -1.12); studio.add(pot); for (let i = 0; i < 5; i++) { const lf = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.26, 4), mat(i % 2 ? 0x2e8b4a : 0x3fa35a)); lf.position.set(BX + 1.25 + (R() - 0.5) * 0.08, 1.06, -1.12 + (R() - 0.5) * 0.08); lf.rotation.set((R() - 0.5) * 0.7, 0, (R() - 0.5) * 0.7); lf.castShadow = true; studio.add(lf); } }
+  { const wn = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.7, 0.9), new THREE.MeshBasicMaterial({ color: 0xcfeaff })); wn.position.set(BX - 1.595, 1.75, 0.75); studio.add(wn); studio.add(box(0.04, 0.78, 0.05, 0xf7f9fa, BX - 1.59, 1.75, 0.75)); studio.add(box(0.04, 0.05, 0.98, 0xf7f9fa, BX - 1.59, 1.75, 0.75)); for (const dy of [-0.38, 0.38]) studio.add(box(0.05, 0.05, 0.98, 0xf7f9fa, BX - 1.59, 1.75 + dy, 0.75)); for (const dz of [-0.47, 0.47]) studio.add(box(0.05, 0.8, 0.05, 0xf7f9fa, BX - 1.59, 1.75, 0.75 + dz)); }
+  studio.add(box(0.1, 0.02, 0.36, 0xf7f9fa, BX - 1.55, 1.3, -0.75)); for (const [dz, c, h] of [[-0.1, 0x2bb673, 0.2], [0.0, 0xf2c94c, 0.15], [0.1, 0x9b59b6, 0.18]]) studio.add(box(0.06, h, 0.06, c, BX - 1.55, 1.31 + h / 2, -0.75 + dz));
+  // eight 9-litre buckets (to scale: 25 cm across the top, 20 cm across the base, 22.5 cm tall)
+  const shM = new THREE.MeshStandardMaterial({ color: 0xe2574c, roughness: 0.6, side: THREE.DoubleSide }), wtM = new THREE.MeshStandardMaterial({ color: 0x35a6f0, transparent: true, opacity: 0.9, roughness: 0.1, emissive: 0x0a4a8a, emissiveIntensity: 0.3 });
+  for (let i = 0; i < 8; i++) { const b = new THREE.Group(), sh = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.1, 0.225, 16, 1, true).translate(0, 0.1125, 0), i % 2 ? new THREE.MeshStandardMaterial({ color: 0xf2c94c, roughness: 0.6, side: THREE.DoubleSide }) : shM), bs = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.01, 16), mat(0x8a2f28)), wt = new THREE.Mesh(new THREE.CylinderGeometry(0.117, 0.098, 1, 16).translate(0, 0.5, 0), wtM);
+    sh.castShadow = true; bs.position.y = 0.005; wt.position.y = 0.008; b.add(sh); b.add(bs); b.add(wt); const hd = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.006, 6, 16, Math.PI), mat(0xdddddd, chrome)); hd.position.y = 0.225; hd.rotation.z = 0; hd.rotation.x = 0.5; b.add(hd); b.userData.wt = wt; studio.add(b); buckets.push(b); }
+}
+// the spray: streaks that fall from the head (deterministic for any t)
+const NS = 260, spray = new THREE.InstancedMesh(new THREE.BoxGeometry(0.008, 0.11, 0.008), new THREE.MeshBasicMaterial({ color: 0xcfeaff, transparent: true, opacity: 0.85 }), NS); spray.frustumCulled = false; g.add(spray);
+const SP = []; { const R = rng(9); for (let i = 0; i < NS; i++) SP.push([R(), R() * Math.PI * 2, Math.sqrt(R()), 0.8 + R() * 0.4]); }
+
+// =====================================================  the backyard: lawn, pool (6 m x 3 m x 1.5 m), house, fences, the street behind
+const PC = V(-2.5, 0, 1.5), CUBE = V(4.6, 0, 2.6), fam = [], extra = [];
+{ const R = rng(26), X0 = PC.x - PL / 2, X1 = PC.x + PL / 2, Z0 = PC.z - PW / 2, Z1 = PC.z + PW / 2;
+  for (const [w, d, x, z] of [[400, 700, X0 - 200, -100], [400, 700, X1 + 200, -100], [PL, 400, PC.x, Z1 + 200], [PL, 400, PC.x, Z0 - 200]]) { const gr = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), mat(0x7fb565)); gr.position.set(x, 0, z); gr.receiveShadow = true; g.add(gr); }
+  const DECK = 0xd9d2c2; for (const sx of [-1, 1]) g.add(box(1.2, 0.05, PW + 2.4, DECK, PC.x + sx * (PL / 2 + 0.6), 0.025, PC.z)); for (const sz of [-1, 1]) g.add(box(PL, 0.05, 1.2, DECK, PC.x, 0.025, PC.z + sz * (PW / 2 + 0.6)));
+  const ft = canvasTex(480, 240, (x) => { x.fillStyle = '#bfeaf3'; x.fillRect(0, 0, 480, 240); x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 1.5; for (let i = 0; i <= 24; i++) { x.beginPath(); x.moveTo(i * 20, 0); x.lineTo(i * 20, 240); x.stroke(); } for (let j = 0; j <= 12; j++) { x.beginPath(); x.moveTo(0, j * 20); x.lineTo(480, j * 20); x.stroke(); } });
+  const pf = new THREE.Mesh(new THREE.PlaneGeometry(PL, PW).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: ft })); pf.position.set(PC.x, -PD, PC.z); pf.receiveShadow = true; g.add(pf);
+  for (const sx of [-1, 1]) { g.add(box(0.15, PD, PW + 0.3, 0xa9dfec, PC.x + sx * (PL / 2 + 0.075), -PD / 2, PC.z)); g.add(box(0.3, 0.07, PW + 0.6, 0xf6f6f2, PC.x + sx * (PL / 2 + 0.15), 0.06, PC.z)); }
+  for (const sz of [-1, 1]) { g.add(box(PL + 0.3, PD, 0.15, 0xa9dfec, PC.x, -PD / 2, PC.z + sz * (PW / 2 + 0.075))); g.add(box(PL + 0.6, 0.07, 0.3, 0xf6f6f2, PC.x, 0.06, PC.z + sz * (PW / 2 + 0.15))); }
+  for (const dz of [-0.25, 0.25]) { g.add(box(0.05, 0.9, 0.05, 0xc8ccd2, X0 - 0.2, 0.45, PC.z + dz, chrome)); g.add(box(0.05, 1.6, 0.05, 0xc8ccd2, X0 + 0.08, -0.5, PC.z + dz, chrome)); g.add(box(0.33, 0.05, 0.05, 0xc8ccd2, X0 - 0.06, 0.9, PC.z + dz, chrome)); } for (let k = 0; k < 4; k++) g.add(box(0.05, 0.04, 0.5, 0xc8ccd2, X0 + 0.08, -0.2 - k * 0.3, PC.z, chrome));
+  // the house behind the yard
+  const hip = (w, d, h, col) => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.7071, 1, 4).rotateY(Math.PI / 4), mat(col)); m.scale.set(w, h, d); m.castShadow = true; m.receiveShadow = true; return m; };
+  const house = (x, z, w, d, ry, col, rc, detail) => { const hgr = new THREE.Group(); hgr.add(box(w, 3, d, col, 0, 1.5, 0)); const rf = hip(w * 1.12, d * 1.12, 1.9, rc); rf.position.y = 3.95; hgr.add(rf); hgr.add(box(w * 1.12, 0.14, d * 1.12, 0xf2f2f2, 0, 3.0, 0));
+    const n = Math.max(2, Math.round(w / 3.2)); for (let i = 0; i < n; i++) { const wx = -w / 2 + (i + 0.5) * w / n; if (detail && i === 1) { hgr.add(box(1.9, 2.1, 0.08, 0x9cc7e6, wx, 1.05, d / 2 + 0.02, { emissive: 0x3f6f96, emissiveIntensity: 0.3 })); hgr.add(box(0.06, 2.1, 0.1, 0xf2f2f2, wx, 1.05, d / 2 + 0.03)); } else { hgr.add(box(1.3, 1.1, 0.08, 0x8fbde0, wx, 1.75, d / 2 + 0.02, { emissive: 0x3f6f96, emissiveIntensity: 0.3 })); hgr.add(box(1.42, 0.08, 0.14, 0xf2f2f2, wx, 1.17, d / 2 + 0.04)); } }
+    hgr.position.set(x, 0, z); hgr.rotation.y = ry; g.add(hgr); return hgr; };
+  house(0, -10.5, 15, 7, 0, 0xf1e7d3, 0xa5523f, true); g.add(box(0.7, 1.3, 0.7, 0x9a5a48, 4.5, 5.0, -11)); g.add(box(15, 0.12, 2.2, 0xcfc7b6, 0, 0.06, -5.9));
+  for (let i = 0; i < 9; i++) { const fb = box(0.7 + R() * 0.3, 0.45 + R() * 0.3, 0.6, [0x3fa35a, 0x2e8b4a, 0x4fb267][i % 3], -6.6 + i * 0.9 + (i > 3 ? 4.2 : 0), 0.3, -6.7); g.add(fb); if (i % 2) g.add(box(0.14, 0.14, 0.14, [0xff7eb6, 0xf2c94c, 0xe2574c][i % 3], fb.position.x, 0.75, -6.5)); }
+  // fences down both sides and behind the house, with posts
+  for (const sx of [-1, 1]) { g.add(box(0.08, 1.7, 30, 0xb89466, sx * 12.5, 0.85, -3)); for (let k = 0; k < 16; k++) g.add(box(0.14, 1.85, 0.14, 0x8d6e48, sx * 12.5, 0.92, -18 + k * 2)); } g.add(box(25, 1.7, 0.08, 0xb89466, 0, 0.85, -18));
+  // garden furniture: umbrella and loungers by the pool, a barbecue, a clothes line, a shed
+  { const u = umbrella(R); u.position.set(-7.6, 0, 1.2); g.add(u); for (const dz of [-0.9, 0.9]) { g.add(box(0.7, 0.12, 1.9, 0xffffff, -8.6, 0.3, 1.2 + dz)); g.add(box(0.7, 0.5, 0.1, 0xffffff, -8.6, 0.5, 0.3 + dz)); g.add(box(0.6, 0.04, 1.2, dz < 0 ? 0x2f56d6 : 0xf2994a, -8.6, 0.38, 1.3 + dz)); } }
+  g.add(box(1.1, 0.8, 0.6, 0x3a3f47, 8.2, 0.5, -5.2)); g.add(box(1.2, 0.08, 0.7, 0x22262c, 8.2, 0.95, -5.2)); for (const dx of [-0.45, 0.45]) g.add(box(0.06, 0.2, 0.06, 0x22262c, 8.2 + dx, 0.1, -5.2));
+  { g.add(box(0.1, 2.3, 0.1, 0xc8ccd2, -9.5, 1.15, -4, chrome)); for (const [w, d] of [[3, 0.05], [0.05, 3]]) g.add(box(w, 0.05, d, 0xc8ccd2, -9.5, 2.3, -4, chrome)); for (const [dx, c] of [[-1.1, 0xe2574c], [-0.4, 0xffffff], [0.5, 0x2f56d6], [1.1, 0xf2c94c]]) { const cl = box(0.5, 0.7, 0.03, c, -9.5 + dx, 1.92, -4); g.add(cl); } }
+  g.add(box(2.6, 2.2, 2.2, 0x6f8f7a, 10.4, 1.1, -14)); g.add(box(2.9, 0.15, 2.5, 0x4a5f52, 10.4, 2.27, -14));
+  // the neighbours, trees, the far city, clouds
+  const cols = [0xe9dcc4, 0xd8c7b0, 0xf0ede6, 0xcfd8dd, 0xe6cfa9, 0xd9b99a], rcs = [0x7a4a3c, 0x55606b, 0x8f5a44, 0x4f5a52, 0x9a6a50];
+  for (let i = 0; i < 11; i++) for (const sx of [-1, 1]) house(sx * (22 + R() * 3), -70 + i * 15 + R() * 3, 9 + R() * 3, 11 + R() * 2, 0, cols[Math.floor(R() * 6)], rcs[Math.floor(R() * 5)]);
+  for (let i = 0; i < 11; i++) for (const sx of [-1, 1]) house(sx * (47 + R() * 3), -70 + i * 15 + R() * 3, 9 + R() * 3, 11 + R() * 2, 0, cols[Math.floor(R() * 6)], rcs[Math.floor(R() * 5)]);
+  for (let i = 0; i < 12; i++) for (const zz of [-30, -52]) house(-82 + i * 15 + R() * 3, zz - R() * 3, 11 + R() * 2, 9 + R() * 3, 0, cols[Math.floor(R() * 6)], rcs[Math.floor(R() * 5)]);
+  const tree = (x, z, s0 = 1) => { const t = new THREE.Group(), s = (0.9 + R() * 0.7) * s0, tr = cyl(0.2, 0.26, 2.6, 0x6b4a2c, 6); tr.position.y = 1.3; t.add(tr); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7 - k * 0.3 + R() * 0.5, 1), mat([0x3fa35a, 0x2e8b4a, 0x4fb267][Math.floor(R() * 3)])); c.position.set((R() - 0.5) * 1.2, 3.4 + k * 1.0, (R() - 0.5) * 1.2); c.castShadow = true; t.add(c); } t.scale.setScalar(s); t.position.set(x, 0, z); g.add(t); };
+  for (const [x, z] of [[-10.6, -15.5], [10.5, -9], [-10.8, 6.5], [-10.5, -9.5]]) tree(x, z, 1.1);
+  for (let i = 0; i < 60; i++) { const sx = R() < 0.5 ? -1 : 1; tree(sx * (15 + R() * 60), -75 + R() * 160, 1.2); } for (let i = 0; i < 30; i++) tree(-90 + R() * 180, -22 - R() * 60, 1.2);
+  for (const [x, z] of [[11.2, -16.5], [-11.3, -1.5]]) { const p = palm(R); p.position.set(x, 0, z); g.add(p); }
+  for (let i = 0; i < 16; i++) { const w = 16 + R() * 16, t = tower(R, w, 24 + Math.pow(R(), 1.6) * 90, 16 + R() * 14, {}); t.position.set(-220 + i * 29 + R() * 8, 0, -230 - R() * 90); g.add(t); }
+  { const Rc = rng(3); for (let i = 0; i < 12; i++) { const c = cloud(Rc); c.position.set((Rc() - 0.5) * 900, 140 + Rc() * 90, -250 - Rc() * 600); c.scale.setScalar(2 + Rc() * 2.5); g.add(c); } }
+  // the rest of the family (for "a family of four")
+  for (const [sc, cols2] of [[1.0, { shirt: 0x2bb673, pants: 0x34495e, shorts: false, skin: 0xc68642, hair: 0x111111 }], [0.72, { shirt: 0xff7eb6, pants: 0x2f56d6, shorts: true, skin: 0xe0ac7e, hair: 0x5a3825 }], [0.6, { shirt: 0xf2c94c, pants: 0xc0392b, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12 }]]) { const p = person(rng(fam.length + 11), 'stand', cols2); p.scale.setScalar(sc); g.add(p); fam.push(p); }
+}
+// the water: one block that is the year's cube on the lawn, then the water in the pool; three more cubes for the family
+const waterM = new THREE.MeshStandardMaterial({ color: 0x1e9be0, transparent: true, opacity: 0.82, roughness: 0.1, metalness: 0.05, emissive: 0x0a4a8a, emissiveIntensity: 0.3 });
+const water = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), waterM); water.receiveShadow = true; water.castShadow = true; g.add(water);
+for (const [x, z] of [[4.2, 6.4], [7.8, 6.2], [6.0, 2.4]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), waterM); m.position.set(x, 0, z); m.castShadow = true; g.add(m); extra.push(m); }
+// you
+const hero = person(rng(2), 'stand', { shirt: 0xf2994a, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x3b2416, shoe: 0xe0ac7e }); hero.scale.setScalar(1.0); g.add(hero);
+g.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') { o.castShadow = false; o.receiveShadow = false; } });
+const post = makePost(renderer, world, cam, { bloom: 0.22, bloomThreshold: 0.93, warm: 0.02, sat: 1.16 });
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = V(1, 1, 1), _p = V(0, 0, 0);
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { head: L[3] - 0.3, eight: L[7] - 0.3, year: L[9] - 0.3, pool: L[13] - 0.3, fam: L[14] - 0.3, twist: L[15] - 0.3, sum: L[19] - 0.3, end: L[20] - 0.25 };
+function camPath(keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const bucketU = (t) => seg(t, L[4] + 0.3, L[6] - 0.3), minsU = (t) => seg(t, L[7] + 0.5, L[9] - 0.6), yearU = (t) => easeIO(seg(t, L[9] + 0.5, L[11] + 0.6)), spreadU = (t) => easeIO(seg(t, L[13] + 0.95, L[13] + 1.6));
+const oldOn = (t) => t >= T.twist && t < L[18] + 0.9;
+function frame(t) {
+  const bath = t < T.year || (t >= T.twist && t < T.sum); studio.visible = bath; let focus = V(0, 0, 0), sr = 22; const hu = hero.userData; hero.visible = true; hu.pose(t * 1.4, 'stand'); hu.aR.rotation.z = 0; hu.aL.rotation.z = 0;
+  fam.forEach(p => p.visible = false); extra.forEach(m => m.visible = false); buckets.forEach(b => b.visible = false);
+  let sprayOn = bath, sprayW = 0.26, sprayN = 150, target = TRAY;
+  const showering = () => { hero.position.set(BX - 0.8, 0.05, -0.5); hero.rotation.y = 0.55; hu.aL.rotation.x = -2.5 + Math.sin(t * 5) * 0.25; hu.aR.rotation.x = -2.3 + Math.cos(t * 5) * 0.25; hu.aL.rotation.z = 0.35; hu.aR.rotation.z = -0.35; };
+  if (t < T.head) { camPath([[0, V(BX + 2.3, 2.5, 5.3), V(BX - 1.3, 1.3, -0.4), 44], [T.head, V(BX + 2.0, 2.3, 4.8), V(BX - 1.3, 1.3, -0.4), 44]], t); showering(); focus = V(BX, 1, 0); sr = 5; }
+  else if (t < T.eight) { camPath([[T.head, V(BX - 0.4, 2.0, 1.5), V(BX - 0.8, 1.6, -0.9), 46], [L[4] - 0.2, V(BX - 0.4, 2.0, 1.5), V(BX - 0.8, 1.6, -0.9), 46], [L[5] - 0.3, V(BX - 0.35, 1.5, 3.3), V(BX - 0.8, 0.62, -0.6), 46], [T.eight, V(BX - 0.4, 1.45, 3.15), V(BX - 0.8, 0.6, -0.6), 46]], t);
+    hero.visible = false; focus = V(BX, 1, 0); sr = 5; sprayW = 0.07; sprayN = 110; const b = buckets[0]; b.visible = true; b.position.set(TRAY.x, 0.05, TRAY.z); const f = bucketU(t); b.userData.wt.scale.y = Math.max(0.001, 0.2 * f); b.userData.wt.visible = f > 0.01; }
+  else if (t < T.year) { camPath([[T.eight, V(BX + 2.7, 3.3, 6.5), V(BX - 1.2, 0.85, 0.0), 46], [T.year, V(BX + 2.5, 3.1, 6.1), V(BX - 1.2, 0.85, 0.0), 46]], t); showering(); focus = V(BX, 1, 0); sr = 5;
+    const u = minsU(t) * 8; buckets.forEach((b, i) => { const f = clamp(u - i); b.visible = true; b.position.set(BX - 1.35 + i * 0.36, 0, 0.72); b.userData.wt.scale.y = Math.max(0.001, 0.2 * easeOut(f)); b.userData.wt.visible = f > 0.01; }); }
+  else if (t < T.pool) { camPath([[T.year, V(11.6, 2.6, 10.4), V(4.9, 1.35, 2.8), 50], [L[11], V(12.4, 3.3, 11.6), V(4.8, 1.5, 2.7), 50], [T.pool, V(12.0, 3.6, 11.9), V(4.8, 1.5, 2.7), 50]], t); hero.position.set(7.6, 0, 4.3); hero.rotation.y = -1.9; hu.aL.rotation.x = -0.8 - 0.7 * yearU(t); focus = V(4, 0, 2); }
+  else if (t < T.fam) { camPath([[T.pool, V(12.0, 3.6, 11.9), V(4.8, 1.5, 2.7), 50], [L[13] + 0.6, V(-0.6, 9.5, 11.8), V(-2.2, -0.7, 1.4), 50], [T.fam, V(-1.0, 8.6, 10.8), V(-2.3, -0.7, 1.4), 50]], t); hero.position.set(2.1, 0, 4.2); hero.rotation.y = -1.9; focus = V(-1, 0, 1.5); }
+  else if (t < T.twist) { camPath([[T.fam, V(15.5, 9.5, 22), V(5.6, 0.4, 5.6), 50], [T.twist, V(14.8, 8.8, 21), V(5.6, 0.4, 5.6), 50]], t); hero.position.set(3.4, 0, 9.3); hero.rotation.y = 0.5; hu.aR.rotation.x = -2.6; hu.aR.rotation.z = -0.3;
+    fam.forEach((p, i) => { p.visible = true; p.position.set(4.7 + i * 1.05, 0, 9.5 + (i % 2) * 0.3); p.rotation.y = 0.45; p.userData.pose(t * 1.3 + i, 'stand'); }); extra.forEach((m, i) => { const k = easeOut(seg(t, L[14] + 0.3 + i * 0.4, L[14] + 0.8 + i * 0.4)) * SIDE; m.visible = k > 0.02; m.scale.set(SIDE, Math.max(0.01, k), SIDE); }); focus = V(4, 0, 5); }
+  else if (t < T.sum) { camPath([[T.twist, V(BX + 0.55, 2.2, 1.1), V(BX - 0.8, 1.8, -0.9), 46], [L[16] + 1.6, V(BX + 0.65, 2.15, 1.25), V(BX - 0.8, 1.78, -0.9), 46], [L[17] + 0.3, V(BX + 2.0, 2.3, 4.8), V(BX - 1.3, 1.3, -0.4), 44], [T.sum, V(BX + 2.3, 2.5, 5.3), V(BX - 1.3, 1.3, -0.4), 44]], t); showering(); focus = V(BX, 1, 0); sr = 5; if (oldOn(t)) { sprayW = 0.42; sprayN = NS; } }
+  else { camPath([[T.sum, V(5.5, 6.5, 13.5), V(-1.6, 0.2, 1.6), 52], [DUR, V(6.5, 8.0, 15.5), V(-1.4, 0.2, 1.4), 52]], t); hero.position.set(1.6, 0, 4.4); hero.rotation.y = 0.6; hu.aR.rotation.x = -2.6; hu.aR.rotation.z = -0.3; fam.forEach((p, i) => { p.visible = true; p.position.set(2.7 + i * 0.95, 0, 4.6 + (i % 2) * 0.3); p.rotation.y = 0.5; p.userData.pose(t * 1.3 + i, 'stand'); }); focus = V(0, 0, 2); }
+  headOld.visible = oldOn(t); headNew.visible = !headOld.visible;
+  { const r = sr; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: r * 8 }); sun.shadow.camera.updateProjectionMatrix(); sun.target.position.copy(focus); sun.position.copy(V(7, 10, 5.5)).normalize().multiplyScalar(r * 3).add(focus); sun.target.updateMatrixWorld(); }
+  sky.position.copy(cam.position);
+  // the spray
+  spray.visible = sprayOn; if (sprayOn) { for (let i = 0; i < NS; i++) { const [ph, an, rr, sp] = SP[i]; if (i >= sprayN) { _s.set(0, 0, 0); _m.compose(_p.set(0, -50, 0), _q, _s); spray.setMatrixAt(i, _m); continue; } const u = (t * 1.5 * sp + ph) % 1, r0 = 0.06 * rr * (sprayW > 0.3 ? 1.7 : 1), r1 = sprayW * rr, k = Math.pow(u, 0.75);
+      _p.set(lerp(HEAD.x + Math.cos(an) * r0, target.x + Math.cos(an) * r1, k), lerp(HEAD.y - 0.02, target.y, u * u * 0.55 + u * 0.45), lerp(HEAD.z + Math.sin(an) * r0, target.z + Math.sin(an) * r1, k)); _s.set(1, 0.6 + u, 1); _m.compose(_p, _q, _s); spray.setMatrixAt(i, _m); } spray.instanceMatrix.needsUpdate = true; }
+  // the water block: the year's cube grows on the lawn -> slides over and drops into the pool -> spreads to the pool's shape
+  water.visible = !bath && t >= L[9] + 0.5; waterM.opacity = 0.82;
+  if (t < L[13] + 0.2) { const s = Math.max(0.02, Math.cbrt(YEARL / 1000 * yearU(t))); water.scale.set(s, s, s); water.position.copy(CUBE); }
+  else if (t < T.fam) { const sl = easeIO(seg(t, L[13] + 0.2, L[13] + 0.75)), dr = easeIn(seg(t, L[13] + 0.75, L[13] + 0.95)), u = spreadU(t), wx = SIDE * Math.pow(PL / SIDE, u), wz = lerp(SIDE, PW, u), h = YEARL / 1000 / (wx * wz);
+    water.scale.set(wx, h, wz); water.position.set(lerp(CUBE.x, PC.x, sl), lerp(0.08, -PD + 0.002, dr), lerp(CUBE.z, PC.z, sl)); }
+  else { water.scale.set(PL, LEVEL, PW); water.position.set(PC.x, -PD + 0.002, PC.z); }
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const num = (v) => Math.round(v).toLocaleString('en-US');
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b)), r = (k, d, html) => row(seg(t, L[k] + d, L[k] + d + 0.3), html);
+  const ta = t < T.head - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, L[3] - 0.7, L[3] - 0.3)) : 0;
+  O.set(O.title, 'One <em>shower</em> a day.<br>How much water<br>in a <em>year</em>?'); O.show(O.title, ta); O.title.style.top = '330px'; O.title.style.fontSize = '84px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; if (t >= T.head && t < T.eight) { chip = '3-star rated shower'; cha = win(T.head + 0.3, T.eight); } else if (t >= T.eight && t < T.year) { chip = 'Example: 8 minutes a day'; cha = win(T.eight + 0.3, T.year); } else if (t >= T.year && t < T.pool) { chip = 'Cube to scale · 3 m wide'; cha = win(L[10], T.pool); } else if (t >= T.pool && t < T.fam) { chip = 'Pool and water to scale'; cha = win(L[13] + 0.7, T.fam); } else if (t >= T.fam && t < T.twist) { chip = 'One cube each · to scale'; cha = win(T.fam + 0.3, T.twist); } else if (t >= T.twist && t < T.sum) { chip = oldOn(t) ? 'Older shower head' : '3-star rated shower'; cha = win(T.twist + 0.3, T.sum); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-170px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '25px'; O.chip.firstChild.style.letterSpacing = '3px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (t >= T.head && t < T.eight) { ca2 = win(L[4] + 0.2, T.eight); html = '<div class="h">The shower head</div>' + r(4, 0.5, 'Flow: <b>9 litres</b> a minute') + r(5, 0.5, '= one <b>9 L bucket</b> a minute'); }
+  else if (t >= T.eight && t < T.year) { ca2 = win(L[7] + 0.3, T.year); html = '<div class="h">One shower</div>' + r(7, 0.6, '9 L × 8 minutes') + r(8, 0.9, '= <b>72 L</b> a shower'); }
+  else if (t >= T.year && t < T.pool) { ca2 = win(L[10] + 0.2, T.pool); html = '<div class="h">One year</div>' + r(10, 0.4, '72 L × 365 days') + r(11, 0.3, '= <b>26,280 L</b>') + r(12, 0.5, '≈ <b>26 tonnes</b> of water'); }
+  else if (t >= T.pool && t < T.fam) { ca2 = win(L[13] + 0.7, T.fam); html = '<div class="h">Backyard pool</div>' + r(13, 0.8, '6 m × 3 m × 1.5 m deep') + r(13, 1.1, '= <b>27,000 L</b>'); }
+  else if (t >= T.fam && t < T.twist) { ca2 = win(L[14] + 0.3, T.twist); html = '<div class="h">A family of four</div>' + r(14, 0.5, '4 × 26,280 L') + r(14, 1.0, '= <b>105,120 L</b>') + r(14, 1.6, '≈ <b>3.9 pools</b> a year'); }
+  else if (t >= T.twist && t < T.sum) { ca2 = win(L[16] + 0.3, T.sum); html = '<div class="h">The old shower head</div>' + r(16, 0.6, 'Flow: <b>15 litres</b> a minute') + r(17, 0.5, '15 L × 8 min × 365') + r(17, 1.2, '= <b>43,800 L</b> a year') + r(18, 0.8, 'Swap: save <b>17,520 L</b>'); }
+  else if (t >= T.sum && t < T.end) { ca2 = win(T.sum + 0.1, T.end + 0.3); html = '<div class="h">Your showers, added up</div>' + r(19, 0.2, 'One shower: <b>72 L</b>') + r(19, 0.7, 'One year: <b>26,280 L</b>') + r(19, 1.2, 'The pool: <b>27,000 L</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // the HUD: a running count in every scene
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '830px'; const clock = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  if (t < T.head) { O.hudSet('A year of showers', '? litres', 'One shower a day'); ha = win(L[0] + 0.6, T.head); }
+  else if (t < T.eight) { const u = bucketU(t); O.hudSet('In the bucket', (FLOW * u).toFixed(1) + ' L', 'Time ' + clock(60 * u) + ' · sped up'); ha = win(L[4] + 0.2, T.eight); O.hud.style.top = '900px'; }
+  else if (t < T.year) { const u = minsU(t); O.hudSet('This shower', Math.round(ONE * u) + ' L', 'Time ' + clock(480 * u) + ' · sped up'); ha = win(T.eight + 0.3, T.year); }
+  else if (t < T.pool) { const u = yearU(t); O.hudSet('This year', num(Math.round(YEARL * u / 72) * 72) + ' L', 'Day ' + Math.max(1, Math.round(365 * u)) + ' of 365'); ha = win(T.year + 0.3, T.pool); }
+  else if (t < T.fam) { O.hudSet('Pool filled', t >= L[13] + 1.6 ? '97%' : '?', '26,280 of 27,000 L'); ha = win(L[13] + 0.8, T.fam); O.hud.style.top = '1010px'; }
+  else if (t < T.twist) { O.hudSet('Family of four', '105,120 L', 'Every year'); ha = win(L[14] + 0.6, T.twist); O.hud.style.top = '1130px'; }
+  else if (t < T.sum) { if (t < L[17]) O.hudSet('Old shower head', '15 L/min', 'Not 9'); else if (t < L[18] + 0.6) O.hudSet('Old head, one year', '43,800 L', 'Same 8 minutes a day'); else O.hudSet('Saved each year', '17,520 L', 'With 9 L/min, not 15'); ha = win(L[16] + 0.2, T.sum); O.hud.style.top = '900px'; }
+  else if (t < T.end) { O.hudSet('One year of showers', '26,280 L', 'Pool 97% full'); ha = win(T.sum + 0.3, T.end); }
+  O.show(O.hud, ha);
+  // labels: the bucket, the cube and the pool
+  const set = (el, on, p, html, dx, dy) => { if (on > 0) { const [x, y] = proj(p, cam); el.innerHTML = html; el.style.left = (x + dx) + 'px'; el.style.top = (y + dy) + 'px'; } el.style.opacity = on; el.style.visibility = on > 0.001 ? 'visible' : 'hidden'; };
+  const bk = t >= L[5] && t < T.eight ? win(L[5], T.eight) : 0, cb = t >= L[11] && t < T.pool ? win(L[11] + 0.3, T.pool) : 0, pl = t >= L[13] + 1.7 && t < T.fam ? win(L[13] + 1.7, T.fam) : 0;
+  if (bk > 0) { set(labs[0], bk, V(TRAY.x, 0.3, TRAY.z), '<b>9 L bucket</b>', 70, -10); set(labs[1], 0, V(0, 0, 0), '', 0, 0); }
+  else if (cb > 0) { set(labs[0], cb, V(CUBE.x, 0.7, CUBE.z + SIDE / 2), '<b>26,280 L</b>', -120, -30); set(labs[1], 0, V(0, 0, 0), '', 0, 0); }
+  else { set(labs[0], pl, V(PC.x, 0, PC.z + 1.5), '<b>6 m long</b>', -110, 20); set(labs[1], 0, V(0, 0, 0), '', 0, 0); }
+  let flv = 0; for (const [a, d, kk] of [[T.head, 0.35, 0.8], [T.eight, 0.35, 0.8], [T.year, 0.35, 0.8], [L[11] + 0.2, 0.25, 0.3], [T.fam, 0.35, 0.8], [T.twist, 0.35, 0.8], [L[18] + 0.9, 0.25, 0.4], [T.sum, 0.35, 0.8]]) if (t >= a - 0.06 && t < a + d) flv = Math.max(flv, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${flv})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

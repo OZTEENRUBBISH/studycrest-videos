@@ -925,6 +925,19 @@
     "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html",
     "https://en.wikipedia.org/wiki/Theoretical_gravity"
    ]
+  },
+  {
+   "file": "sim-71-shower.mp4",
+   "title": "You take one shower a day. How much water is that in a year?",
+   "made": "2026-12-22",
+   "caption": "You take one shower a day. How much water is that in a year? Work it out: a water-efficient shower head pours 9 litres a minute, a full bucket every minute. Stay in for 8 minutes and that's 9 × 8 = 72 litres. × 365 days = 26,280 litres, about 26 tonnes of water: nearly enough to fill a backyard pool 6 m long, 3 m wide and 1.5 m deep (27,000 L). The twist: an old shower head pours 15 litres a minute, so the same shower uses 43,800 litres a year. Swap it and you save about 17,000 litres. 🚿\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #maths #water #shower #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): one shower a day, how much water in a year? Figures from the Australian Government's water rating scheme (WELS), 'Compare the water efficiency of products' on waterrating.gov.au (read 22 Dec 2026): its worked example replaces a 'shower that flows at 15L/min' with a '3-star shower that flows at 9L/min' and assumes 'each family member showers for 8 minutes per day', saving '70kL' a year (that checks: 4 people × (15 − 9) L/min × 8 min × 365 = 70,080 L). The 8 minutes is the scheme's example, not a measured average, so the film says 'say you stay in for eight minutes' and shows 'Example: 8 minutes a day'; Water Corporation (WA) says 'the average shower lasts over six minutes', 'a water-efficient showerhead uses 9L or less per minute' and 'some older models use up to 20L/min'; NSW BASIX gives 3 stars as 7.5 to 9 L/min. Sums: 9 × 8 = 72 L a shower; 72 × 365 = 26,280 L a year (said 'over twenty-six thousand litres') = 26.28 m³ = 26.28 tonnes at 1 kg a litre (said 'twenty-six tonnes'), drawn as a cube 2.97 m wide, to scale; the pool is an example backyard pool, 6 m × 3 m × 1.5 m = 27,000 L, stated on screen, so the year of showers fills it to 1.46 m of 1.5 m, 97% (said 'nearly fills', drawn to scale); a family of four: 4 × 26,280 = 105,120 L = 3.9 of those pools (said 'nearly four pools'); the old shower head: 15 × 8 × 365 = 43,800 L (said 'almost forty-four thousand'); the saving: 43,800 − 26,280 = 17,520 L a year for one person (said 'seventeen thousand'). All sums are asserted in shower.html and audio_shower.py. Simplifications, labelled on screen: the bucket fill and the eight minutes are sped up ('sped up'); the 9-litre bucket is drawn to scale (25 cm across the top, 20 cm across the base, 22.5 cm tall); a real shower's flow depends on the head and the water pressure, so 9 and 15 L/min are the scheme's example figures, not a measurement of any one shower. Voice: Kokoro through voice.py (no Gemini key in this run); all 21 lines passed the transcription check (three lines were rewritten more simply first). The EPA WaterSense page (2.5 gallons a minute for a standard US shower head, 2.0 for a labelled one) was read as a cross-check and is not quoted in the film.",
+   "sources": [
+    "https://waterrating.gov.au/node/8",
+    "https://www.watercorporation.com.au/help-and-advice/waterwise/bathroom/saving-water-during-shower-time",
+    "https://www.planningportal.nsw.gov.au/basix-water/fixtures/showerheads",
+    "https://www.epa.gov/watersense/showerheads"
+   ]
   }
  ]
 }
