@@ -356,6 +356,15 @@ CH = {
     fix_say="Fix it, and it's fifty watts.", fix_show="Fix it, and it's 50 watts.",
     result=["*50 W*,", "not 3000."],
     hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#physics #physicsstudent #science #stem"),
+ # Straight-line depreciation = (cost − residual) ÷ life = (12,000 − 2,000) ÷ 5 = $2,000 a year. Wrong: 12,000 ÷ 5 = $2,400 (residual value not taken off).
+ "accounting-depreciation-residual": dict(tag="ACCOUNTING · DEPRECIATION", hook="teacher",
+    q="A $12,000 van has a residual value of $2,000 and a 5 year life. Find the yearly depreciation.",
+    lines=["D = (cost − residual) ÷ life", "= 12,000 ÷ 5", "= $2,400"], wrong=1,
+    hint="Take off the $2,000 residual first", fix="= 10,000 ÷ 5", final="= $2,000",
+    why="The residual value wasn't taken off first.", why_show="The residual value wasn't taken off first.",
+    fix_say="Fix it, and it's two thousand dollars a year.", fix_show="Fix it, and it's $2,000 a year.",
+    result=["*$2,000*,", "not $2,400."],
+    hook_caption="Your teacher would take marks here. Where?", hashtags="#accounting #accountingstudent #business #commerce"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
