@@ -776,5 +776,11 @@
    "buffer_post_id": "6b293b8c654d46b9c4a55dff"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "accounting-depreciation-months",
+   "status": "making",
+   "claimed_at": "2026-12-22T03:20:00+11:00"
+  }
+ ]
 }
