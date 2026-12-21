@@ -944,6 +944,29 @@ FIX = {
             ("Now you can see what needs work!", "reveal", "result")] + OFFER,
     body="A test notice gives you the topics, not the questions. StudyCrest's Test Predictor writes a practice test from your test notice and a past paper: the same number of questions and marks, with new questions. Sit it against the timer, then get it marked so you can see what needs more work.",
     hook_caption="Test next week, and no idea what to revise? 😬", hashtags="#physics #dynamics #practicetest"),
+ # problem: not knowing why an answer is wrong. subject: maths. Area of a circle with a diameter of 10 m, pi taken as 3.14: r = 10 ÷ 2 = 5 m,
+ # so A = 3.14 × 5 × 5 = 78.5 m². wrong: the diameter used as the radius, 3.14 × 10 × 10 = 314 m² (four times too big); the answer key says
+ # 78.5 m² and the hint asks whether 10 m is the radius.
+ "maths-circle-diameter": dict(tag="MATHS · AREA OF A CIRCLE", problem="not knowing why an answer is wrong", subject="maths",
+    q="A round garden bed has a diameter of 10 m. Find its area in m². Use 3.14 for pi.",
+    lines=["A = 3.14 × r × r", "= 3.14 × 10 × 10", "= 314 m²"], wrong=1,
+    hint="Hint: is 10 m the radius?", fix="= 3.14 × 5 × 5", final="= 78.5 m²",
+    hook=Q3("Right formula.", "Wrong answer.", "But why?"), cover=("Right formula.", "Wrong answer.", "But why?"),
+    heads=dict(problem=("The answer key says 78.5 m².", "So where's the mistake?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Now you know why:", "78.5 m², not 314.")),
+    script=[("Right formula, wrong answer, and no idea why?", "hook", "hook"),
+            ("The garden bed is ten metres across.", "explain", "q", "The garden bed is 10 metres across."),
+            ("You know the area formula, so you multiply.", "explain", "w0"),
+            ("And you get three hundred and fourteen square metres.", "explain", "w2", "And you get 314 square metres."),
+            ("The answer key says seventy-eight point five. Why?", "explain", "doubt", "The answer key says 78.5. Why?"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is ten metres the radius?", "explain", "hint", "The hint asks, is 10 metres the radius?"),
+            ("Ten is the diameter. The radius is five.", "explain", "fix", "10 is the diameter. The radius is 5."),
+            ("The real area? Seventy-eight point five square metres!", "reveal", "final", "The real area? 78.5 square metres!"),
+            ("Now you know which line went wrong.", "explain", "result")] + OFFER,
+    hook_caption="Right formula, wrong answer, and no idea why? 🤔", hashtags="#maths #mathsstudent #areaofacircle"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
