@@ -768,6 +768,12 @@
    "kind": "fix",
    "due_at": "2026-12-22T06:00:00+11:00",
    "buffer_post_id": "6b2934af6368d570928b2661"
+  },
+  {
+   "file": "sim-70-pole",
+   "kind": "sim",
+   "due_at": "2026-12-22T18:00:00+11:00",
+   "buffer_post_id": "6b293b8c654d46b9c4a55dff"
   }
  ],
  "making": []
