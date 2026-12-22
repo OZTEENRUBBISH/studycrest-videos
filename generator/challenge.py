@@ -365,6 +365,15 @@ CH = {
     fix_say="Fix it, and it's two thousand dollars a year.", fix_show="Fix it, and it's $2,000 a year.",
     result=["*$2,000*,", "not $2,400."],
     hook_caption="Your teacher would take marks here. Where?", hashtags="#accounting #accountingstudent #business #commerce"),
+ # Perimeter of a rectangle = 2 x (l + w) = 2 x (8 + 5) = 26 cm. Wrong: 2 x 8 + 5 = 21 cm (only the length doubled).
+ "maths-perimeter": dict(tag="MATHS · PERIMETER", hook="one-slip",
+    q="A rectangle is 8 cm long and 5 cm wide. Find its perimeter.",
+    lines=["P = 2 × (l + w)", "= 2 × 8 + 5", "= 21 cm"], wrong=1,
+    hint="Double the width too: 2 × (8 + 5)", fix="= 2 × 13", final="= 26 cm",
+    why="Only the length was doubled.", why_show="Only the length was doubled.",
+    fix_say="Fix it, and it's twenty-six centimetres.", fix_show="Fix it, and it's 26 cm.",
+    result=["*26 cm*,", "not 21."],
+    hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#maths #mathsstudent #geometry #mathshelp"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
