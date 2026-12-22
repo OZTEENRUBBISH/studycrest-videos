@@ -938,6 +938,20 @@
     "https://www.planningportal.nsw.gov.au/basix-water/fixtures/showerheads",
     "https://www.epa.gov/watersense/showerheads"
    ]
+  },
+  {
+   "file": "sim-72-sunroof.mp4",
+   "title": "The Sun shines on your roof all day. How much energy lands on it?",
+   "made": "2026-12-23",
+   "caption": "The Sun shines on your roof all day. How much energy lands on it? Work it out: on an average day in Sydney, each square metre catches 16.3 megajoules of sunlight, which is 4.5 kilowatt-hours (Bureau of Meteorology). A roof covering 150 m² catches 4.5 × 150 = 675 kWh a day. A typical home uses 15 to 20 kWh a day, so that's enough for more than 30 homes. The catch: solar panels turn only about a fifth of it into electricity. But a fifth of 675 is 135 kWh, still far more than the home under it needs. ☀️\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #solar #energy #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): how much sunlight lands on your roof in a day? Figures (read 23 Dec 2026): the Bureau of Meteorology's climate statistics for Sydney (Observatory Hill, station 066062, all-years table) give 'Mean daily solar exposure (MJ/m2)' as 16.3 for the year (22.5 in January, 8.7 in June; 37 years, 1990 to 2026); the Bureau notes these values are derived from satellite images, not measured at the station, and gives the conversion '1 kwh m-2 = 3.6 MJ m-2'. So 16.3 ÷ 3.6 = 4.53 kWh on each square metre of level ground on an average day (said 'four point five', shown 4.5 kWh). The roof is an example, stated on screen ('Example house', 15 m × 10 m = 150 m², the same house as sim-65-roof), and the exposure is for a horizontal surface, so the area is the ground the roof covers. Sum: 4.5 × 150 = 675 kWh a day (679 with 4.53). YourHome (Australian Government): 'a typical home uses 15 to 20 kWh per day'; the AER's 2020 residential benchmarks agree (climate zone 5 average 5,154 kWh a year, about 14 kWh a day). 675 ÷ 20 = 33.75 and 675 ÷ 15 = 45, so the film says 'enough for thirty homes', shows '675 ÷ 20 = 33 homes' and pins 33 homes. YourHome gives monocrystalline cells as '15–20% efficiency', so the film says panels 'turn only a fifth into electricity': 675 × 0.2 = 135 kWh, still more than 20; the screen says 'If panels covered the whole roof' and 'Before other losses' (a real system covers part of a roof and loses more in wiring, heat and the inverter; YourHome's rule of thumb is '1kW of solar panels produces around 4kWh of electricity per day'). The kettle: a 2,000 W kettle is an example, stated on screen; 4.5 ÷ 2 = 2.25 hours (said 'over two hours'). All sums are asserted in sunroof.html and audio_sunroof.py. Simplifications, labelled on screen: the sunbeams are a drawing ('beams are a drawing'); the figure is sunlight landing, not electricity, until the panel step; an average day, so a clear summer day brings more and a winter day less. Voice: Kokoro through voice.py (no Gemini key in this run); all 20 lines passed the transcription check (two lines were rewritten more simply first). The Geoscience Australia solar chapter was read as a cross-check ('Australia has the highest average solar radiation per square metre of any continent') and is not quoted in the film.",
+   "sources": [
+    "https://www.bom.gov.au/climate/averages/tables/cw_066062_All.shtml",
+    "https://www.bom.gov.au/climate/cdo/about/about-IDCJAC0003.shtml",
+    "https://www.yourhome.gov.au/energy/photovoltaic-systems",
+    "https://www.aer.gov.au/system/files/Residential%20energy%20consumption%20benchmarks%20-%209%20December%202020_0.pdf",
+    "https://www.ga.gov.au/image_cache/GA16862.pdf"
+   ]
   }
  ]
 }

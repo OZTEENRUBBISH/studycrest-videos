@@ -1,0 +1,194 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// The Sun shines on your roof all day. How much energy lands on it?  Told as a problem being solved: the question from the street, one square
+// metre in the Sun (Sydney's mean daily solar exposure, 16.3 MJ/m2 = 4.5 kWh, Bureau of Meteorology; a 2,000 W kettle runs 2.25 hours on that), the roof
+// (the example house of sim-65: 15 m x 10 m = 150 square metres, counted one square metre at a time), the sum (4.5 x 150 = 675 kWh a day), what the home
+// under it uses (15 to 20 kWh a day, YourHome), so 675 / 20 = 33 homes (33 homes are pinned), then the catch: panels turn about a fifth into electricity
+// (675 x 0.2 = 135 kWh, still more than 20). World: 1 unit = 1 m, true scale. The sunbeams are a drawing.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, skyDome, overlay, capAt, proj, lamp, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/47.6/*END*/;
+const L = /*L*/[0.35, 2.164, 4.021, 6.46, 7.973, 9.448, 11.999, 14.406, 17.355, 20.398, 23.396, 25.581, 27.372, 30.11, 32.84, 33.903, 36.744, 39.346, 41.68, 44.457]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[6.41, 7.91, "Start with<br><em>one square metre</em>."], [7.92, 9.39, "On an <em>average day</em><br>in Sydney,"], [9.4, 11.89, "it catches <em>four point five</em><br>kilowatt-hours."], [11.95, 14.0, "That runs a kettle<br>for <em>over two hours</em>."], [14.36, 17.3, "Now take a roof. <em>One hundred<br>and fifty</em> square metres."], [17.3, 19.8, "<em>Four point five</em>, times<br><em>one hundred and fifty</em>."], [20.35, 23.09, "<em>Six hundred and seventy-five</em><br>kilowatt-hours!"], [23.35, 25.07, "<em>Every single day</em>. For free."], [25.53, 27.31, "How much does the home<br><em>under it</em> use?"], [27.32, 29.8, "About <em>fifteen to twenty</em><br>kilowatt-hours a day."], [30.06, 32.23, "Your roof catches enough<br>for <em>thirty homes</em>!"], [32.79, 33.84, "But here's <em>the catch</em>."], [33.85, 36.63, "Solar panels turn only<br><em>a fifth</em> into electricity."], [36.69, 39.24, "A fifth of that is<br><em>one hundred and thirty-five</em>."], [39.3, 41.17, "Still <em>far more</em> than<br>your home needs."], [41.63, 43.95, "One roof. <em>Thirty homes' worth</em><br>of sunshine."]]/*END*/;
+const MJ = 16.3, SQM = Math.round(MJ / 3.6 * 10) / 10, RW = 15, RD = 10, AREA = RW * RD, ROOF = SQM * AREA, USE_LO = 15, USE_HI = 20, HOMES = Math.floor(ROOF / USE_HI), PANEL = ROOF * 0.2, KETTLE = SQM / 2;
+if (SQM !== 4.5 || AREA !== 150 || ROOF !== 675 || HOMES !== 33 || ROOF / USE_LO !== 45 || Math.abs(PANEL - 135) > 1e-9 || PANEL <= USE_HI || KETTLE !== 2.25 || MJ / 3.6 * AREA < 675) throw new Error('sum is wrong');
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const CLEAN = new URLSearchParams(location.search).get('clean') === '1';
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:800px;padding:24px 30px 22px;border-radius:26px;background:rgba(8,12,30,.8);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:8px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:45px;line-height:1.32;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.58);border-radius:26px;padding:14px 0 18px}
+  #title{background:rgba(8,12,30,.5);border-radius:30px;padding:18px 0 26px}
+  .lab{background:rgba(8,12,30,.72);border-radius:16px;padding:8px 18px 10px;text-align:center}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.78),rgba(8,12,30,.5) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html, cls) => { const d = document.createElement('div'); d.id = id; if (cls) d.className = cls; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const HERO = { skin: 0xe0ac7e, shirt: 0xf2c94c, pants: 0x1e3aa8, hair: 0x2b1b12, shorts: false, shoe: 0xf5f5f5 };
+
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xcfe4f5, 60, 520);
+const cam = new THREE.PerspectiveCamera(50, W / H, 0.05, 900);
+const sky = skyDome(0x2468c8, 0x86bff0, 0xd6eafa); world.add(sky); world.add(new THREE.HemisphereLight(0xdcecff, 0x9bb087, 1.25));
+const sun = new THREE.DirectionalLight(0xfff0cc, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); world.add(sun); world.add(sun.target);
+const SUND = V(-0.55, 1, 0.5).normalize();
+function sunFit(c, r) { sun.target.position.copy(c); sun.position.copy(c).addScaledVector(SUND, r * 3 + 40); Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: r * 6 + 120 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; sun.shadow.normalBias = r * 0.004; }
+const WALL = [0xf7efdc, 0xf0dcb8, 0xe3ecf4, 0xfbf7ee, 0xdbe4d0, 0xf2d2b8], ROOFC = [0xb5523c, 0x5f6b7c, 0xa34a36, 0x46515f, 0xc8684a, 0x8a6f58];
+function hipRoof(w, d, rh, color) {
+  const a = [-w / 2, 0, -d / 2], b = [w / 2, 0, -d / 2], c = [w / 2, 0, d / 2], e = [-w / 2, 0, d / 2], r1 = [-(w / 2 - d / 2), rh, 0], r2 = [w / 2 - d / 2, rh, 0];
+  const tris = [e, c, r2, e, r2, r1, b, a, r1, b, r1, r2, c, b, r2, a, e, r1], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tris.flat()), 3)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat(color)); m.castShadow = true; m.receiveShadow = true; return m; }
+function house(w, d, wh, rh, wc, rc, detail = true) {
+  const g = new THREE.Group(); g.add(box(w, wh, d, wc, 0, wh / 2, 0)); const rf = hipRoof(w + 0.02, d + 0.02, rh, rc); rf.position.y = wh; g.add(rf);
+  for (const [gw, gd, gx, gz] of [[w + 0.3, 0.16, 0, d / 2 + 0.07], [w + 0.3, 0.16, 0, -d / 2 - 0.07], [0.16, d + 0.3, w / 2 + 0.07, 0], [0.16, d + 0.3, -w / 2 - 0.07, 0]]) g.add(box(gw, 0.14, gd, 0xf4f4f0, gx, wh - 0.02, gz));
+  if (detail) { const f = d / 2 + 0.03; g.add(box(1.0, 2.1, 0.08, 0x6b4a32, 1, 1.05, f)); g.add(box(0.1, 0.1, 0.06, 0xffd64a, 1.32, 1.05, f + 0.04)); g.add(box(1.5, 0.12, 0.7, 0xcfc8bb, 1, 0.06, f + 0.35));
+    for (const wx of [-5.2, -2.4, 4.3]) { if (Math.abs(wx) > w / 2 - 1.2) continue; g.add(box(1.7, 1.2, 0.07, 0xffffff, wx, 1.75, f)); g.add(box(1.5, 1.0, 0.09, 0x8fb7d8, wx, 1.75, f)); g.add(box(0.06, 1.0, 0.11, 0xffffff, wx, 1.75, f)); g.add(box(1.9, 0.08, 0.2, 0xe9e4d8, wx, 1.12, f + 0.05)); }
+    g.add(box(0.7, 1.3, 0.7, 0x9a6b54, w / 2 - 3.4, wh + rh * 0.62, -1.2)); g.add(box(0.12, wh, 0.12, 0xf4f4f0, w / 2 + 0.07, wh / 2, d / 2 + 0.07)); }
+  return shadowAll(g); }
+const tree = (R, s = 1) => { const g = new THREE.Group(); g.add(box(0.32 * s, 2.4 * s, 0.32 * s, 0x6b4f36, 0, 1.2 * s, 0)); for (let i = 0; i < 3; i++) { const lf = new THREE.Mesh(new THREE.IcosahedronGeometry((1.5 - i * 0.28) * s, 0), mat([0x3f8f52, 0x2f7d46, 0x4c9c5c][i])); lf.position.set((R() - 0.5) * 0.6 * s, (2.9 + i * 1.05) * s, (R() - 0.5) * 0.6 * s); lf.rotation.y = R() * 6; g.add(lf); } return shadowAll(g); };
+function car(color) { const g = new THREE.Group(); g.add(box(1.8, 0.62, 4.4, color, 0, 0.62, 0)); g.add(box(1.62, 0.56, 2.3, 0xbfd9ee, 0, 1.2, -0.2)); g.add(box(1.66, 0.08, 2.36, color, 0, 1.5, -0.2));
+  for (const [a, b] of [[-0.86, 1.4], [0.86, 1.4], [-0.86, -1.4], [0.86, -1.4]]) { const wm = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 14).rotateZ(Math.PI / 2), mat(0x1c1c1f)); wm.position.set(a, 0.34, b); g.add(wm); }
+  g.add(box(0.36, 0.14, 0.06, 0xfff2c8, -0.6, 0.72, 2.21)); g.add(box(0.36, 0.14, 0.06, 0xfff2c8, 0.6, 0.72, 2.21)); g.add(box(1.5, 0.16, 0.08, 0x2a2d33, 0, 0.42, 2.2)); return shadowAll(g); }
+const yel = new THREE.MeshBasicMaterial({ color: 0xffd64a });
+const SPOTS = [];
+// ground, roads and the wider suburb (instanced houses and trees: about 12,000 buildings)
+{ const R = rng(31);
+  const gr = new THREE.Mesh(new THREE.CircleGeometry(7000, 48).rotateX(-Math.PI / 2), mat(0x7fb565)); gr.receiveShadow = true; world.add(gr);
+  const roadM = mat(0x5d656f), pathM = mat(0xb9b5aa);
+  for (let k = -26; k <= 26; k++) { const rd = new THREE.Mesh(new THREE.BoxGeometry(2800, 0.04, 7), roadM); rd.position.set(0, 0.02, 18 + k * 52); rd.receiveShadow = true; world.add(rd);
+    for (const s of [-1, 1]) { const fp = new THREE.Mesh(new THREE.BoxGeometry(2800, 0.05, 1.5), pathM); fp.position.set(0, 0.025, 18 + k * 52 + s * 5); fp.receiveShadow = true; world.add(fp); } }
+  for (let k = -6; k <= 6; k++) { const rd = new THREE.Mesh(new THREE.BoxGeometry(8, 0.045, 2800), roadM); rd.position.set(k * 242 + 121, 0.022, 0); rd.receiveShadow = true; world.add(rd); }
+  for (let x = -60; x < 60; x += 4) { const d = box(1.8, 0.01, 0.14, 0xf3efe6, x, 0.045, 18); d.castShadow = false; world.add(d); }
+  const spots = SPOTS, trees = [];
+  for (let k = -26; k <= 26; k++) for (const s of [-1, 1]) { const z = 18 + k * 52 + s * 18;
+    for (let i = -62; i <= 62; i++) { const x = i * 22; if (Math.abs(((x - 121) % 242 + 242) % 242) < 14 || Math.abs(((x - 121) % 242 + 242) % 242) > 228) continue;
+      if (Math.abs(x) < 30 && (z === 0 || z === 36)) { if (z === 0 && x === 0) continue; }
+      else if (R() < 0.94) spots.push([x + (R() - 0.5) * 2, z + (R() - 0.5) * 1.5]);
+      if (!(Math.abs(x) < 30 && z === 0)) { if (R() < 0.8) trees.push([x + 8 + R() * 3, z - s * (9 + R() * 5), 0.8 + R() * 0.7]); if (R() < 0.5) trees.push([x - 8 - R() * 2, z + s * (7 + R() * 2), 0.6 + R() * 0.5]); } } }
+  const hg = new THREE.BoxGeometry(13, 3.2, 9); hg.translate(0, 1.6, 0); const rg = new THREE.ConeGeometry(8.4, 2.4, 4); rg.rotateY(Math.PI / 4); rg.scale(1.12, 1, 0.8); rg.translate(0, 4.4, 0);
+  const hm = new THREE.InstancedMesh(hg, new THREE.MeshLambertMaterial({ flatShading: true }), spots.length), rm = new THREE.InstancedMesh(rg, new THREE.MeshLambertMaterial({ flatShading: true }), spots.length), M = new THREE.Matrix4(), C = new THREE.Color();
+  spots.forEach(([x, z], i) => { M.makeScale(0.85 + R() * 0.3, 0.9 + R() * 0.5, 0.9 + R() * 0.25); M.setPosition(x, 0, z); hm.setMatrixAt(i, M); rm.setMatrixAt(i, M); hm.setColorAt(i, C.set(WALL[Math.floor(R() * 6)])); rm.setColorAt(i, C.set(ROOFC[Math.floor(R() * 6)])); });
+  for (const m of [hm, rm]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; world.add(m); }
+  const tm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.4, 0), new THREE.MeshLambertMaterial({ flatShading: true }), trees.length);
+  trees.forEach(([x, z, s], i) => { M.makeScale(s, s * 1.3, s); M.setPosition(x, 3.0 * s, z); tm.setMatrixAt(i, M); tm.setColorAt(i, C.set([0x3f8f52, 0x2f7d46, 0x4c9c5c, 0x3b8a4e][i % 4])); }); tm.castShadow = true; tm.receiveShadow = true; tm.frustumCulled = false; world.add(tm);
+  // the neighbours, in detail
+  let hi = 0; for (const [x, z, ry] of [[-22, 0, 0], [22, 0, 0], [-22, 36, Math.PI], [0, 36, Math.PI], [22, 36, Math.PI]]) { const h = house(13 + (hi % 2), 9, 3, 2.0, WALL[(hi * 2 + 1) % 6], ROOFC[(hi * 3 + 1) % 6]); h.position.set(x, 0, z); h.rotation.y = ry; world.add(h); hi++;
+    const c = car([0x2f56d6, 0xf5f5f5, 0x34495e, 0xf2c94c, 0x2bb673][hi % 5]); c.position.set(x + (ry ? 9.6 : -9.6), 0, z + (ry ? -9 : 9)); c.rotation.y = ry; if (hi !== 2) world.add(c); }
+  for (const [x, z, s] of [[11.5, 9.5, 1.05], [-17, 4, 0.9], [14, -8, 1.3], [-4, -11, 1.4], [6, -12, 1.1], [-14, -9, 1.2], [-31, 9, 1.0], [33, 9.5, 1.1], [-10, 27, 1.0], [12, 27.5, 1.15], [34, 27, 0.9], [-33, 28, 1.1]]) { const t = tree(R, s); t.position.set(x, 0, z); world.add(t); }
+  for (let x = -55; x <= 55; x += 22) { const lp = lamp(); lp.rotation.y = -Math.PI / 2; lp.position.set(x + 10, 0, 14.2); world.add(lp); }
+  for (let x = -8.4; x <= 9.2; x += 0.45) if (Math.abs(x - 1) > 0.9) { const f = box(0.08, 0.8, 0.06, 0xffffff, x, 0.4, 12.2); world.add(f); } for (const [a, b] of [[-8.4, 0.1], [1.9, 9.2]]) world.add(box(b - a + (a < 0 ? 0 : 0), 0.07, 0.05, 0xffffff, (a + b) / 2 + (a < 0 ? 0 : 0), 0.62, 12.2));
+}
+// your house: it covers 15 m x 10 m of ground
+const home = house(RW, RD, 3, 2.2, 0xfbf7ee, 0xb5523c); world.add(home);
+{ const p = box(1.3, 0.05, 7.6, 0xcfc8bb, 1, 0.025, 8.9); p.castShadow = false; world.add(p); const dv = box(3.8, 0.05, 9.2, 0x9aa0a6, -10.6, 0.026, 8.6); dv.castShadow = false; world.add(dv); const pt = box(3.4, 0.06, 2.8, 0xbfbab0, 4.3, 0.03, 9.3); pt.castShadow = false; world.add(pt);
+  world.add(box(0.5, 1.0, 0.4, 0x2f56d6, 2.4, 0.5, 12.6)); for (const bx of [-6.6, -3.8, 5.6]) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), mat(0x3f8f52)); b.position.set(bx, 0.4, 5.6); b.castShadow = true; world.add(b); } }
+const roofH = (x, z) => 3 + 2.2 * clamp(Math.min((RD / 2 - Math.abs(z)) / (RD / 2), (RW / 2 - Math.abs(x)) / (RD / 2)));
+// the roof counted out in square metres: 150 tiles that follow the slope
+const tiles = (() => { const p = [], n = 4, gap = 0.07; for (let j = 0; j < RD; j++) for (let i = 0; i < RW; i++) { const x0 = -RW / 2 + i + gap, z0 = RD / 2 - j - 1 + gap, s = (1 - 2 * gap) / n;
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const q = [[x0 + a * s, z0 + b * s], [x0 + a * s, z0 + (b + 1) * s], [x0 + (a + 1) * s, z0 + (b + 1) * s], [x0 + (a + 1) * s, z0 + b * s]].map(([x, z]) => [x, roofH(x, z) + 0.09, z]); p.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffd64a, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false })); m.frustumCulled = false; world.add(m); return m; })();
+const panels = new THREE.Mesh(tiles.geometry, new THREE.MeshBasicMaterial({ color: 0x1b3a8c, side: THREE.DoubleSide })); panels.frustumCulled = false; panels.position.y = 0.01; world.add(panels);
+const TILE_V = 4 * 4 * 6;
+const myCar = car(0xe2574c); myCar.position.set(-10.6, 0, 8.4); world.add(myCar);
+// the sunbeams: streaks that slide down the Sun's direction onto a patch (a drawing of the light, not to scale)
+const RN = 900, RAY = [], rayM = new THREE.MeshBasicMaterial({ color: 0xffc21a, transparent: true, opacity: 0.5, depthWrite: false, fog: false }), rays = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), rayM, RN); rays.frustumCulled = false; world.add(rays);
+{ const R = rng(404); for (let i = 0; i < RN; i++) RAY.push([R(), R(), R(), 0.8 + R() * 0.4]); } const _o = new THREE.Object3D(); _o.quaternion.setFromUnitVectors(V(0, 1, 0), SUND);
+function raysAt(t, n, thick, len, span, op, v, at) { rays.visible = n > 0; if (!rays.visible) return; rayM.opacity = op; rays.count = n;
+  for (let i = 0; i < n; i++) { const r = RAY[i]; let s = (r[1] * span - v * r[3] * t) % span; if (s < 0) s += span; const p = at(r[0], r[2]); _o.position.set(p[0], p[1], p[2]).addScaledVector(SUND, s + len / 2); _o.scale.set(thick, len, thick); _o.updateMatrix(); rays.setMatrixAt(i, _o.matrix); }
+  rays.instanceMatrix.needsUpdate = true; }
+// one square metre on the patio, and a kettle on a stool beside it
+const TR = V(4.3, 0.06, 9.3); const tray = new THREE.Group(); tray.position.copy(TR); world.add(tray);
+const trayM = new THREE.MeshLambertMaterial({ color: 0xffd64a, emissive: 0xffb300, emissiveIntensity: 0.5 }); const trayW = new THREE.Mesh(new THREE.BoxGeometry(1, 0.012, 1), trayM); trayW.position.y = 0.006; tray.add(trayW);
+for (const [w, d, x, z] of [[1.06, 0.03, 0, 0.515], [1.06, 0.03, 0, -0.515], [0.03, 1.06, 0.515, 0], [0.03, 1.06, -0.515, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, d), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.position.set(x, 0.02, z); tray.add(m); }
+const KP = V(TR.x + 0.2, 0.06, TR.z + 1.05); const kettle = new THREE.Group(); kettle.position.copy(KP); world.add(kettle); const steam = [];
+{ kettle.add(box(0.36, 0.03, 0.36, 0x8a6d4a, 0, 0.30, 0)); for (const [a, b] of [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]]) kettle.add(box(0.03, 0.3, 0.03, 0x6b4f36, a, 0.15, b));
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 0.2, 18), mat(0xdfe5ec)); body.position.y = 0.415; kettle.add(body); const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.07, 0.025, 14), mat(0x2a2d33)); lid.position.y = 0.527; kettle.add(lid);
+  kettle.add(box(0.03, 0.16, 0.035, 0x2a2d33, 0.135, 0.43, 0)); kettle.add(box(0.07, 0.025, 0.035, 0x2a2d33, 0.105, 0.5, 0)); kettle.add(box(0.07, 0.025, 0.035, 0x2a2d33, 0.105, 0.36, 0)); const sp = box(0.07, 0.035, 0.04, 0xdfe5ec, -0.1, 0.49, 0); sp.rotation.z = -0.5; kettle.add(sp); kettle.add(box(0.2, 0.02, 0.2, 0x2a2d33, 0, 0.32, 0)); shadowAll(kettle);
+  for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.035, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false })); kettle.add(m); steam.push(m); } }
+// thirty-three homes: yours, the five beside it and the nearest twenty-seven of the suburb, each with a pin
+const PINS = (() => { const near = SPOTS.map(([x, z]) => [x, z, Math.hypot(x / 1.0, (z - 10) / 3.6)]).filter(p => Math.abs(p[0]) < 34).sort((a, b) => a[2] - b[2]).slice(0, HOMES - 6);
+  const all = [[0, 0], [-22, 0], [22, 0], [-22, 36], [0, 36], [22, 36], ...near].sort((a, b) => Math.hypot(a[0], a[1] - 10) - Math.hypot(b[0], b[1] - 10)); if (all.length !== 33) throw new Error('pins ' + all.length);
+  const g = new THREE.Group(); world.add(g); for (const [x, z] of all) { const m = new THREE.Mesh(new THREE.ConeGeometry(7, 17, 4), yel); m.rotation.x = Math.PI; m.position.set(x, 18, z); g.add(m); } return g; })();
+const hero = person(rng(2), 'stand', HERO); world.add(hero);
+const walker = person(rng(9), 'walk', { shorts: true }); world.add(walker);
+const post = makePost(renderer, world, cam, { bloom: 0.2, bloomThreshold: 0.9, sat: 1.14, con: 1.05, warm: 0.02 });
+
+// =====================================================  timeline
+const T = { sqm: L[3] - 0.3, roof: L[7] - 0.3, rev: L[9] - 0.3, use: L[11] - 0.3, homes: L[13] - 0.3, panel: L[14] - 0.3, fin: L[18] - 0.3, end: L[19] - 0.25 };
+function camPath(keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); return l; }
+const nf = (n, f, fa, fb) => { cam.near = n; cam.far = f; cam.updateProjectionMatrix(); sky.scale.setScalar(f * 0.9 / 900); world.fog.near = fa; world.fog.far = fb; };
+const onRoof = (a, b) => { const x = (a - 0.5) * RW, z = (b - 0.5) * RD; return [x, roofH(x, z) + 0.1, z]; };
+let S = { area: 0, kwh: 0, sqm: 0, pins: 0, pan: 0, shot: '' };
+function frame(t) {
+  const shot = t < T.sqm ? 'street' : t < T.roof ? 'sqm' : t < T.rev ? 'roof' : t < T.use ? 'rev' : t < T.homes ? 'use' : t < T.panel ? 'homes' : t < T.fin ? 'panel' : 'fin'; S.shot = shot;
+  S.sqm = SQM * easeOut(seg(t, L[5] + 0.2, L[5] + 1.6));
+  S.area = Math.round(AREA * easeIO(seg(t, L[7] + 0.5, L[8] - 0.3))); tiles.visible = shot === 'roof' || shot === 'rev'; tiles.geometry.setDrawRange(0, (shot === 'rev' ? AREA : S.area) * TILE_V); tiles.material.opacity = shot === 'rev' ? 0.72 + 0.16 * Math.sin(t * 5) : 0.78;
+  S.kwh = Math.round(ROOF * easeIO(seg(t, T.rev + 0.1, L[9] + 1.7)));
+  S.pan = Math.round(AREA * easeIO(seg(t, L[15] + 0.2, L[15] + 2.0))); panels.visible = shot === 'panel' && S.pan > 0; if (panels.visible) { tiles.geometry.setDrawRange(0, S.pan * TILE_V); }
+  tray.visible = shot === 'sqm' || shot === 'street' || shot === 'fin' || shot === 'use'; trayM.emissiveIntensity = shot === 'sqm' ? 0.45 + 0.25 * Math.sin(t * 4) : 0.3;
+  const ka = shot === 'sqm' ? easeOut(seg(t, L[6] - 0.2, L[6] + 0.2)) : 0; kettle.visible = ka > 0.001; kettle.scale.setScalar(Math.max(ka, 0.001));
+  steam.forEach((m, i) => { const u = ((t * 0.55 + i / 7) % 1); m.position.set(-0.13 - u * 0.05 + Math.sin(i * 2.1 + t) * 0.02, 0.53 + u * 0.42, Math.cos(i * 1.7) * 0.03); m.scale.setScalar(0.5 + u * 1.6); m.material.opacity = 0.6 * (1 - u) * seg(t, L[6] + 0.3, L[6] + 0.8); });
+  S.pins = shot === 'homes' ? Math.round(HOMES * seg(t, L[13] + 0.35, L[13] + 1.95)) : 0; PINS.visible = shot === 'homes' && !CLEAN; PINS.children.forEach((m, i) => { const a = easeOut(seg(t, L[13] + 0.35 + i * 1.6 / HOMES, L[13] + 0.6 + i * 1.6 / HOMES)); m.visible = a > 0.001; m.scale.setScalar(Math.max(a, 0.001)); m.position.y = 18 + (1 - a) * 14 + Math.sin(t * 3 + i) * 0.5; });
+  const u = hero.userData; hero.visible = shot !== 'homes'; u.pose(t * 2, 'stand'); u.aR.rotation.x = 0; u.aR.rotation.z = 0; u.aL.rotation.z = 0;
+  if (shot === 'sqm') { hero.position.set(5.75, 0, 8.7); hero.rotation.y = -1.9; u.aR.rotation.x = -0.9; } else if (shot === 'use') { hero.position.set(2.6, 0, 11.2); hero.rotation.y = 0.5; u.aL.rotation.x = -2.6; u.aL.rotation.z = -0.3; }
+  else if (shot === 'street' || shot === 'fin') { hero.position.set(1, 0, 10.8); hero.rotation.y = Math.PI + 0.15; u.aR.rotation.x = -2.7; u.aR.rotation.z = 0.35; } else { hero.position.set(1, 0, 10.5); hero.rotation.y = Math.PI; }
+  const wu = walker.userData, wx = -30 + 1.25 * t; walker.visible = shot === 'street' || shot === 'fin' || shot === 'use'; walker.position.set(shot === 'street' ? wx : 34 - 1.25 * (t - T.use), 0, 13.3); walker.rotation.y = shot === 'street' ? Math.PI / 2 : -Math.PI / 2; wu.pose(t * 6.5, 'walk');
+  let look;
+  if (shot === 'street') { nf(0.1, 900, 90, 620); sunFit(V(0, 0, 8), 34); look = camPath([[0, V(-9.5, 1.9, 22.6), V(0.3, 3.6, 0), 68], [T.sqm, V(-8, 2.1, 22.2), V(0.3, 3.8, 0), 68]], t); raysAt(t, 0, 1, 1, 1, 0, 1, onRoof); }
+  else if (shot === 'sqm') { nf(0.05, 700, 60, 520); sunFit(V(TR.x, 0, TR.z), 4.5); look = camPath([[T.sqm, V(TR.x + 2.2, 1.75, TR.z + 3.9), V(TR.x + 0.05, 0.16, TR.z + 0.3), 40], [L[6] - 0.3, V(TR.x + 1.9, 1.6, TR.z + 3.6), V(TR.x + 0.05, 0.16, TR.z + 0.3), 40], [T.roof, V(TR.x + 1.7, 1.45, TR.z + 3.5), V(TR.x + 0.1, 0.2, TR.z + 0.45), 40]], t); raysAt(t, 90, 0.014, 0.45, 2.4, 0.6, 0.8, (a, b) => [TR.x + (a - 0.5) * 0.96, TR.y + 0.02, TR.z + (b - 0.5) * 0.96]); }
+  else if (shot === 'roof') { nf(0.5, 900, 110, 700); sunFit(V(0, 0, 4), 30); look = camPath([[T.roof, V(-19, 31, 37), V(0, 3.4, 0.6), 44], [T.rev, V(-16.5, 32, 36), V(0, 3.4, 0.6), 44]], t); raysAt(t, 0, 1, 1, 1, 0, 1, onRoof); }
+  else if (shot === 'rev') { nf(0.5, 900, 110, 700); sunFit(V(0, 0, 4), 30); look = camPath([[T.rev, V(-15, 20, 33), V(0, 4.2, 0.6), 46], [T.use, V(-12.5, 17.5, 31.5), V(0, 4.4, 0.6), 46]], t); raysAt(t, 420, 0.09, 2.4, 11, 0.55, 3.0, onRoof); }
+  else if (shot === 'use') { nf(0.1, 900, 90, 620); sunFit(V(0, 0, 8), 34); look = camPath([[T.use, V(8.5, 2.0, 22.4), V(-0.8, 3.6, 0), 68], [T.homes, V(9.6, 2.3, 22.8), V(-0.8, 3.8, 0), 68]], t); raysAt(t, 0, 1, 1, 1, 0, 1, onRoof); }
+  else if (shot === 'homes') { nf(5, 3000, 900, 3000); sunFit(V(0, 0, 10), 190); look = camPath([[T.homes, V(-40, 250, 205), V(0, 0, 14), 50], [T.panel, V(-30, 262, 212), V(0, 0, 14), 50]], t); raysAt(t, 0, 1, 1, 1, 0, 1, onRoof); }
+  else if (shot === 'panel') { nf(0.5, 900, 110, 700); sunFit(V(0, 0, 4), 30); look = camPath([[T.panel, V(17, 29, 37), V(0, 3.4, 0.6), 44], [T.fin, V(13.5, 27, 35), V(0, 3.6, 0.6), 44]], t); raysAt(t, 260, 0.08, 2.2, 10, 0.5, 3.0, onRoof); }
+  else { nf(0.1, 900, 90, 620); sunFit(V(0, 0, 8), 34); look = camPath([[T.fin, V(-7, 2.2, 22.6), V(0.3, 3.8, 0), 68], [DUR, V(-8.6, 3.0, 23.6), V(0.3, 4.2, 0), 68]], t); raysAt(t, 0, 1, 1, 1, 0, 1, onRoof); }
+  cam.updateProjectionMatrix(); sky.position.copy(cam.position); post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.sqm - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.sqm - 0.5, T.sqm - 0.1)) : 0;
+  O.set(O.title, 'How much <em>sunlight</em><br>lands on <em>your roof</em><br>in one day?'); O.show(O.title, ta); O.title.style.top = '420px'; O.title.style.fontSize = '80px'; O.title.style.left = '70px'; O.title.style.width = '840px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0;
+  if (t >= L[4] - 0.1 && t < T.roof) { chip = 'Sydney average · Bureau of Meteorology'; cha = win(L[4] - 0.1, T.roof); }
+  else if (t >= T.roof + 0.3 && t < T.rev) { chip = 'Example house · seen from above'; cha = win(T.roof + 0.3, T.rev); }
+  else if (t >= T.rev + 0.3 && t < T.use) { chip = 'Sunlight landing · beams are a drawing'; cha = win(T.rev + 0.3, T.use); }
+  else if (t >= L[12] - 0.1 && t < T.homes) { chip = 'Typical home · Aust. Government'; cha = win(L[12] - 0.1, T.homes); }
+  else if (t >= T.homes + 0.3 && t < T.panel) { chip = '33 homes at 20 kWh a day'; cha = win(T.homes + 0.3, T.panel); }
+  else if (t >= L[15] + 0.2 && t < T.fin) { chip = 'If panels covered the whole roof'; cha = win(L[15] + 0.2, T.fin); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '27px'; O.chip.firstChild.style.letterSpacing = '2.5px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0; calc.style.top = '400px';
+  if (t >= L[4] + 0.1 && t < T.roof) { ca2 = win(L[4] + 0.1, T.roof); html = '<div class="h">Step 1 · one square metre</div>' + row(seg(t, L[4] + 0.5, L[4] + 0.8), '16.3 megajoules ÷ 3.6') + row(seg(t, L[5] + 0.5, L[5] + 0.8), '= <b>4.5 kWh</b> <i>a day</i>') + row(seg(t, L[6] + 0.6, L[6] + 0.9), '2 kW kettle: 4.5 ÷ 2 = <b>2¼ hours</b>'); }
+  else if (t >= L[8] - 0.15 && t < T.use) { ca2 = win(L[8] - 0.15, T.use); html = '<div class="h">Step 2 · the whole roof</div>' + row(seg(t, L[8] + 0.4, L[8] + 0.7), '4.5 kWh × 150 m²') + row(seg(t, L[9] + 0.15, L[9] + 0.4), '= <b>675 kWh</b> <i>every day</i>'); }
+  else if (t >= L[12] - 0.1 && t < T.panel) { ca2 = win(L[12] - 0.1, T.panel); html = '<div class="h">Step 3 · the home under it</div>' + row(seg(t, L[12] + 0.4, L[12] + 0.7), 'Uses 15 to 20 kWh <i>a day</i>') + row(seg(t, L[13] + 0.3, L[13] + 0.6), '675 ÷ 20 = <b>33 homes</b>'); }
+  else if (t >= L[15] + 0.2 && t < T.fin) { ca2 = win(L[15] + 0.2, T.fin); html = '<div class="h">The catch · solar panels</div>' + row(seg(t, L[15] + 0.6, L[15] + 0.9), 'About 20% <i>becomes electricity</i>') + row(seg(t, L[16] + 0.3, L[16] + 0.6), '675 × 0.2 = <b>135 kWh</b>') + row(seg(t, L[17] + 0.4, L[17] + 0.7), 'Your home needs <b>15 to 20</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '720px';
+  if (t >= L[5] + 0.2 && t < T.roof) { O.hudSet('On one square metre', S.sqm.toFixed(1) + ' kWh', 'of sunlight\non an average day'); ha = win(L[5] + 0.2, T.roof); O.hud.style.top = '700px'; }
+  else if (t >= T.roof + 0.3 && t < L[8] - 0.2) { O.hudSet('Area of the roof', S.area + ' m²', '15 m long × 10 m wide'); ha = win(T.roof + 0.3, L[8] - 0.2); O.hud.style.top = '430px'; }
+  else if (t >= T.rev + 0.2 && t < T.use) { O.hudSet('Sunlight on your roof', fmt(S.kwh) + ' kWh', 'in one average day\n4.5 kWh × 150 m²'); ha = win(T.rev + 0.2, T.use); O.hud.style.top = '660px'; }
+  else if (t >= T.use + 0.3 && t < L[12] - 0.2) { O.hudSet('Your roof catches', '675 kWh', 'of sunlight a day'); ha = win(T.use + 0.3, L[12] - 0.2); O.hud.style.top = '430px'; }
+  else if (t >= T.homes + 0.3 && t < T.panel) { O.hudSet('Homes it could cover', S.pins + ' homes', 'if all of it were used'); ha = win(T.homes + 0.3, T.panel); O.hud.style.top = '640px'; }
+  else if (t >= T.fin + 0.3 && t < T.end) { O.hudSet('On your roof', '675 kWh', 'of sunlight a day\non 150 m²'); ha = win(T.fin + 0.3, T.end); O.hud.style.top = '430px'; }
+  O.show(O.hud, ha);
+  // labels pinned to things in the world
+  let lab = ''; const Lb = (v, dx, dy, a, html, w, ymin = 300, ymax = 1280) => { const q = proj(v, cam); const x = clamp(q[0] + dx, 40, 930 - w), y = clamp(q[1] + dy, ymin, ymax); return `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;width:${w}px;opacity:${clamp(a).toFixed(3)}">${html}</div>`; };
+  if (t >= L[3] + 0.4 && t < L[6] - 0.3) { const a = win(L[3] + 0.4, L[6] - 0.3); lab += Lb(V(TR.x, TR.y, TR.z + 0.53), -160, 16, a, '<b>1 m</b>', 120) + Lb(V(TR.x + 0.53, TR.y, TR.z), 10, -30, a, '<b>1 m</b>', 120); }
+  if (t >= L[6] + 0.3 && t < T.roof) { const a = win(L[6] + 0.3, T.roof); lab += Lb(V(KP.x, 0.3, KP.z), -150, 60, a, 'A 2,000-watt kettle', 380, 300, 1290); }
+  if (t >= T.roof + 0.4 && t < T.rev) { const a = win(T.roof + 0.4, T.rev); lab += Lb(V(0, 3, 5.2), -70, 30, a, '<b>15 m</b>', 150) + Lb(V(7.7, 3, 0), 10, 0, a, '<b>10 m</b>', 150); }
+  if (t >= T.homes + 0.5 && t < T.panel) { const a = win(T.homes + 0.5, T.panel); lab += Lb(V(0, 22, 0), 60, -40, a, 'Your roof', 240); }
+  if (t >= L[16] + 0.4 && t < T.fin) { const a = win(L[16] + 0.4, T.fin); lab += Lb(V(0, 3, 5.2), -190, 60, a, 'Before other losses', 400, 300, 1290); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, dd, k] of [[T.sqm, 0.3, 0.5], [T.roof, 0.3, 0.5], [T.rev, 0.3, 0.5], [L[9] + 0.3, 0.25, 0.3], [T.use, 0.3, 0.5], [T.homes, 0.3, 0.5], [T.panel, 0.3, 0.5], [T.fin, 0.3, 0.4]]) if (t >= a - 0.06 && t < a + dd) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + dd)) * k);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

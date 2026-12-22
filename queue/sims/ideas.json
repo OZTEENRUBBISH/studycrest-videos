@@ -694,8 +694,24 @@
    "hook": "The Sun shines on your roof all day. How much energy lands on it? Work it out, then compare it with what your home uses",
    "setting": "A suburban house under a clear sky with the Sun arcing over it, a square metre marked on the roof and a power meter running",
    "the surprising true point": "On a clear day far more energy falls on an ordinary roof than the home under it uses; the sunlight per square metre and the household use must come from official sources when the video is made, and the film must say panels only catch part of it",
-   "status": "making",
-   "claimed_at": "2026-12-23T01:20:00+11:00"
+   "status": "made",
+   "file": "sim-72-sunroof.mp4"
+  },
+  {
+   "title": "How much blood does your heart pump in one day?",
+   "kind": "what-if",
+   "hook": "Your heart never stops. How much blood does it push around your body in a single day? Work it out from one beat",
+   "setting": "A see-through low-poly body with the heart pulsing, one beat's worth of blood in a small cup, then a row of bathtubs and a tanker truck for scale",
+   "the surprising true point": "One beat moves only a small cupful, but times the beats in a minute and the minutes in a day it comes to thousands of litres, though the body holds only about five litres going round and round; the volume per beat and the resting heart rate must come from a medical source when the video is made",
+   "status": "planned"
+  },
+  {
+   "title": "How far can one ballpoint pen write before it runs out?",
+   "kind": "what-if",
+   "hook": "One ordinary pen. If you drew a single line until the ink ran out, how far would it go? Work it out, then walk it",
+   "setting": "A desk with a pen drawing a line that runs off the paper, out of the door and down a real street past landmarks, with a distance counter",
+   "the surprising true point": "A pen holds well under a gram of ink yet the line runs for kilometres, because the line is far thinner than it looks; the writing length must be the maker's own published figure and the ink sum must be checked against it when the video is made",
+   "status": "planned"
   }
  ]
 }
