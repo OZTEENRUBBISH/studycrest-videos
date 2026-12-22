@@ -1,0 +1,163 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How much blood does your heart pump in one day?  Told as a problem being solved (1 unit = 1 m).
+// OpenStax Anatomy and Physiology 19.4: mean resting stroke volume about 70 mL, average resting heart rate about 75 a minute, mean cardiac output 5.25 L/min.
+// 70 mL x 75 = 5,250 mL = 5.25 L a minute (six 1-litre bottles, to scale); x 1,440 minutes = 7,560 L a day = 7.56 m3 (a cube 1.96 m wide, to scale);
+// the body holds about 5 L (4.5 to 5.5), so the same blood goes round 7,560 / 5 = 1,512 times a day, about one lap a minute (5 / 5.25 = 0.95 min).
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, fbm, mat, box, shadowAll, person, palm, umbrella, cloud, skyDome, overlay, capAt, proj, makePost, tower, lamp } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/45.5/*END*/;
+const L = /*L*/[0.35, 1.561, 3.272, 5.482, 6.753, 9.003, 10.853, 12.902, 14.486, 16.334, 18.768, 20.275, 23.759, 26.535, 29.201, 30.317, 32.721, 34.77, 37.047, 39.691, 42.447]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[5.43, 6.69, "Start with<br><em>a single beat</em>."], [6.7, 8.89, "One beat pushes out<br><em>seventy millilitres</em>."], [8.95, 10.74, "That's just<br><em>a few tablespoons</em>."], [10.8, 12.49, "Doesn't sound like much,<br><em>does it?</em>"], [12.85, 14.43, "Now count the beats<br>in <em>one minute</em>."], [14.44, 16.22, "When you rest, about<br><em>seventy-five</em>."], [16.28, 18.26, "That's over <em>five litres</em>,<br>every minute."], [18.72, 20.21, "Now keep going<br>for <em>a whole day</em>."], [20.22, 23.16, "A day has <em>one thousand four<br>hundred and forty</em> minutes."], [23.71, 26.12, "Over <em>seven thousand<br>five hundred litres</em>!"], [26.48, 28.39, "That's a cube of blood<br><em>taller than you</em>."], [29.15, 30.26, "And here's <em>the twist</em>."], [30.27, 32.61, "Your body only holds<br>about <em>five litres</em>."], [32.67, 34.66, "So it's the <em>same blood</em>,<br>again and again."], [34.72, 36.94, "Every drop goes round<br>about <em>once a minute</em>."], [37.0, 39.08, "That's around <em>fifteen<br>hundred laps</em> a day."], [39.64, 41.94, "One small pump.<br><em>Over seven tonnes a day</em>."]]/*END*/;
+const SV = 70, HR = 75, MINML = SV * HR, DAYL = MINML * 1440 / 1000, BODY = 5, LAPS = DAYL / BODY, SIDE = Math.cbrt(DAYL / 1000), LAPMIN = BODY / (MINML / 1000);
+if (MINML !== 5250 || DAYL !== 7560 || LAPS !== 1512 || Math.abs(SIDE - 1.962) > 0.002 || !(LAPMIN > 0.9 && LAPMIN < 1)) throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:548px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.76);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.7),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{background:rgba(8,12,30,.6);padding:8px 16px 10px;border-radius:14px;white-space:nowrap}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const labs = [0, 1].map(() => { const l = document.createElement('div'); l.className = 'lab'; O.labels.appendChild(l); return l; });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xd5e8fa, 160, 1300);
+const cam = new THREE.PerspectiveCamera(48, W / H, 0.05, 4000);
+const sky = skyDome(0x2a6bd0, 0xa6d2ff, 0xdfeeff); world.add(sky); const hemi = new THREE.HemisphereLight(0xe6f0ff, 0x6a6a55, 1.1); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+const cyl = (r0, r1, h, col, n = 10, opt) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), mat(col, opt)); m.castShadow = true; m.receiveShadow = true; return m; };
+const basic = (col, o = {}) => new THREE.MeshBasicMaterial({ color: col, ...o });
+const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const g = new THREE.Group(); world.add(g);
+const chrome = {};
+const BLOOD = 0xd0213c, bloodM = new THREE.MeshStandardMaterial({ color: BLOOD, roughness: 0.25, emissive: 0x5a0612, emissiveIntensity: 0.55, flatShading: true });
+const glassM = new THREE.MeshStandardMaterial({ color: 0xdff3ff, transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide });
+
+// =====================================================  the studio: you, a large model heart, a table with a cup and six 1-litre bottles, at x = BX
+const BX = 500, studio = new THREE.Group(); g.add(studio);
+const HP = V(BX + 0.6, 1.62, 0.9), CUP = V(BX + 0.6, 0.83, 0.9), TIP = 1.62 - 0.55 * 0.3 - 0.03, CHEST = V(BX - 0.75, 1.22, 0.2);
+const pipe = box(0.78, 0.025, 0.025, 0xc8ccd2, 0, 0, 0, chrome); const heart = new THREE.Group(), cupBlood = new THREE.Mesh(new THREE.CylinderGeometry(0.0255, 0.0255, 1, 20).translate(0, 0.5, 0), bloodM), cup = new THREE.Group(), bottles = [], stream = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 8).translate(0, -0.5, 0), bloodM);
+{ const bd = new THREE.Mesh(new THREE.BoxGeometry(70, 50, 70), new THREE.MeshBasicMaterial({ color: 0x1a2342, side: THREE.BackSide, fog: false })); bd.position.set(BX, 24.8, 0); studio.add(bd);
+  const sf = new THREE.Mesh(new THREE.PlaneGeometry(70, 70).rotateX(-Math.PI / 2), mat(0x2b3763)); sf.position.set(BX, -0.01, 0); sf.receiveShadow = true; studio.add(sf);
+  const rug = new THREE.Mesh(new THREE.CircleGeometry(2.3, 40).rotateX(-Math.PI / 2), mat(0x3a4a86)); rug.position.set(BX - 0.1, 0.0, 0.4); rug.receiveShadow = true; studio.add(rug);
+  // the heart: an extruded heart shape (a drawn symbol, not to scale), with two short vessels on top
+  const s = new THREE.Shape(); s.moveTo(0, -0.55); s.bezierCurveTo(-1.0, 0.1, -0.6, 0.85, 0, 0.38); s.bezierCurveTo(0.6, 0.85, 1.0, 0.1, 0, -0.55);
+  const hg = new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.12, bevelSegments: 3, curveSegments: 10 }).translate(0, 0, -0.11);
+  const hm = new THREE.Mesh(hg, new THREE.MeshStandardMaterial({ color: 0xe0314b, roughness: 0.45, emissive: 0x6a0a18, emissiveIntensity: 0.5, flatShading: true })); hm.castShadow = true; heart.add(hm);
+  for (const [x, c, r] of [[-0.18, 0x3f6ae0, 0.3], [0.2, 0xe0314b, -0.3]]) { const v = cyl(0.09, 0.1, 0.4, c, 10); v.position.set(x, 0.72, -0.02); v.rotation.z = r; heart.add(v); }
+  heart.scale.setScalar(0.3); heart.position.copy(HP); studio.add(heart);
+  stream.position.set(CUP.x, TIP, CUP.z); studio.add(stream); pipe.position.set(BX + 0.45, TIP, 0.9); studio.add(pipe);
+  // table
+  studio.add(box(1.5, 0.05, 0.7, 0xd9c7a3, BX + 0.45, 0.805, 0.8)); for (const [dx, dz] of [[-0.68, -0.28], [0.68, -0.28], [-0.68, 0.28], [0.68, 0.28]]) studio.add(box(0.06, 0.78, 0.06, 0x9a7650, BX + 0.45 + dx, 0.39, 0.8 + dz));
+  // the measuring cup (to scale: 6 cm across, 7 cm tall; 70 mL fills it to 3.4 cm)
+  { const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.07, 20, 1, true).translate(0, 0.035, 0), glassM); sh.renderOrder = 3; cup.add(sh); const bs = cyl(0.03, 0.03, 0.004, 0xbfd3e0, 20); bs.position.y = 0.002; cup.add(bs); cupBlood.position.y = 0.004; cup.add(cupBlood); cup.position.copy(CUP); studio.add(cup); }
+  // six 1-litre bottles (to scale: 8 cm across, 20 cm tall = 1.005 L)
+  for (let i = 0; i < 6; i++) { const b = new THREE.Group(), sh = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.21, 20, 1, true).translate(0, 0.105, 0), glassM); sh.renderOrder = 3; b.add(sh); const bs = cyl(0.042, 0.042, 0.005, 0xbfd3e0, 20); bs.position.y = 0.0025; b.add(bs);
+    const bl = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1, 20).translate(0, 0.5, 0), bloodM); bl.position.y = 0.005; b.add(bl); b.userData.bl = bl; b.position.set(BX + 0.1 + i * 0.14, 0.83, 0.9); studio.add(b); bottles.push(b); }
+  // studio dressing: a shelf of books, a plant, a wall chart and two lamps
+  studio.add(box(1.6, 0.05, 0.3, 0x9a7650, BX - 1.2, 1.3, -1.6)); { const R = rng(5); for (let i = 0; i < 9; i++) studio.add(box(0.07 + R() * 0.05, 0.3 + R() * 0.12, 0.2, [0x2f56d6, 0xf2c94c, 0xe2574c, 0x2bb673, 0x9b59b6][i % 5], BX - 1.85 + i * 0.15, 1.5, -1.6)); }
+  { const pot = cyl(0.16, 0.12, 0.28, 0xe2574c, 8); pot.position.set(BX - 1.9, 0.14, -0.8); studio.add(pot); const R = rng(8); for (let i = 0; i < 7; i++) { const lf = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.7, 4), mat(i % 2 ? 0x2e8b4a : 0x3fa35a)); lf.position.set(BX - 1.9 + (R() - 0.5) * 0.2, 0.6, -0.8 + (R() - 0.5) * 0.2); lf.rotation.set((R() - 0.5) * 0.8, 0, (R() - 0.5) * 0.8); lf.castShadow = true; studio.add(lf); } }
+  for (const x of [BX - 2.6, BX + 2.3]) { const lp = lamp(); lp.scale.setScalar(0.5); lp.position.set(x, 0, -1.4); lp.rotation.y = x < BX ? 0 : Math.PI; studio.add(lp); }
+}
+// the loop of blood: dots that run heart -> body -> heart (deterministic for any t)
+const ND = 46, dots = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.035, 0), new THREE.MeshBasicMaterial({ color: 0xff4a63 }), ND); dots.frustumCulled = false; g.add(dots);
+
+// =====================================================  the park: a lawn, a path, trees, benches, people, the city beyond
+const CUBE = V(0.7, 0, 0), walkers = [];
+{ const R = rng(26);
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), mat(0x7fb565)); gr.position.y = -0.02; gr.receiveShadow = true; g.add(gr);
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 400).rotateX(-Math.PI / 2), mat(0xd9d2c2)); path.position.set(-7, 0.0, -100); path.rotation.y = 0.12; path.receiveShadow = true; g.add(path);
+  const pad = new THREE.Mesh(new THREE.CircleGeometry(4.2, 40).rotateX(-Math.PI / 2), mat(0xe6dfcf)); pad.position.set(0.2, 0.005, 0.3); pad.receiveShadow = true; g.add(pad);
+  const tree = (x, z, s0 = 1) => { const t = new THREE.Group(), s = (0.9 + R() * 0.7) * s0, tr = cyl(0.2, 0.26, 2.6, 0x6b4a2c, 6); tr.position.y = 1.3; t.add(tr); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7 - k * 0.3 + R() * 0.5, 1), mat([0x3fa35a, 0x2e8b4a, 0x4fb267][Math.floor(R() * 3)])); c.position.set((R() - 0.5) * 1.2, 3.4 + k * 1.0, (R() - 0.5) * 1.2); c.castShadow = true; t.add(c); } t.scale.setScalar(s); t.position.set(x, 0, z); g.add(t); };
+  for (const [x, z] of [[-6, -9], [5.5, -10], [10, -5], [-12, -4], [1, -14], [-3.5, -17], [9, -16]]) tree(x, z, 1.15);
+  for (let i = 0; i < 80; i++) { const x = -110 + R() * 220, z = -22 - R() * 120; tree(x, z, 1.3); }
+  for (const [x, z, ry] of [[-4.6, -4.5, 0.3], [5.2, -4.2, -0.4]]) { const b = new THREE.Group(); b.add(box(1.8, 0.08, 0.5, 0x9a7650, 0, 0.45, 0)); b.add(box(1.8, 0.5, 0.08, 0x9a7650, 0, 0.75, -0.24)); for (const dx of [-0.8, 0.8]) b.add(box(0.08, 0.45, 0.5, 0x3a3f47, dx, 0.22, 0)); b.position.set(x, 0, z); b.rotation.y = ry; g.add(b); }
+  { const p = person(rng(41), 'sit', { shirt: 0x2bb673 }); p.position.set(-4.6, 0.36, -4.4); p.rotation.y = 0.3; p.userData.pose(0, 'sit'); g.add(p); }
+  for (const [x, z] of [[-9.5, -2], [-10.5, -22], [7.5, -8]]) { const lp = lamp(); lp.position.set(x, 0, z); g.add(lp); }
+  for (let i = 0; i < 4; i++) { const p = person(rng(60 + i), 'walk'); g.add(p); walkers.push(p); }
+  for (let i = 0; i < 9; i++) { const fb = box(0.8 + R() * 0.4, 0.5 + R() * 0.3, 0.7, [0x3fa35a, 0x2e8b4a, 0x4fb267][i % 3], -5 + i * 1.3, 0.3, -6.6); g.add(fb); if (i % 2) g.add(box(0.16, 0.16, 0.16, [0xff7eb6, 0xf2c94c, 0xe2574c][i % 3], fb.position.x, 0.78, -6.4)); }
+  for (let i = 0; i < 22; i++) { const w = 16 + R() * 16, t = tower(R, w, 28 + Math.pow(R(), 1.6) * 110, 16 + R() * 14, {}); t.position.set(-320 + i * 30 + R() * 8, 0, -230 - R() * 90); g.add(t); }
+  { const Rc = rng(3); for (let i = 0; i < 12; i++) { const c = cloud(Rc); c.position.set((Rc() - 0.5) * 900, 140 + Rc() * 90, -250 - Rc() * 600); c.scale.setScalar(2 + Rc() * 2.5); g.add(c); } }
+}
+const cubeM = new THREE.MeshStandardMaterial({ color: BLOOD, transparent: true, opacity: 0.93, roughness: 0.15, emissive: 0x5a0612, emissiveIntensity: 0.45 });
+const cube = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), cubeM); cube.castShadow = true; cube.receiveShadow = true; g.add(cube);
+// you (1.7 m tall, so the 1.96 m cube really is taller)
+const hero = person(rng(2), 'stand', { shirt: 0xf2994a, pants: 0x1e3aa8, shorts: false, skin: 0xe0ac7e, hair: 0x3b2416 }); hero.scale.setScalar(0.92); g.add(hero);
+{ const bb = new THREE.Box3().setFromObject(hero); if (!(bb.max.y - bb.min.y < SIDE - 0.15)) throw new Error('hero is not shorter than the cube: ' + (bb.max.y - bb.min.y)); }
+g.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') { o.castShadow = false; o.receiveShadow = false; } });
+const post = makePost(renderer, world, cam, { bloom: 0.22, bloomThreshold: 0.93, warm: 0.02, sat: 1.16 });
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = V(1, 1, 1), _p = V(0, 0, 0);
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { beat: L[3] - 0.3, min: L[7] - 0.3, day: L[10] - 0.3, twist: L[14] - 0.3, sum: L[19] - 0.3, end: L[20] - 0.25 };
+function camPath(keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const oneU = (t) => easeIO(seg(t, L[4] + 0.5, L[4] + 1.2)), minU = (t) => seg(t, L[8] + 0.2, L[10] - 0.9), dayU = (t) => easeIO(seg(t, L[10] + 0.6, L[12] + 0.6)), lapU = (t) => easeIO(seg(t, L[16] + 0.3, L[18] + 1.6));
+const pulse = (ph) => { const p = ((ph % 1) + 1) % 1; return Math.exp(-p * 8) + 0.5 * Math.exp(-Math.pow((p - 0.3) * 14, 2)); };
+function frame(t) {
+  const ins = t < T.day || (t >= T.twist && t < T.sum); studio.visible = ins; let focus = V(0, 0, 0), sr = 22; const hu = hero.userData; hero.visible = true; hu.pose(t * 1.4, 'stand'); hu.aR.rotation.z = 0; hu.aL.rotation.z = 0;
+  const fast = t >= T.min && t < T.day, ph = fast ? t * 3.2 : t * 1.25, pu = pulse(ph); heart.scale.setScalar(0.3 * (1 + 0.11 * pu)); heart.rotation.y = Math.sin(t * 0.6) * 0.18;
+  cup.visible = t < T.min; pipe.visible = t >= T.min && t < T.day; bottles.forEach(b => b.visible = t >= T.min); dots.visible = false; stream.visible = false;
+  walkers.forEach((p, i) => { p.visible = !ins; const dir = i % 2 ? 1 : -1, u = (t * 1.3 + i * 45) % 160, sd = dir > 0 ? u - 80 : 80 - u; p.position.set(-7 + Math.sin(0.12) * sd + dir * 0.7, 0, -100 + Math.cos(0.12) * sd); p.rotation.y = dir > 0 ? 0.12 : Math.PI + 0.12; p.userData.pose(t * 6 + i * 2, 'walk'); });
+  const standIn = () => { hero.position.set(BX - 0.75, 0, 0.2); hero.rotation.y = 0.45; hu.aL.rotation.x = -0.25; hu.aR.rotation.x = -1.5; hu.aR.rotation.z = -0.55; };      // hand on the chest
+  if (t < T.beat) { camPath([[0, V(BX + 0.3, 1.75, 5.2), V(BX - 0.05, 1.52, 0.3), 44], [T.beat, V(BX + 0.2, 1.7, 4.8), V(BX - 0.05, 1.52, 0.3), 44]], t); standIn(); cupBlood.visible = false; focus = V(BX, 1, 0); sr = 5; }
+  else if (t < T.min) { camPath([[T.beat, V(BX + 0.6, 1.5, 3.5), V(BX + 0.42, 1.5, 0.9), 42], [L[4] + 0.9, V(BX + 0.6, 1.5, 3.4), V(BX + 0.42, 1.5, 0.9), 42], [L[5] - 0.2, V(BX + 0.77, 1.02, 1.42), V(BX + 0.6, 0.89, 0.9), 40], [T.min, V(BX + 0.75, 1.0, 1.36), V(BX + 0.6, 0.89, 0.9), 40]], t);
+    hero.visible = false; focus = V(BX, 1, 0); sr = 5; const f = oneU(t); cupBlood.visible = f > 0.01; cupBlood.scale.y = Math.max(0.001, 0.0343 * f); stream.visible = f > 0.01 && f < 0.99; stream.position.x = CUP.x; stream.scale.y = TIP - CUP.y - 0.004; }
+  else if (t < T.day) { camPath([[T.min, V(BX + 0.42, 1.5, 4.3), V(BX + 0.22, 1.3, 0.9), 42], [T.day, V(BX + 0.4, 1.46, 4.1), V(BX + 0.22, 1.3, 0.9), 42]], t); hero.visible = false; focus = V(BX, 1, 0); sr = 5;
+    const lit = MINML / 1000 * minU(t); bottles.forEach((b, i) => { const f = clamp(lit - i); b.userData.bl.visible = f > 0.01; b.userData.bl.scale.y = Math.max(0.001, 0.2 * f); }); stream.visible = minU(t) > 0 && minU(t) < 1 && pu > 0.25; const k = Math.min(5, Math.floor(lit)); stream.position.x = BX + 0.1 + k * 0.14; stream.scale.y = TIP - 0.84; }
+  else if (t < T.twist) { camPath([[T.day, V(4.8, 1.7, 7.4), V(1.5, 1.0, 0), 48], [L[12], V(5.4, 2.3, 8.4), V(1.5, 1.1, 0), 48], [T.twist, V(5.1, 2.6, 8.7), V(1.5, 1.1, 0), 48]], t); hero.position.set(2.9, 0, 0.9); hero.rotation.y = -1.0; hu.aL.rotation.x = -0.5 - 0.9 * dayU(t); focus = V(0, 0, 0); sr = 16; }
+  else if (t < T.sum) { camPath([[T.twist, V(BX + 0.3, 1.75, 5.2), V(BX - 0.05, 1.52, 0.3), 44], [T.sum, V(BX + 0.2, 1.7, 4.8), V(BX - 0.05, 1.52, 0.3), 44]], t); standIn(); focus = V(BX, 1, 0); sr = 5;
+    bottles.forEach((b, i) => { const f = i < 5 ? easeOut(seg(t, L[15] + 0.3 + i * 0.12, L[15] + 0.7 + i * 0.12)) : 0; b.userData.bl.visible = f > 0.01; b.userData.bl.scale.y = Math.max(0.001, 0.2 * f); });
+    const on = seg(t, L[16], L[16] + 0.5); dots.visible = on > 0; if (on > 0) { const cx = (HP.x + CHEST.x) / 2, a = (HP.x - CHEST.x) / 2, sp = 0.35 + 0.5 * lapU(t);
+      for (let i = 0; i < ND; i++) { const u = (i / ND + t * sp) % 1, an = u * Math.PI * 2; _p.set(cx + Math.cos(an) * a, 1.42 + Math.sin(an) * 0.4, lerp(CHEST.z, HP.z, (Math.cos(an) + 1) / 2) + 0.05); const sc = on * (0.8 + 0.4 * Math.sin(i * 2.1)); _s.set(sc, sc, sc); _m.compose(_p, _q, _s); dots.setMatrixAt(i, _m); } dots.instanceMatrix.needsUpdate = true; } }
+  else { camPath([[T.sum, V(5.4, 2.8, 9.0), V(1.5, 1.0, 0), 48], [DUR, V(6.0, 3.4, 10.2), V(1.5, 1.0, 0), 48]], t); hero.position.set(2.9, 0, 0.9); hero.rotation.y = 0.3; hu.aL.rotation.x = -2.6; hu.aL.rotation.z = 0.3; focus = V(0, 0, 0); sr = 16; }
+  { const r = sr; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: r * 8 }); sun.shadow.camera.updateProjectionMatrix(); sun.target.position.copy(focus); sun.position.copy(V(7, 10, 5.5)).normalize().multiplyScalar(r * 3).add(focus); sun.target.updateMatrixWorld(); }
+  sky.position.copy(cam.position);
+  // the day's cube grows on the lawn as the clock runs
+  cube.visible = !ins; { const s = t >= T.sum ? SIDE : Math.max(0.02, Math.cbrt(DAYL / 1000 * dayU(t))); cube.scale.set(s, s, s); cube.position.copy(CUBE); }
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const num = (v) => Math.round(v).toLocaleString('en-US');
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b)), r = (k, d, html) => row(seg(t, L[k] + d, L[k] + d + 0.3), html);
+  const ta = t < T.beat - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, L[3] - 0.7, L[3] - 0.3)) : 0;
+  O.set(O.title, 'Your <em>heart</em> never stops.<br>How much blood<br>in <em>one day</em>?'); O.show(O.title, ta); O.title.style.top = '330px'; O.title.style.fontSize = '80px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; if (t >= T.beat && t < T.min) { chip = 'Heart not to scale'; cha = win(T.beat + 0.3, T.min); } else if (t >= T.min && t < T.day) { chip = 'One minute · sped up'; cha = win(T.min + 0.3, T.day); } else if (t >= T.day && t < T.twist) { chip = 'Cube to scale · 1.96 m wide'; cha = win(L[11], T.twist); } else if (t >= T.twist && t < T.sum) { chip = 'Heart not to scale'; cha = win(T.twist + 0.3, T.sum); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-170px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '25px'; O.chip.firstChild.style.letterSpacing = '3px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (t >= T.beat && t < T.min) { ca2 = win(L[4] + 0.2, T.min); html = '<div class="h">One beat</div>' + r(4, 0.5, 'Pushes out <b>70 mL</b>') + r(5, 0.4, '≈ a few tablespoons'); }
+  else if (t >= T.min && t < T.day) { ca2 = win(L[7] + 0.3, T.day); html = '<div class="h">One minute</div>' + r(8, 0.4, '70 mL × 75 beats') + r(9, 0.2, '= 5,250 mL') + r(9, 0.8, '= <b>5.25 L</b> a minute'); }
+  else if (t >= T.day && t < T.twist) { ca2 = win(L[11] + 0.2, T.twist); html = '<div class="h">One day</div>' + r(11, 0.4, '5.25 L × 1,440 min') + r(12, 0.3, '= <b>7,560 L</b>') + r(13, 0.5, 'A cube <b>1.96 m</b> wide'); }
+  else if (t >= T.twist && t < T.sum) { ca2 = win(L[15] + 0.3, T.sum); html = '<div class="h">The twist</div>' + r(15, 0.5, 'In your body: <b>about 5 L</b>') + r(17, 0.5, '5 L ÷ 5.25 L a minute') + r(17, 1.1, '≈ <b>1 lap a minute</b>') + r(18, 0.5, '7,560 ÷ 5 = <b>1,512 laps</b>'); }
+  else if (t >= T.sum && t < T.end) { ca2 = win(T.sum + 0.1, T.end + 0.3); html = '<div class="h">Your heart, added up</div>' + r(19, 0.2, 'One beat: <b>70 mL</b>') + r(19, 0.7, 'One minute: <b>5.25 L</b>') + r(19, 1.2, 'One day: <b>7,560 L</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // the HUD: a running count in every scene
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '830px'; const clock = (h) => String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor(h % 1 * 60 / 10) * 10).padStart(2, '0');
+  if (t < T.beat) { O.hudSet('One day of heartbeats', '? litres', 'A typical adult at rest'); ha = win(L[0] + 0.6, T.beat); O.hud.style.top = '640px'; }
+  else if (t < T.min) { O.hudSet('One beat', Math.round(SV * oneU(t)) + ' mL', 'A typical adult at rest'); ha = win(L[4] + 0.2, T.min); O.hud.style.top = '1010px'; }
+  else if (t < T.day) { const u = minU(t), n = Math.round(HR * u); O.hudSet('Beat ' + n + ' of 75', (n * SV / 1000).toFixed(2) + ' L', '1-litre bottles · to scale'); ha = win(T.min + 0.3, T.day); O.hud.style.top = '920px'; }
+  else if (t < T.twist) { const u = dayU(t); O.hudSet('Today', num(Math.round(DAYL * u / 5) * 5) + ' L', 'Time ' + (u >= 1 ? '24:00' : clock(24 * u))); ha = win(T.day + 0.3, T.twist); O.hud.style.top = '800px'; }
+  else if (t < T.sum) { if (t < L[16]) O.hudSet('In your body', '≈ 5 L', 'Not 7,560'); else O.hudSet('Laps today', num(LAPS * lapU(t)), 'About one lap a minute'); ha = win(L[15] + 0.2, T.sum); O.hud.style.top = '720px'; }
+  else if (t < T.end) { O.hudSet('One day', '7,560 L', '1,512 laps of the same 5 L'); ha = win(T.sum + 0.3, T.end); O.hud.style.top = '800px'; }
+  O.show(O.hud, ha);
+  // labels: the cup and the cube
+  const set = (el, on, p, html, dx, dy) => { if (on > 0) { const [x, y] = proj(p, cam); el.innerHTML = html; el.style.left = (x + dx) + 'px'; el.style.top = (y + dy) + 'px'; } el.style.opacity = on; el.style.visibility = on > 0.001 ? 'visible' : 'hidden'; };
+  const ck = t >= L[5] && t < T.min ? win(L[5], T.min) : 0, cb = t >= L[12] && t < T.twist ? win(L[12] + 0.3, T.twist) : 0, bt = t >= L[15] + 0.9 && t < T.sum ? win(L[15] + 0.9, T.sum) : 0;
+  if (ck > 0) set(labs[0], ck, V(CUP.x, CUP.y + 0.03, CUP.z), '<b>70 mL</b>', 90, -30);
+  else if (cb > 0) set(labs[0], cb, V(CUBE.x, 0.35, CUBE.z + SIDE / 2), '<b>1.96 m wide</b>', -150, -30);
+  else set(labs[0], bt, V(BX + 0.38, 1.08, 0.9), '<b>5 litres</b>', -60, -75);
+  set(labs[1], 0, V(0, 0, 0), '', 0, 0);
+  let flv = 0; for (const [a, d, kk] of [[T.beat, 0.35, 0.8], [T.min, 0.35, 0.8], [T.day, 0.35, 0.8], [L[12] + 0.2, 0.25, 0.3], [T.twist, 0.35, 0.8], [T.sum, 0.35, 0.8]]) if (t >= a - 0.06 && t < a + d) flv = Math.max(flv, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${flv})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

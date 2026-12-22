@@ -952,6 +952,19 @@
     "https://www.aer.gov.au/system/files/Residential%20energy%20consumption%20benchmarks%20-%209%20December%202020_0.pdf",
     "https://www.ga.gov.au/image_cache/GA16862.pdf"
    ]
+  },
+  {
+   "file": "sim-73-pump.mp4",
+   "title": "How much blood does your heart pump in one day?",
+   "made": "2026-12-23",
+   "caption": "Your heart never stops. How much blood does it pump in a day? Work it out: at rest, one beat pushes out about 70 millilitres, just a few tablespoons. At about 75 beats a minute that's 70 × 75 = 5,250 mL, or 5.25 litres every minute. A day has 1,440 minutes, so 5.25 × 1,440 = 7,560 litres: a cube nearly 2 metres wide, taller than you. The twist: your body only holds about 5 litres, so it's the same blood going round and round, about one lap a minute and around 1,500 laps a day. ❤️\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #biology #heart #humanbody #studytok",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): your heart never stops, how much blood does it pump in a day? Figures from OpenStax Anatomy and Physiology, 19.4 Cardiac Physiology (read 23 Dec 2026): 'A mean SV for a resting 70-kg (150-lb) individual would be approximately 70 mL', 'An average resting HR would be approximately 75 bpm but could range from 60–100 in some individuals', 'Using these numbers, the mean CO is 5.25 L/min, with a range of 4.0–8.0 L/min'. Cross-check: Cleveland Clinic's heart facts page (dated 22 Aug 2023), 'Each minute, your heart pumps nearly 1.5 gallons (5.7 liters) of blood' and 'approximately 4 tablespoons of blood with each beat' (the film says 'just a few tablespoons'). Blood in the body: Live Science quoting a University of Florida haematologist, 'about 1.2 to 1.5 gallons (4.5 to 5.5 liters)', and Healthline, 'about 1.2 to 1.5 gallons ... about 4,500 to 5,700 mL'; the film says 'about five litres'. Sums (asserted in pump.html and audio_pump.py): 70 mL × 75 = 5,250 mL = 5.25 L a minute (said 'over five litres, every minute'); 60 × 24 = 1,440 minutes in a day; 5.25 × 1,440 = 7,560 L a day (said 'over seven thousand five hundred litres') = 7.56 m³, drawn as a cube 1.96 m wide, to scale, beside a person 1.7 m tall (said 'taller than you'); 7,560 ÷ 5 = 1,512 laps a day (said 'around fifteen hundred'); one lap takes 5 ÷ 5.25 = 0.95 minutes (said 'about once a minute'); 7,560 L weighs 7.56 tonnes even as water, and blood is slightly denser (said 'over seven tonnes a day'). Simplifications, labelled on screen: the heart is a drawn symbol shown large ('Heart not to scale'); the minute is sped up ('One minute · sped up'); the 70 mL cup, the 1-litre bottles and the cube are to scale; 70 mL and 75 beats are textbook resting figures for a typical adult ('A typical adult at rest'): real hearts pump more during exercise, so a real day's total is higher; 'one lap a minute' is the average for the whole blood volume, individual routes round the body are shorter or longer. The idea's bathtubs and tanker truck were dropped because no checked capacity was to hand; the cube is computed instead. Voice: Kokoro through voice.py (no Gemini key in this run); all 21 lines passed the transcription check after two were rewritten more simply ('all lines clear', 'all lines fit', 45.5 s, 136 words). The NCBI StatPearls stroke volume page and the Mayo Clinic heart rate page could not be opened in this run and are not relied on.",
+   "sources": [
+    "https://openstax.org/books/anatomy-and-physiology-2e/pages/19-4-cardiac-physiology",
+    "https://health.clevelandclinic.org/facts-about-the-heart",
+    "https://www.livescience.com/32213-how-much-blood-is-in-the-human-body.html",
+    "https://www.healthline.com/health/how-much-blood-in-human-body"
+   ]
   }
  ]
 }
