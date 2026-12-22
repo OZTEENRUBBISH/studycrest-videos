@@ -1009,6 +1009,29 @@ FIX = {
             ("Now you can keep going until Friday!", "reveal", "result")] + OFFER,
     body="One revision sheet isn't much practice. StudyCrest's Practice Questions takes a question you've already done and writes you a new one: the same topic and skills, with a new situation, new numbers and a different thing to work out. Then it checks every line of your working while you write.",
     hook_caption="Test on Friday, and only one worksheet to practise on? 😬", hashtags="#physics #physicsstudent #practicequestions"),
+ # problem: not knowing why an answer is wrong. subject: finance. Return on an investment = profit ÷ cost. Bought for $2,000, sold for $2,500:
+ # profit 2,500 − 2,000 = 500; 500 ÷ 2,000 = 0.25 = 25%. wrong: the profit divided by the selling price, 500 ÷ 2,500 = 0.2 = 20%;
+ # the answer key says 25% and the hint asks whether $2,500 is what was paid.
+ "finance-return-cost": dict(tag="FINANCE · RETURN ON INVESTMENT", problem="not knowing why an answer is wrong", subject="finance",
+    q="You buy shares for $2,000 and sell them for $2,500. Find your return as a percentage of what you paid.",
+    lines=["return = profit ÷ cost", "= 500 ÷ 2,500", "= 20%"], wrong=1,
+    hint="Hint: is $2,500 what you paid?", fix="= 500 ÷ 2,000", final="= 25%",
+    hook=Q3("Marked wrong.", "And you can't", "see why?"), cover=("Marked wrong.", "And you can't", "see why?"),
+    heads=dict(problem=("The answer key says 25%.", "So where's the mistake?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Now you know why:", "25%, not 20%.")),
+    script=[("Marked wrong, and you can't see why?", "hook", "hook"),
+            ("Shares bought for two thousand dollars.", "explain", "q", "Shares bought for $2,000."),
+            ("You made five hundred, so you divide.", "explain", "w0", "You made $500, so you divide."),
+            ("And you get a return of twenty percent.", "explain", "w2", "And you get a return of 20%."),
+            ("The answer key says twenty-five. Why?", "explain", "doubt", "The answer key says 25. Why?"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is that what you paid?", "explain", "hint"),
+            ("You paid two thousand, not two thousand five hundred.", "explain", "fix", "You paid $2,000, not $2,500."),
+            ("The real return? Twenty-five percent!", "reveal", "final", "The real return? 25 percent!"),
+            ("Now you know which line went wrong.", "explain", "result")] + OFFER,
+    hook_caption="Marked wrong, and you can't see why? 🤔", hashtags="#finance #financestudent #investing"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
