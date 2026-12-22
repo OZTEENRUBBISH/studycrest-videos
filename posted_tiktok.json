@@ -788,5 +788,11 @@
    "buffer_post_id": "6b2956ea3b18dd54be54cae9"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "physics-more-practice",
+   "status": "making",
+   "claimed_at": "2026-12-23T01:20:00+11:00"
+  }
+ ]
 }
