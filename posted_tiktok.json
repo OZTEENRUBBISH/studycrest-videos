@@ -798,13 +798,13 @@
    "kind": "sim",
    "due_at": "2026-12-23T18:00:00+11:00",
    "buffer_post_id": "6b2a8c34d536da15b0762baa"
+  },
+  {
+   "file": "studycrest-115-fix-finance-return-cost",
+   "kind": "fix",
+   "due_at": "2026-12-23T12:00:00+11:00",
+   "buffer_post_id": "6b2aa4eec2400027f5e6740f"
   }
  ],
- "making": [
-  {
-   "key": "finance-return-cost",
-   "status": "making",
-   "claimed_at": "2026-12-23T03:20:00+11:00"
-  }
- ]
+ "making": []
 }
