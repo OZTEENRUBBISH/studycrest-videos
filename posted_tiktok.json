@@ -786,13 +786,13 @@
    "kind": "sim",
    "due_at": "2026-12-23T00:00:00+11:00",
    "buffer_post_id": "6b2956ea3b18dd54be54cae9"
+  },
+  {
+   "file": "studycrest-114-fix-physics-more-practice",
+   "kind": "fix",
+   "due_at": "2026-12-23T06:00:00+11:00",
+   "buffer_post_id": "6b2a88e652db676440bd8a41"
   }
  ],
- "making": [
-  {
-   "key": "physics-more-practice",
-   "status": "making",
-   "claimed_at": "2026-12-23T01:20:00+11:00"
-  }
- ]
+ "making": []
 }
