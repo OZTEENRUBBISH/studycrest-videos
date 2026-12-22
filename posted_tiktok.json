@@ -792,6 +792,12 @@
    "kind": "fix",
    "due_at": "2026-12-23T06:00:00+11:00",
    "buffer_post_id": "6b2a88e652db676440bd8a41"
+  },
+  {
+   "file": "sim-72-sunroof",
+   "kind": "sim",
+   "due_at": "2026-12-23T18:00:00+11:00",
+   "buffer_post_id": "6b2a8c34d536da15b0762baa"
   }
  ],
  "making": []
