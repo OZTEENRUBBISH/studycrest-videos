@@ -990,6 +990,25 @@ FIX = {
             ("The real answer? Five hundred dollars a month!", "reveal", "final", "The real answer? $500 a month!"),
             ("Caught on the line where it happened.", "explain", "result")] + OFFER,
     hook_caption="One word missed, and all the marks are gone? 😩", hashtags="#accounting #accountingstudent #depreciation"),
+ # problem: running out of practice questions. subject: physics. Practice Questions with the real screens app/pq.png and app/check.png again, told as a test on
+ # Friday and one revision sheet of eight questions, all done. Says only what the screens show: a new question from yours, same topic and skills, a new situation, new numbers.
+ "physics-more-practice": dict(kind="screens", screen="pq", tag="PHYSICS · PRACTICE QUESTIONS", problem="running out of practice questions", subject="physics",
+    paper_tag="REVISION SHEET", notice=("Year 11 Physics", "Motion: revision sheet", ["Question 1: done", "Question 2: done", "Question 3: done", "All 8 questions: done"]),
+    doubt="is that all?",
+    hook=Q3("Test on Friday.", "One worksheet", "to practise?"), cover=("Test on Friday.", "One worksheet", "to practise?"), cover_hand="Q8: done", hook_marks="?",
+    heads=dict(problem=("One revision sheet.", "Every question done."), check=("Practice Questions writes", "a new one from yours."),
+               struct=("Same topic and skills.", "New situation, new numbers."), mark=("Then StudyCrest checks", "every line you write."), result=("More practice", "before the test.")),
+    script=[("One worksheet, and the test is on Friday?", "hook", "hook"),
+            ("Eight questions. All of them are done.", "explain", "q", "8 questions. All of them are done."),
+            ("Is that really all the practice you get?", "explain", "doubt"),
+            ("Give one of those questions to StudyCrest.", "explain", "scan"),
+            ("Practice Questions writes a new one from it.", "explain", "match"),
+            ("Same topic. Same skills.", "explain", "sections"),
+            ("A new situation, with new numbers.", "explain", "timer"),
+            ("Then your working gets checked, line by line.", "explain", "mark"),
+            ("Now you can keep going until Friday!", "reveal", "result")] + OFFER,
+    body="One revision sheet isn't much practice. StudyCrest's Practice Questions takes a question you've already done and writes you a new one: the same topic and skills, with a new situation, new numbers and a different thing to work out. Then it checks every line of your working while you write.",
+    hook_caption="Test on Friday, and only one worksheet to practise on? 😬", hashtags="#physics #physicsstudent #practicequestions"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
