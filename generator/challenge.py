@@ -374,6 +374,15 @@ CH = {
     fix_say="Fix it, and it's twenty-six centimetres.", fix_show="Fix it, and it's 26 cm.",
     result=["*26 cm*,", "not 21."],
     hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#maths #mathsstudent #geometry #mathshelp"),
+ # Dilution: c2 = c1 x V1 ÷ V2 = 2 x 50 ÷ 200 = 0.5 mol/L. Wrong: 2 x 200 ÷ 50 = 8 mol/L (the two volumes swapped; a diluted acid cannot get stronger).
+ "chemistry-dilution": dict(tag="CHEMISTRY · DILUTION", hook="one-line",
+    q="50 mL of 2 mol/L acid is diluted with water to 200 mL. Find the new concentration.",
+    lines=["c2 = c1 × V1 ÷ V2", "= 2 × 200 ÷ 50", "= 8 mol/L"], wrong=1,
+    hint="Start volume on top: 2 × 50 ÷ 200", fix="= 2 × 50 ÷ 200", final="= 0.5 mol/L",
+    why="The two volumes are swapped.", why_show="The two volumes are swapped.",
+    fix_say="Fix it, and you get half a mole per litre.", fix_show="Fix it, and you get 0.5 mol/L.",
+    result=["*0.5 mol/L*,", "not 8."],
+    hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#chemistry #chemistrystudent #science #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
