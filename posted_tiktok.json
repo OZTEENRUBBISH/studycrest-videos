@@ -824,5 +824,11 @@
    "buffer_post_id": "6b2bde90cec113a4e0755eb2"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "engineering-strain-night-before",
+   "status": "making",
+   "claimed_at": "2026-12-24T03:11:48+11:00"
+  }
+ ]
 }
