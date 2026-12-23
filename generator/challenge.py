@@ -392,6 +392,15 @@ CH = {
     fix_say="Fix it, and the margin is twenty percent.", fix_show="Fix it, and the margin is 20%.",
     result=["*20%*,", "not 25%."],
     hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#finance #financestudent #business #commerce"),
+ # Pressure = force ÷ area = 600 ÷ 2 = 300 Pa. Wrong: 600 × 2 = 1200 Pa (multiplied by the area instead of divided).
+ "engineering-pressure": dict(tag="ENGINEERING · PRESSURE", hook="teacher",
+    q="A force of 600 N presses evenly on an area of 2 m². Find the pressure.",
+    lines=["P = F ÷ A", "= 600 × 2", "= 1200 Pa"], wrong=1,
+    hint="Divide by the area: 600 ÷ 2", fix="= 600 ÷ 2", final="= 300 Pa",
+    why="Force gets divided by area, not multiplied.", why_show="Force gets divided by area, not multiplied.",
+    fix_say="Fix it, and it's three hundred pascals.", fix_show="Fix it, and it's 300 Pa.",
+    result=["*300 Pa*,", "not 1200."],
+    hook_caption="Your teacher takes marks here. Can you see where in 3 seconds?", hashtags="#engineering #engineeringstudent #physics #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
