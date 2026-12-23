@@ -810,13 +810,13 @@
    "kind": "sim",
    "due_at": "2026-12-24T00:00:00+11:00",
    "buffer_post_id": "6b2aaac49df8fab1552175c8"
+  },
+  {
+   "file": "studycrest-118-fix-chemistry-moles-milligrams",
+   "kind": "fix",
+   "due_at": "2026-12-24T06:00:00+11:00",
+   "buffer_post_id": "6b2bd91d2753ca5a680bc0ec"
   }
  ],
- "making": [
-  {
-   "key": "chemistry-moles-milligrams",
-   "status": "making",
-   "claimed_at": "2026-12-24T01:18:00+11:00"
-  }
- ]
+ "making": []
 }
