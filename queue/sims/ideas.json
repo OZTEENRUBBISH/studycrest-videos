@@ -714,6 +714,30 @@
    "the surprising true point": "A pen holds well under a gram of ink yet the line runs for kilometres, because the line is far thinner than it looks; the writing length must be the maker's own published figure and the ink sum must be checked against it when the video is made",
    "status": "making",
    "claimed_at": "2026-12-24T01:18:00+11:00"
+  },
+  {
+   "title": "How old is the sunlight landing on your face?",
+   "kind": "what-if",
+   "hook": "Step outside into the Sun. The light on your face left the Sun a while ago. How long ago? Work it out from the distance and the speed of light",
+   "setting": "A sunny backyard with you stepping out of the door, then the Sun and the Earth with a pulse of light crossing the gap beside a running stopwatch",
+   "the surprising true point": "Light is the fastest thing there is and it still takes a little over eight minutes to cross the gap, so you always see the Sun as it was eight minutes ago; the distance and the speed of light must be taken from an official source (for example NASA) and the division checked when the video is made",
+   "status": "planned"
+  },
+  {
+   "title": "How much saliva do you make in a lifetime?",
+   "kind": "what-if",
+   "hook": "Your mouth never stops making saliva. Add up a whole lifetime of it. Would it fill a bath, or a swimming pool? Work it out from one day",
+   "setting": "A bathroom with a glass filling by the sink, then a row of bottles growing into a backyard pool with a litre counter running",
+   "the surprising true point": "The daily amount is around a litre, which sounds small, but over a lifetime it adds up to tens of thousands of litres, enough to fill a backyard pool; the daily figure must come from a physiology textbook or medical source and the pool volume must be stated when the video is made",
+   "status": "planned"
+  },
+  {
+   "title": "The Chelyabinsk meteor, second by second",
+   "kind": "second-by-second",
+   "hook": "Fifteen February 2013: a rock from space lit up the sky brighter than the Sun. The flash did no harm, so why were so many people hurt a few minutes later? Follow it second by second",
+   "setting": "A snowy Russian city at sunrise with a fireball crossing the sky, people going to their windows to look, and a clock counting the gap before the shock wave arrives",
+   "the surprising true point": "Light arrives at once but the shock wave travels at about the speed of sound, so it reached the city minutes after the flash, just as people stood at their windows; nobody was killed and most injuries were from broken glass. Every time, size, height and injury figure must come from NASA or the published scientific studies when the video is made, and it must be told plainly and respectfully",
+   "status": "planned"
   }
  ]
 }
