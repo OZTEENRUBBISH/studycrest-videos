@@ -978,6 +978,18 @@
     "https://corporate.bic.com/en-us/our-creations",
     "https://corporate.bic.com/en-us/news/bic-launches-new-campaign-write-more-buy-less"
    ]
+  },
+  {
+   "file": "sim-75-saliva.mp4",
+   "title": "How much saliva do you make in a lifetime?",
+   "made": "2026-12-24",
+   "caption": "Your mouth never stops making saliva. Add up a whole lifetime of it: is that enough to fill a swimming pool? Work it out: about 1 litre a day (doctors give a range of half a litre to one and a half), so 1 L × 365 days = 365 litres a year, and × 80 years = 29,200 litres, around 29 tonnes. A backyard pool 7 m long, 3 m wide and 1.4 m deep holds 29,400 litres, so a lifetime of saliva fills it almost to the brim. 💧\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #studytok #humanbody #maths",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): your mouth never stops making saliva; add up a whole lifetime; is that enough to fill a swimming pool? Daily amount: Cleveland Clinic (health library page 'Saliva', medically reviewed, last updated 17 Oct 2023; read 24 Dec 2026): 'Salivary glands make about 0.5 to 1.5 liters (2 to 6.3 cups) of saliva a day in most adults.' Hernández and Taylor, 'Salivary Gland Anatomy and Physiology', in Salivary Bioscience (Springer, 2020), abstract: 'In a healthy state, humans produce between 500 mL and 1.5 L of saliva per day.' Live Science gives 1 to 2 litres; not used. The film says 'about a litre', shows 'Range: 0.5 L to 1.5 L' and says 'Doctors say half a litre to one and a half. So call it one litre a day': 1 L is the middle of the sourced range, an assumption stated in the film. Sums (asserted in saliva.html and audio_saliva.py): 1 L × 365 days = 365 L a year; 365 L × 80 years = 29,200 L. The 80-year lifetime is a round assumption stated in the film ('Now keep going for eighty years'), not a sourced life expectancy. 29,200 L = 29.2 m³, said as 'around twenty-nine tonnes' on the basis that saliva is almost all water (about 1 kg a litre); shown with ≈. The cube on the lawn is 3.08 m wide (cube root of 29.2), to scale. The pool is this film's own example, with its size stated: 7 m × 3 m × 1.4 m deep = 29.4 m³ = 29,400 L. 29,200 ÷ 29,400 = 99.3% full; the water stands 29.2 ÷ 21 = 1.39 m deep, 1 cm below the brim ('Almost to the brim', '1 cm from the brim'), drawn to scale. Simplifications: the jug filling over one day and the 365 one-litre bottles are counting aids (nobody collects it; almost all saliva is swallowed); the jug's 'Hour n of 24' counter fills evenly although the Cleveland Clinic page notes flow drops considerably at night; the saliva is drawn as clear pale-blue liquid. Nothing is said about bathtubs or other volumes because no checked figure was to hand. Voice: Kokoro through voice.py (no Gemini key in this run: ~/.gemini_tts_key was missing); all 21 lines passed the transcription check after five lines were rewritten more simply. 137 spoken words, 47.7 s. Checks: stills sheet looked at and fixed before the full render (lawn was covering the empty pool, framing of the hook and the jug, a label hidden behind the sum panel), 'all lines fit', full render in two halves joined with ffmpeg concat, mux with loudnorm, ffprobe 1080x1920 30 fps 47.7 s with audio, frame sheet of the finished file looked at; StudyCrest badge with the offer in the top-left corner from the first frame.",
+   "sources": [
+    "https://my.clevelandclinic.org/health/articles/saliva",
+    "https://link.springer.com/chapter/10.1007/978-3-030-35784-9_2",
+    "https://www.livescience.com/32208-how-much-spit-does-a-person-produce.html"
+   ]
   }
  ]
 }

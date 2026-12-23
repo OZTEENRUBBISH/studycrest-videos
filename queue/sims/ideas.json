@@ -412,8 +412,7 @@
    "setting": "A bathroom scale on a beach on the equator, then the same scale on the sea ice at the North Pole",
    "hook": "What if you weighed yourself at the equator, then at the North Pole?",
    "the surprising true point": "The same you reads about half a percent heavier at the pole: the Earth's spin and its bulge make gravity slightly weaker at the equator",
-   "status": "made",
-   "file": "sim-70-pole"
+   "status": "made"
   },
   {
    "title": "How many balloons would it take to lift you?",
@@ -677,8 +676,7 @@
    "hook": "You charge your phone every night. What does a whole year of charging cost you? Work it out from the battery's size",
    "setting": "A bedside table at night with a phone on charge, then a year of nights flicking past and an electricity meter beside a kettle for scale",
    "the surprising true point": "Far less than people guess: a phone battery holds only a few watt-hours, so a year of nightly charges is a handful of kilowatt-hours, about what a kettle uses in a few days; the battery size and a price per kilowatt-hour must be sourced and stated when the video is made",
-   "status": "made",
-   "file": "sim-69-phone.mp4"
+   "status": "made"
   },
   {
    "title": "How much water do your showers use in a year?",
@@ -694,8 +692,7 @@
    "hook": "The Sun shines on your roof all day. How much energy lands on it? Work it out, then compare it with what your home uses",
    "setting": "A suburban house under a clear sky with the Sun arcing over it, a square metre marked on the roof and a power meter running",
    "the surprising true point": "On a clear day far more energy falls on an ordinary roof than the home under it uses; the sunlight per square metre and the household use must come from official sources when the video is made, and the film must say panels only catch part of it",
-   "status": "made",
-   "file": "sim-72-sunroof.mp4"
+   "status": "made"
   },
   {
    "title": "How much blood does your heart pump in one day?",
@@ -703,8 +700,7 @@
    "hook": "Your heart never stops. How much blood does it push around your body in a single day? Work it out from one beat",
    "setting": "A see-through low-poly body with the heart pulsing, one beat's worth of blood in a small cup, then a row of bathtubs and a tanker truck for scale",
    "the surprising true point": "One beat moves only a small cupful, but times the beats in a minute and the minutes in a day it comes to thousands of litres, though the body holds only about five litres going round and round; the volume per beat and the resting heart rate must come from a medical source when the video is made",
-   "status": "made",
-   "file": "sim-73-pump.mp4"
+   "status": "made"
   },
   {
    "title": "How far can one ballpoint pen write before it runs out?",
@@ -728,8 +724,7 @@
    "hook": "Your mouth never stops making saliva. Add up a whole lifetime of it. Would it fill a bath, or a swimming pool? Work it out from one day",
    "setting": "A bathroom with a glass filling by the sink, then a row of bottles growing into a backyard pool with a litre counter running",
    "the surprising true point": "The daily amount is around a litre, which sounds small, but over a lifetime it adds up to tens of thousands of litres, enough to fill a backyard pool; the daily figure must come from a physiology textbook or medical source and the pool volume must be stated when the video is made",
-   "status": "making",
-   "claimed_at": "2026-12-24T03:11:48+11:00"
+   "status": "made"
   },
   {
    "title": "The Chelyabinsk meteor, second by second",
