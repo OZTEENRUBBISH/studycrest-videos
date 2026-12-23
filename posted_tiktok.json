@@ -816,6 +816,12 @@
    "kind": "fix",
    "due_at": "2026-12-24T06:00:00+11:00",
    "buffer_post_id": "6b2bd91d2753ca5a680bc0ec"
+  },
+  {
+   "file": "sim-74-pen",
+   "kind": "sim",
+   "due_at": "2026-12-24T18:00:00+11:00",
+   "buffer_post_id": "6b2bde90cec113a4e0755eb2"
   }
  ],
  "making": []
