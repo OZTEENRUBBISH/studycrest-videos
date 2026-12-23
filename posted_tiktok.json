@@ -812,5 +812,11 @@
    "buffer_post_id": "6b2aaac49df8fab1552175c8"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "chemistry-moles-milligrams",
+   "status": "making",
+   "claimed_at": "2026-12-24T01:18:00+11:00"
+  }
+ ]
 }
