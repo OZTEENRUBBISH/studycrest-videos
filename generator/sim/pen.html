@@ -1,0 +1,195 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How far can one ballpoint pen write before it runs out?  Told as a problem being solved: one pen draws one line across a desk; inside is a tube with
+// 0.4 g of ink and a ball 1 mm wide at the tip (the maker's own figures for the world's best-selling ballpoint); the maker's writing-length test gives
+// "at least 2 km" (and "up to 3 km" in its newer material). 0.4 g = 400 mg; 400 mg / 2,000 m = 0.2 mg of ink a metre. Walked at 5 km/h (an assumption,
+// said in the film) the 2 km line takes 24 minutes and a 3 km line 36 minutes. The pen and the line in the street are drawn large (labelled not to scale).
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, fbm, mat, box, shadowAll, person, cloud, skyDome, stars, globe, lamp, overlay, capAt, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/46.7/*END*/;
+const L = /*L*/[0.35, 2.49, 4.677, 6.678, 8.266, 10.268, 11.884, 13.666, 15.183, 16.723, 19.416, 22.195, 24.018, 26.988, 29.703, 31.818, 34.384, 36.697, 39.137, 41.192, 43.571]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[6.63, 8.21, "Inside is a thin<br><em>tube of ink</em>."], [8.22, 10.16, "It holds<br><em>0.4 grams</em>."], [10.22, 11.77, "That's less than<br><em>half a gram</em>!"], [11.83, 13.16, "Barely anything,<br><em>right?</em>"], [13.62, 15.12, "The tip holds<br>a <em>tiny ball</em>."], [15.13, 16.66, "It's just <em>a millimetre</em> wide."], [16.67, 18.71, "It rolls, and leaves<br>a <em>very thin line</em>."], [19.37, 21.2, "So how far?<br><em>The maker tested it.</em>"], [22.14, 23.61, "At least<br><em>two kilometres</em>!"], [23.97, 26.88, "<em>2,000 metres</em>,<br>from 0.4 grams."], [26.94, 29.19, "That's <em>0.2 milligrams</em><br>a metre."], [29.65, 31.76, "Now walk it, at<br><em>five kilometres an hour</em>."], [31.77, 34.07, "You'd follow that line for<br><em>twenty-four minutes</em>."], [34.33, 36.64, "And the maker says some<br>reach <em>three kilometres</em>."], [36.65, 38.43, "That's a<br><em>thirty-six minute walk</em>."], [39.09, 41.08, "All from less than<br><em>half a gram of ink</em>."], [41.14, 43.06, "A little ink goes<br>a <em>very long way</em>."]]/*END*/;
+const INK_MG = 400, LEN_M = 2000, PER_M = INK_MG / LEN_M, WALK = 5, MIN2 = 2 / WALK * 60, MIN3 = 3 / WALK * 60;
+if (PER_M !== 0.2 || MIN2 !== 24 || MIN3 !== 36) throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:548px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.78);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #calc .bar{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.22);margin:14px 4px 6px}
+  #calc .bar u{position:absolute;left:0;top:0;height:14px;border-radius:7px;background:#ffd64a}
+  #calc .ends{display:flex;justify-content:space-between;font-weight:700;font-size:21px;letter-spacing:3px;text-transform:uppercase;color:#d5e2ff}
+  #cap{background:rgba(8,12,30,.55);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.74),rgba(8,12,30,.5) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xbfe0ff, 60, 420);
+const cam = new THREE.PerspectiveCamera(46, W / H, 0.05, 6000);
+const sky = skyDome(0x2f7fd8, 0x8cc6ff, 0xe4f3ff); world.add(sky); const hemi = new THREE.HemisphereLight(0xdfeeff, 0x6f8a55, 1.25); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d0, 2.7); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+{ const r = 34; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); }
+const ico = (r, col, d = 0) => new THREE.Mesh(new THREE.IcosahedronGeometry(r, d), mat(col));
+const basic = (col, o = {}) => new THREE.MeshBasicMaterial({ color: col, fog: false, ...o });
+const cyl = (rt, rb, h, col, n = 12, opt) => { const g = new THREE.CylinderGeometry(rt, rb, h, n); g.translate(0, h / 2, 0); const m = new THREE.Mesh(g, mat(col, opt)); m.castShadow = true; m.receiveShadow = true; return m; };
+const SX = [0, 900, 1800];      // 0 the street, 1 the desk, 2 the tip of the pen, enlarged
+const sets = SX.map((x) => { const g = new THREE.Group(); g.position.x = x; world.add(g); return g; });
+const INK = 0x1e3aa8;
+
+// a ballpoint pen, S times life size: tip at the origin, pointing down; 14.7 cm long, 8.3 mm across (maker's figures)
+function penModel(S) { const g = new THREE.Group(), r = 0.00415 * S;
+  const tip = cyl(0.0019 * S, 0.0006 * S, 0.010 * S, 0xc9a24a, 10, { metalness: 0.7, roughness: 0.35 }); g.add(tip);
+  const neck = cyl(r, 0.0019 * S, 0.013 * S, 0xe9eef5, 6); neck.position.y = 0.010 * S; g.add(neck);
+  const tube = cyl(0.0017 * S, 0.0017 * S, 0.112 * S, 0xf4f6fa, 8); tube.position.y = 0.012 * S; g.add(tube);
+  const ink = cyl(0.0019 * S, 0.0019 * S, 0.100 * S, INK, 8, { emissive: 0x16298a, emissiveIntensity: 0.5 }); ink.position.y = 0.012 * S; g.add(ink);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.120 * S, 6).translate(0, 0.060 * S, 0), new THREE.MeshLambertMaterial({ color: 0xdcecff, transparent: true, opacity: 0.42, depthWrite: false, flatShading: true })); barrel.position.y = 0.023 * S; g.add(barrel);
+  const plug = cyl(r * 1.04, r * 1.04, 0.006 * S, INK, 6); plug.position.y = 0.141 * S; g.add(plug);
+  g.userData = { ink, len: 0.147 * S }; return g; }
+
+// =====================================================  0: your street. You stay at the origin; the street slides past (it repeats every SPAN metres)
+const SPAN = 192, scroll = [];      // [object, z0]
+const put = (o, x, z, y = 0) => { o.position.set(x, y, 0); sets[0].add(o); scroll.push([o, z]); return o; };
+function house(R) { const g = new THREE.Group(), w = 7 + R() * 2.5, h = 3.1 + R() * 0.8, d = 7 + R() * 2, two = R() < 0.35, hh = two ? h * 1.8 : h;
+  const wall = [0xf3ead8, 0xe8d3b0, 0xd9e4ec, 0xf0c9a8, 0xe9e6df, 0xcfe0c4, 0xf2dede][Math.floor(R() * 7)], roof = [0xb5523b, 0x7a4a36, 0x47566b, 0x9a3d34, 0x5d6b52][Math.floor(R() * 5)];
+  g.add(box(w, hh, d, wall, 0, hh / 2, 0)); const rf = new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(w, d) * 0.56, 2.4, 4), mat(roof)); rf.rotation.y = Math.PI / 4; rf.scale.set(1, 1, d / w); rf.position.y = hh + 1.2; g.add(rf);
+  g.add(box(0.5, 1.2, 0.5, 0x8a6a55, w * 0.28, hh + 1.5, 0));
+  g.add(box(0.1, 2.1, 1.0, [0x2f56d6, 0xb5523b, 0x2e7d5b, 0x5a3825][Math.floor(R() * 4)], w / 2 + 0.05, 1.05, 0)); g.add(box(0.5, 0.16, 1.6, 0xbdb7ab, w / 2 + 0.3, 0.08, 0));
+  for (const z of [-d * 0.3, d * 0.3]) for (let f = 0; f < (two ? 2 : 1); f++) { g.add(box(0.1, 1.2, 1.5, 0x9fd0f2, w / 2 + 0.04, 1.7 + f * h * 0.85, z, { emissive: 0x4a7a9a, emissiveIntensity: 0.35 })); g.add(box(0.12, 0.1, 1.7, 0xffffff, w / 2 + 0.05, 1.05 + f * h * 0.85, z)); }
+  return g; }
+function tree(R) { const g = new THREE.Group(), h = 2.2 + R() * 1.6; g.add(box(0.3, h, 0.3, 0x6b4a32, 0, h / 2, 0)); const c = [0x4f9d4a, 0x3f8a45, 0x67b057, 0x2f7d4a][Math.floor(R() * 4)];
+  for (let i = 0; i < 3; i++) { const k = ico(1.2 + R() * 0.8, c, 1); k.position.set((R() - 0.5) * 1.2, h + 0.5 + R() * 1.2, (R() - 0.5) * 1.2); g.add(k); } return g; }
+function car(R) { const g = new THREE.Group(), c = [0xe2574c, 0x2f56d6, 0xf2c94c, 0xe9e6df, 0x3a3f47, 0x2bb673][Math.floor(R() * 6)]; g.add(box(1.8, 0.7, 4.2, c, 0, 0.65, 0)); g.add(box(1.6, 0.6, 2.2, 0xcfe6f5, 0, 1.3, -0.2)); g.add(box(1.62, 0.08, 2.24, c, 0, 1.63, -0.2));
+  for (const x of [-0.9, 0.9]) for (const z of [-1.3, 1.3]) g.add(box(0.25, 0.6, 0.6, 0x1c1c1c, x, 0.3, z)); return g; }
+{ const g = sets[0], R = rng(2026);
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), mat(0x79b858)); grass.position.set(0, -0.02, -300); grass.receiveShadow = true; g.add(grass);
+  const pathM = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 900).rotateX(-Math.PI / 2), mat(0xd9d4c8)); pathM.position.set(0, 0.01, -380); pathM.receiveShadow = true; g.add(pathM);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(8, 900).rotateX(-Math.PI / 2), mat(0x4b4f58)); road.position.set(7.4, 0.005, -380); road.receiveShadow = true; g.add(road);
+  g.add(box(0.22, 0.16, 900, 0xc9c4b8, 3.3, 0.08, -380)); g.add(box(0.22, 0.16, 900, 0xc9c4b8, 11.5, 0.08, -380));
+  for (let z = 0; z < SPAN; z += 2.4) put(box(2.4, 0.012, 0.05, 0xb3ad9f), 0, z, 0.016);                                            // seams in the footpath
+  for (let z = 0; z < SPAN; z += 8) put(box(0.18, 0.012, 3.2, 0xf2f2ee), 7.4, z, 0.012);                                            // lane marks
+  for (let i = 0; i < 12; i++) { const z = i * 16; const hL = house(R); put(hL, -10.5 - R() * 1.5, z + R() * 2); const hR = house(R); hR.rotation.y = Math.PI; put(hR, 22 + R() * 1.5, z + 6 + R() * 2);
+    put(box(0.12, 0.9, 13.5, [0xffffff, 0x8a6a55, 0x5d8a4a][i % 3], 0, 0, 0), -3.6, z + 0.5, 0.45);                                  // front fence or hedge
+    put(box(4.6, 0.02, 1.3, 0xcfc8b8), -5.6, z + R() * 2, 0.012); if (R() < 0.7) put(tree(R), -5.5 - R() * 2, z + 5 + R() * 4); if (R() < 0.6) put(tree(R), 16 + R() * 2, z + R() * 10);
+    if (R() < 0.75) { const b = new THREE.Group(); for (let k = 0; k < 5; k++) { const f = ico(0.28 + R() * 0.2, [0xff7eb6, 0xf2c94c, 0xffffff, 0xe2574c][k % 4]); f.position.set((R() - 0.5) * 1.6, 0.25, (R() - 0.5) * 3); b.add(f); } put(b, -4.6, z + 9 + R() * 3); }
+    if (i % 2 === 0) put(tree(R), 13.4, z + 3); else { const l = lamp(); l.rotation.y = 0; put(l, 3.12, z + 3); }
+    if (R() < 0.55) { const c = car(R); put(c, 4.6, z + 8 + R() * 4); }
+    if (R() < 0.4) { const mb = new THREE.Group(); mb.add(box(0.1, 1.0, 0.1, 0x6f7a8c, 0, 0.5, 0)); mb.add(box(0.3, 0.26, 0.45, 0xe2574c, 0, 1.1, 0)); put(mb, -2.0, z + 11); }
+    if (R() < 0.5) { const p = person(rng(100 + i), 'stand'); p.rotation.y = R() * 6; put(p, R() < 0.5 ? -6.5 - R() * 2 : 13.5 + R() * 1.5, z + 12 + R() * 3, 0.03); } }
+  for (let i = 0; i < 16; i++) { const c = cloud(R); c.position.set((R() - 0.5) * 520, 80 + R() * 70, -120 - R() * 520); c.scale.setScalar(1.4 + R() * 1.6); g.add(c); }
+  shadowAll(g); g.traverse(o => { if (o.isMesh && (o.material.type === 'MeshBasicMaterial' || o.geometry.type === 'PlaneGeometry')) o.castShadow = false; }); }
+
+
+// the line already drawn, and the pen you are drawing it with (both drawn large)
+const PT = V(0.5, 0.02, -0.5); { const ln = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.012, 90), basic(INK)); ln.position.set(PT.x, 0.022, PT.z + 45); sets[0].add(ln); }
+const spen = penModel(10); spen.position.copy(PT); spen.quaternion.setFromUnitVectors(V(0, 1, 0), V(-0.2, 0.96, 0.12).normalize()); sets[0].add(shadowAll(spen)); spen.traverse(o => { if (o.material && o.material.transparent) o.castShadow = false; });
+
+// =====================================================  1: the desk
+const X0 = -1.6, X1 = 7.4, LZ = 0.7; let dline;
+{ const g = sets[1], R = rng(7);
+  g.add(box(46, 1, 26, 0xb98a5a, 0, -0.5, -2)); for (let i = -5; i <= 5; i++) g.add(box(0.05, 0.012, 26, 0xa67848, i * 4.2 + 1.1, 0.006, -2));      // the desk top and its boards
+  g.add(box(70, 40, 1, 0xe9e3d6, 0, 12, -15.5)); g.add(box(18, 12, 0.3, 0xbfe2ff, -9, 15, -14.9, { emissive: 0x9fd0f2, emissiveIntensity: 0.8 })); g.add(box(19, 0.6, 0.5, 0xffffff, -9, 8.8, -14.8)); g.add(box(0.5, 12, 0.5, 0xffffff, -9, 15, -14.8)); g.add(box(19, 0.5, 0.5, 0xffffff, -9, 15, -14.8));
+  const paper = box(4.2, 0.02, 5.94, 0xffffff, 0, 0.01, 0); paper.rotation.y = 0.06; g.add(paper); for (let i = 0; i < 9; i++) { const l = box(3.4, 0.004, 0.012, 0xb9cdea, 0, 0.022, -2.3 + i * 0.36); l.rotation.y = 0.06; g.add(l); }
+  dline = new THREE.Mesh(new THREE.BoxGeometry(1, 0.01, 0.03).translate(0.5, 0, 0), basic(INK)); dline.position.set(X0, 0.03, LZ); g.add(dline);
+  g.add(box(5.2, 0.5, 6.6, 0x2f56d6, -6.4, 0.25, -3.2)); g.add(box(4.8, 0.4, 6.2, 0xe2574c, -6.2, 0.7, -3.0)); g.add(box(4.9, 0.3, 6.3, 0xf4f1e8, -6.2, 0.37, -2.95)); g.add(box(4.2, 0.36, 5.6, 0x2bb673, -6.5, 1.08, -3.3));      // books
+  const mug = cyl(0.95, 0.8, 1.9, 0xf2c94c, 14); mug.position.set(-3.2, 0, -5.2); g.add(mug); g.add(cyl(0.82, 0.82, 0.05, 0x5a3825, 14).translateX(-3.2).translateY(1.78).translateZ(-5.2)); g.add(box(0.2, 0.9, 0.5, 0xf2c94c, -2.05, 0.95, -5.2));
+  const lap = new THREE.Group(); lap.add(box(7.2, 0.22, 4.8, 0x9aa3ad, 0, 0.11, 0)); const scr = box(7.2, 4.6, 0.16, 0x3a3f47, 0, 2.4, -2.5); scr.rotation.x = -0.22; lap.add(scr); const gl = box(6.7, 4.1, 0.05, 0xbfe2ff, 0, 2.42, -2.38, { emissive: 0x7fb4e8, emissiveIntensity: 0.7 }); gl.rotation.x = -0.22; lap.add(gl); for (let i = 0; i < 4; i++) lap.add(box(6.2, 0.03, 0.6, 0x6f7a8c, 0, 0.235, -1.5 + i * 0.8)); lap.position.set(3.2, 0, -10.6); lap.rotation.y = -0.12; g.add(lap);
+  const dl = new THREE.Group(); dl.add(cyl(1.3, 1.5, 0.3, 0x3a3f47, 14)); const arm = box(0.22, 7, 0.22, 0x3a3f47, 0, 3.5, 0); arm.rotation.z = 0.22; arm.position.x = -0.75; dl.add(arm); const hd = cyl(0.5, 1.5, 1.6, 0xe2574c, 12); hd.position.set(-0.4, 6.4, 0); hd.rotation.z = -0.7; dl.add(hd); dl.position.set(11.5, 0, -6.5); g.add(dl);
+  const pot = cyl(1.2, 0.9, 1.6, 0xc96f4a, 10); pot.position.set(-12.5, 0, -7.5); g.add(pot); for (let i = 0; i < 6; i++) { const lf = ico(0.9 + R() * 0.6, [0x4f9d4a, 0x3f8a45, 0x67b057][i % 3], 1); lf.position.set(-12.5 + (R() - 0.5) * 2, 2.2 + R() * 1.8, -7.5 + (R() - 0.5) * 2); g.add(lf); }
+  for (const [x, z, c, r] of [[-3.6, 3.6, 0xffd64a, 0.2], [-4.9, 2.2, 0xff7eb6, -0.15], [9.0, 2.6, 0x9fe6a0, 0.3]]) { const n = box(1.5, 0.02, 1.5, c, x, 0.012, z); n.rotation.y = r; g.add(n); }
+  for (const [x, z, c, r] of [[8.2, -1.6, 0xf2994a, 0.5], [8.8, -1.0, 0x2bb673, 0.38]]) { const p = box(0.15, 0.15, 3.4, c, x, 0.08, z); p.rotation.y = r; g.add(p); }
+  g.add(box(1.0, 0.36, 0.56, 0xf7b7c8, 3.6, 0.18, 4.2)); g.add(box(3.2, 0.05, 0.6, 0xcfd6de, -1.4, 0.03, 4.6));      // an eraser and a ruler
+  shadowAll(g); g.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') o.castShadow = false; }); }
+const dpen = penModel(20); sets[1].add(shadowAll(dpen)); dpen.traverse(o => { if (o.material && o.material.transparent) o.castShadow = false; });
+
+// =====================================================  2: the tip, 600 times life size: the ball is 1 mm wide, so 0.6 units here
+const BR = 0.3; let mline, ball, tipG;
+{ const g = sets[2], R = rng(11);
+  const pg = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), mat(0xf6f3ea)); pg.receiveShadow = true; g.add(pg);
+  for (let i = 0; i < 260; i++) { const f = box(0.5 + R() * 1.6, 0.004, 0.02 + R() * 0.03, R() < 0.5 ? 0xe6e0d0 : 0xffffff, (R() - 0.5) * 60, 0.003, (R() - 0.5) * 30 - 4); f.rotation.y = R() * 3.1; f.castShadow = false; g.add(f); }      // paper fibres
+  mline = new THREE.Mesh(new THREE.BoxGeometry(1, 0.012, 0.3).translate(0.5, 0, 0), basic(INK)); mline.position.set(-14, 0.012, 0); g.add(mline);
+  tipG = new THREE.Group(); const hs = new THREE.Group(); hs.rotation.z = -0.5;
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 0.27, 3.6, 18, 1, true).translate(0, 1.8 + 0.1, 0), new THREE.MeshStandardMaterial({ color: 0xd2a94e, metalness: 0.75, roughness: 0.32, flatShading: true, side: THREE.DoubleSide })); cone.castShadow = true; hs.add(cone);
+  const up = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 9, 18).translate(0, 3.7 + 4.5, 0), new THREE.MeshStandardMaterial({ color: 0xd2a94e, metalness: 0.75, roughness: 0.32, flatShading: true })); up.castShadow = true; hs.add(up); tipG.add(hs);
+  ball = new THREE.Group(); const bm = new THREE.Mesh(new THREE.IcosahedronGeometry(BR, 2), new THREE.MeshStandardMaterial({ color: 0xcfd6de, metalness: 0.85, roughness: 0.25, flatShading: true })); bm.castShadow = true; ball.add(bm);
+  for (let i = 0; i < 9; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), basic(INK)); const a = i / 9 * Math.PI * 2; d.position.set(Math.cos(a) * BR * 0.98, Math.sin(a) * BR * 0.98, (i % 3 - 1) * 0.09); ball.add(d); }      // ink carried round on the ball
+  tipG.add(ball); g.add(tipG); }
+
+// =====================================================  you
+const COLS = { shirt: 0xe2574c, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x2b1b12, shoe: 0xffffff };
+const hero = person(rng(2), 'stand', COLS); hero.scale.setScalar(1.0); { const h = hero.userData.hips; h.add(box(0.36, 0.44, 0.2, 0x2bb673, 0, 0.36, -0.22)); h.add(box(0.26, 0.16, 0.06, 0xf2c94c, 0, 0.3, -0.34)); } world.add(hero);
+const post = makePost(renderer, world, cam, { bloom: 0.2, bloomThreshold: 0.9, warm: 0.06, sat: 1.14 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { ink: L[3] - 0.3, tip: L[7] - 0.3, street: L[10] - 0.3, rev: L[11], walk: L[14] - 0.3, home: L[18] - 0.3, stop: L[19] + 0.9, end: L[20] - 0.25 };
+const setAt = (t) => t < T.tip ? 1 : t < T.street ? 2 : 0;
+function camPath(keys, t, ox) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); cam.position.x += ox; const l = a[2].clone().lerp(b[2], u); l.x += ox; cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const SP = 4.2;      // the street slides at 4.2 m/s so the motion reads (a real walk at 5 km/h is about 1.4 m/s)
+const dist = (t) => SP * (clamp(t, T.street + 0.3, T.stop) - (T.street + 0.3));
+const metres = (t) => t < T.rev ? 14 * seg(t, T.street + 0.3, T.rev) : lerp(14, LEN_M, easeIO(seg(t, T.rev, T.rev + 1.5)));      // the counter: sped up
+const SET = [
+  { sky: [0x2f7fd8, 0x8cc6ff, 0xe4f3ff], fog: [0xc4e2ff, 60, 420], hemi: [0xdfeeff, 0x6f8a55, 1.25], sun: [0xfff0d0, 2.7, V(-6, 9, 5)], tgt: V(0, 0, -8) },
+  { sky: [0xe9e3d6, 0xe9e3d6, 0xe9e3d6], fog: [0xe9e3d6, 200, 900], hemi: [0xfff6e6, 0x9a8468, 1.35], sun: [0xfff2dc, 2.3, V(-5, 9, 6)], tgt: V(2, 0, -2) },
+  { sky: [0xf6f3ea, 0xf6f3ea, 0xf6f3ea], fog: [0xf6f3ea, 40, 160], hemi: [0xffffff, 0xd8d2c4, 1.3], sun: [0xfff6e6, 2.4, V(-5, 9, 6)], tgt: V(0, 0, 0) }];
+const dpx = (t) => lerp(X0, X1, easeIO(seg(t, 0.15, T.ink - 0.1)));
+const mx = (t) => lerp(-6, 5, seg(t, T.tip - 0.2, T.street + 0.2));
+function frame(t) {
+  const k = setAt(t), S = SET[k], ox = SX[k];
+  const U = sky.material.uniforms; U.top.value.set(S.sky[0]); U.mid.value.set(S.sky[1]); U.bot.value.set(S.sky[2]); world.fog.color.set(S.fog[0]); world.fog.near = S.fog[1]; world.fog.far = S.fog[2];
+  hemi.color.set(S.hemi[0]); hemi.groundColor.set(S.hemi[1]); hemi.intensity = S.hemi[2]; sun.color.set(S.sun[0]); sun.intensity = S.sun[1]; sun.target.position.copy(S.tgt).add(V(ox, 0, 0)); sun.position.copy(S.sun[2]).multiplyScalar(6).add(sun.target.position); sun.target.updateMatrixWorld();
+  for (let i = 0; i < 3; i++) sets[i].visible = i === k;
+  if (k === 1) { const px = dpx(t); dline.scale.x = Math.max(0.001, px - X0);
+    const up = smooth(seg(t, T.ink - 0.1, T.ink + 0.45));      // the pen lifts and stands up so you can see inside it
+    dpen.position.set(px, 0.035 + up * 0.45, LZ); dpen.rotation.set(0.42 * (1 - up), up * (t - T.ink) * 0.5, -0.55 * (1 - up) - 0.12 * up);
+    if (t < T.ink) { const u = easeIO(seg(t, 0, T.ink)), cx = ox + 0.5 + 0.85 * px; cam.position.set(cx, 10.5 - 2.2 * u, 6.6); cam.fov = 46; cam.up.set(0, 1, 0); cam.lookAt(cx, 0, -0.9 + 0.4 * u); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+    else camPath([[T.ink, V(X1 - 0.45, 2.3, 6.7), V(X1 - 0.45, 1.95, LZ), 31], [T.tip, V(X1 - 0.4, 2.2, 6.0), V(X1 - 0.4, 1.95, LZ), 31]], t, ox); }
+  else if (k === 2) { const x = mx(t); tipG.position.set(x, BR + 0.012, 0); ball.rotation.z = -(x + 6) / BR; mline.scale.x = Math.max(0.001, x + 14);
+    camPath([[T.tip, V(-3.4, 1.9, 6.4), V(-4.2, 1.3, 0), 40], [T.street, V(4.6, 1.5, 5.0), V(3.6, 1.2, 0), 40]], t, ox); }
+  else if (t < T.walk) camPath([[T.street, V(1.25, 2.4, 7.8), V(0.1, 0.9, -8), 46], [T.walk, V(1.15, 2.1, 6.6), V(0.1, 0.9, -8), 46]], t, ox);
+  else if (t < T.home) camPath([[T.walk, V(1.3, 4.3, 10.6), V(-0.1, 0.9, -8), 46], [T.home, V(1.2, 3.6, 9.2), V(-0.1, 1.0, -8), 46]], t, ox);
+  else camPath([[T.home, V(1.2, 2.2, 7.8), V(0.0, 1.0, -8), 46], [DUR, V(1.3, 2.6, 9.6), V(0.0, 1.0, -8), 46]], t, ox);
+  sky.position.copy(cam.position);
+  if (k === 0) { const d = dist(t); for (const [o, z0] of scroll) o.position.z = 34 - ((((z0 - d) % SPAN) + SPAN) % SPAN);
+    spen.userData.ink.scale.y = Math.max(0.03, 1 - 0.97 * metres(t) / LEN_M); }
+  // you
+  hero.visible = k === 0; const u = hero.userData;
+  if (k === 0) { const walking = t >= T.street + 0.3 && t < T.stop; hero.position.set(0, 0.03, 0); hero.rotation.set(0, Math.PI, 0);
+    if (walking) u.pose((t - T.street) * 6.2, 'walk'); else { u.pose(t * 1.1, 'stand'); if (t >= T.stop) { const s2 = smooth(seg(t, T.stop + 0.2, T.stop + 0.7)); u.aR.rotation.z = -2.5 * s2 - 0.25 * s2 * Math.sin(t * 9); } }
+    u.aL.rotation.x = -0.75; u.aL.rotation.z = 0; }
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const num = (v) => Math.round(v).toLocaleString('en-US');
+function overlayFrame(t) {
+  const k = setAt(t), win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.ink - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.ink - 0.5, T.ink - 0.1)) : 0;
+  O.set(O.title, 'How far can<br><em>one pen</em> write<br>before it <em>runs out</em>?'); O.show(O.title, ta); O.title.style.top = '400px'; O.title.style.fontSize = '84px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; if (k === 2) { chip = 'Tip shown enlarged'; cha = win(T.tip + 0.2, T.street); } else if (k === 0 && t < T.home) { chip = 'Pen and line not to scale'; cha = win(T.street + 0.3, T.home); } else if (k === 1 && t >= T.ink) { chip = "The maker's own figure"; cha = win(L[4], T.tip); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-170px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '25px'; O.chip.firstChild.style.letterSpacing = '3px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0; calc.style.top = '400px';
+  if (t >= L[12] && t < T.walk) { ca2 = win(L[12] + 0.1, T.walk); html = '<div class="h">The ink sum</div>' + row(seg(t, L[12] + 0.3, L[12] + 0.6), 'Ink: <b>0.4 g</b> = 400 mg') + row(seg(t, L[12] + 1.3, L[12] + 1.6), '÷ <i>2,000 m</i> of line') + row(seg(t, L[13] + 0.7, L[13] + 1.0), '= <b>0.2 mg</b> a metre'); }
+  else if (t >= T.walk && t < T.home) { ca2 = win(T.walk + 0.2, T.home); html = '<div class="h">Walk the line</div>' + row(seg(t, L[14] + 1.0, L[14] + 1.3), '2 km ÷ <i>5 km/h</i>') + row(seg(t, L[15] + 1.2, L[15] + 1.5), '= <b>24 minutes</b>') + row(seg(t, L[16] + 1.5, L[16] + 1.8), 'Up to 3 km ÷ <i>5 km/h</i>') + row(seg(t, L[17] + 0.5, L[17] + 0.8), '= <b>36 minutes</b>'); }
+  else if (t >= T.home && t < T.end) { ca2 = win(T.home + 0.1, T.end + 0.3); html = '<div class="h">One ordinary pen</div>' + row(seg(t, L[18] + 0.2, L[18] + 0.5), '<b>0.4 g</b> of ink') + row(seg(t, L[18] + 0.8, L[18] + 1.1), 'At least <b>2 km</b> of line') + row(seg(t, L[18] + 1.4, L[18] + 1.7), 'Some reach <b>3 km</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2); calc.style.width = t >= T.walk && t < T.home ? '600px' : '548px';
+  // the HUD: the running count
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '800px';
+  const cnt = (a, b, t0, d) => lerp(a, b, easeOut(seg(t, t0, t0 + d)));
+  if (t < T.ink) { O.hudSet('Length of the line', '? km', 'From one pen'); ha = win(L[1] + 0.3, T.ink); O.hud.style.top = '760px'; }
+  else if (t < T.tip) { const on = t >= L[4] + 0.5; O.hudSet('Ink in the pen', on ? cnt(0, 0.4, L[4] + 0.5, 0.9).toFixed(1) + ' g' : '?', on && t >= L[5] ? 'Less than half a gram' : 'One thin tube'); ha = win(T.ink + 0.4, T.tip); O.hud.style.top = '520px'; }
+  else if (t < T.street) { const on = t >= L[8] + 0.3; O.hudSet('Ball at the tip', on ? '1 mm' : '?', on ? 'Wide · maker\'s figure' : 'It rolls as you write'); ha = win(T.tip + 0.4, T.street); O.hud.style.top = '520px'; }
+  else if (t < L[12]) { const rv = t >= T.rev; O.hudSet('Line drawn', num(metres(t)) + ' m', rv ? "Maker's test · at least 2 km" : 'One pen · sped up'); ha = win(T.street + 0.4, L[12]); O.hud.style.top = '520px'; }
+  else if (t < T.walk) { const on = t >= L[13] + 0.9; O.hudSet(on ? 'Ink for each metre' : 'Line drawn', on ? '0.2 mg' : '2,000 m', on ? '400 mg ÷ 2,000 m' : "Maker's test · at least 2 km"); ha = win(L[12], T.walk); O.hud.style.top = '790px'; }
+  else if (t < T.home) { const m = t < L[17] ? cnt(0, MIN2, L[15] + 0.9, 1.3) : cnt(MIN2, MIN3, L[17] + 0.3, 0.9); O.hudSet('Walking time', t >= L[15] + 0.9 ? Math.round(m) + ' min' : '?', t >= L[17] + 0.3 ? 'A 3 km line at 5 km/h' : 'A 2 km line at 5 km/h'); ha = win(T.walk + 0.4, T.home); O.hud.style.top = '850px'; }
+  else if (t < T.end) { O.hudSet('From one pen', '2 to 3 km', "The maker's own figures"); ha = win(T.home + 0.3, T.end); O.hud.style.top = '790px'; }
+  O.show(O.hud, ha);
+  let fl = 0; for (const [a, d, kk] of [[T.ink, 0.3, 0.6], [T.tip, 0.35, 0.8], [T.street, 0.35, 0.8], [T.walk, 0.35, 0.6], [T.home, 0.35, 0.6]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

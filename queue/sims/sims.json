@@ -965,6 +965,19 @@
     "https://www.livescience.com/32213-how-much-blood-is-in-the-human-body.html",
     "https://www.healthline.com/health/how-much-blood-in-human-body"
    ]
+  },
+  {
+   "file": "sim-74-pen.mp4",
+   "title": "How far can one ballpoint pen write before it runs out?",
+   "made": "2026-12-24",
+   "caption": "One ordinary pen, one single line. How far does it go before the ink runs out? Work it out: the tube inside holds just 0.4 grams of ink, and the tip is a tiny ball only 1 millimetre wide that rolls a very thin line onto the page. The maker's own test: at least 2 kilometres. That's 400 mg ÷ 2,000 m = 0.2 milligrams of ink for each metre. Walk it at 5 km/h and you'd follow that line for 24 minutes, and the maker says some pens reach 3 kilometres, a 36 minute walk. 🖊️\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #studytok #pen #maths",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): one ordinary pen, one single line, how far does it go before the ink runs out? Every pen figure is the maker's own published figure for the world's best-selling ballpoint (BIC Cristal; the brand is not named or shown in the film, which says 'the maker'). BIC's 2025 anniversary press kit and its 2010 '60 years' fact sheet (read 24 Dec 2026): 'Polypropylene tube with 0.4 grams of ink' and 'Tungsten carbide ball 1 mm in diameter'. Writing length: the 2010 fact sheet says 'at least 2 km (1.25 miles)'; the 2025 press kit and BIC's corporate 'Our creations' page say 'up to 3 km'; a BIC news release of 27 Aug 2024 says the pen 'writes an average of 3.7 kilometers'. The sources differ, so the film uses the lowest as the answer ('At least two kilometres') and gives 'the maker says some reach three kilometres'; the 3.7 km average is not used. Sums (asserted in pen.html and audio_pen.py): 0.4 g = 400 mg; 400 mg ÷ 2,000 m = 0.2 mg of ink for each metre of line ('zero point two milligrams a metre'); 0.4 g is 'less than half a gram'. Walking pace is taken as 5 km/h: an assumption stated in the film ('Now walk it, at five kilometres an hour'), not a sourced figure; 2 km ÷ 5 km/h = 0.4 h = 24 minutes; 3 km ÷ 5 km/h = 0.6 h = 36 minutes. Simplifications, labelled on screen: in the street the pen and the line are drawn large ('Pen and line not to scale') and the counter is sped up ('One pen · sped up'); the tip is shown about 600 times life size ('Tip shown enlarged'); the pen on the desk is modelled 14.7 cm long and 8.3 mm across (the maker's figures). Nothing is said about the line's width, the ink's density or how the ink film compares with anything else, because no checked figure was to hand. Voice: Kokoro through voice.py (no Gemini key in this run); all 21 lines passed the transcription check after three were rewritten more simply ('all lines clear', 'all lines fit', 46.7 s, 138 words). BIC's own product page (apac.bic.com, redirecting to oceania.bic.com) could not be opened in this run and is not relied on; retailer pages (Tesco, Sainsbury's, Ocado: 'up to 3 km', 1.0 mm point) agree with the maker's figures but are not the source.",
+   "sources": [
+    "https://mediabic.bic.com/image/upload/v1758021347/Press_kit_BIC_Cristal_75_ans_EN_6d77fc7443.pdf",
+    "https://us.bic.com/media/bicworld/Communications/News%20Archive/English/2010%20EN%20Backup/60_Years_of_BIC_Cristal_10DEC2010.pdf",
+    "https://corporate.bic.com/en-us/our-creations",
+    "https://corporate.bic.com/en-us/news/bic-launches-new-campaign-write-more-buy-less"
+   ]
   }
  ]
 }
