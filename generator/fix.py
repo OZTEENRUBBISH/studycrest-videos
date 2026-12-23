@@ -1032,6 +1032,29 @@ FIX = {
             ("The real return? Twenty-five percent!", "reveal", "final", "The real return? 25 percent!"),
             ("Now you know which line went wrong.", "explain", "result")] + OFFER,
     hook_caption="Marked wrong, and you can't see why? 🤔", hashtags="#finance #financestudent #investing"),
+ # problem: silly slips losing marks. subject: chemistry. Moles = mass ÷ molar mass, with the mass in grams. A 500 mg tablet of calcium carbonate
+ # (molar mass 40.08 + 12.01 + 3 × 16.00 = 100.09, given as 100 g/mol): 500 mg = 0.5 g; 0.5 ÷ 100 = 0.005 mol. wrong: the mass left in
+ # milligrams, 500 ÷ 100 = 5 mol, a thousand times too big (5 mol × 100 g/mol = 500 g, half a kilogram in one tablet).
+ "chemistry-moles-milligrams": dict(tag="CHEMISTRY · MOLES", problem="silly slips losing marks", subject="chemistry",
+    q="An antacid tablet holds 500 mg of calcium carbonate (molar mass 100 g/mol). How many moles is that?",
+    lines=["n = mass ÷ molar mass", "= 500 ÷ 100", "= 5 mol"], wrong=1,
+    hint="Hint: is the mass in grams?", fix="= 0.5 ÷ 100", final="= 0.005 mol",
+    hook=Q3("One wrong unit.", "All the marks", "gone?"), cover=("One wrong unit.", "All the marks", "gone?"),
+    heads=dict(problem=("You knew the formula.", "So why is it so big?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right answer:", "0.005 mol, not 5 mol.")),
+    script=[("One wrong unit, and all the marks are gone?", "hook", "hook"),
+            ("One tablet. Five hundred milligrams.", "explain", "q", "One tablet. 500 milligrams."),
+            ("You know the formula, so you divide.", "explain", "w0"),
+            ("And you get five moles.", "explain", "w2", "And you get 5 moles."),
+            ("Five moles would weigh half a kilogram!", "explain", "doubt", "5 moles would weigh half a kilogram!"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint says, is that in grams?", "explain", "hint"),
+            ("Five hundred milligrams is half a gram.", "explain", "fix", "500 milligrams is half a gram."),
+            ("The real answer? Zero point zero zero five moles!", "reveal", "final", "The real answer? 0.005 moles!"),
+            ("Caught on the line where it happened.", "explain", "result")] + OFFER,
+    hook_caption="One wrong unit, and all the marks are gone? 😩", hashtags="#chemistry #chemistrystudent #moles"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration

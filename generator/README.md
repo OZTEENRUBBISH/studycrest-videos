@@ -291,7 +291,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `maths-circle-diameter` (not knowing why an answer is wrong: a 10 m diameter used as the radius in the area of a circle, 314 m² where the answer key says 78.5 m², the hint asks whether 10 m is the radius; 22 Dec 2026),
 `accounting-depreciation-months` (silly slips: the 5-year life of a van left in years when the depreciation for each month is asked, $6,000 a month where the answer is $500, the hint asks whether the life is in months; 22 Dec 2026),
 `physics-more-practice` (running out of practice questions: Practice Questions' real screens again, told as a test on Friday and one revision sheet of eight questions, all done; it writes a new question from yours, then the working is checked line by line; 23 Dec 2026),
-`finance-return-cost` (not knowing why an answer is wrong: the profit on shares bought for $2,000 and sold for $2,500 divided by the selling price, 20% where the answer key says 25%, the hint asks whether $2,500 is what you paid; 23 Dec 2026).
+`finance-return-cost` (not knowing why an answer is wrong: the profit on shares bought for $2,000 and sold for $2,500 divided by the selling price, 20% where the answer key says 25%, the hint asks whether $2,500 is what you paid; 23 Dec 2026),
+`chemistry-moles-milligrams` (silly slips: a 500 mg tablet left in milligrams in n = mass ÷ molar mass, 5 mol where the answer is 0.005 mol, the hint asks whether the mass is in grams; 24 Dec 2026).
 
 ## Challenge reels (`challenge.py`): every new Instagram reel from 9 Dec 2026
 
