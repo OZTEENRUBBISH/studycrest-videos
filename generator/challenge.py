@@ -401,6 +401,15 @@ CH = {
     fix_say="Fix it, and it's three hundred pascals.", fix_show="Fix it, and it's 300 Pa.",
     result=["*300 Pa*,", "not 1200."],
     hook_caption="Your teacher takes marks here. Can you see where in 3 seconds?", hashtags="#engineering #engineeringstudent #physics #stem"),
+ # Order 250 mg, syrup 125 mg in 5 mL: 250 ÷ 125 × 5 = 10 mL. Wrong: 125 ÷ 250 × 5 = 2.5 mL (dose and stock swapped).
+ "nursing-syrup-volume": dict(tag="NURSING · LIQUID DOSE", hook="one-slip",
+    q="The order is 250 mg. The syrup holds 125 mg in every 5 mL. Find the volume to give.",
+    lines=["vol = dose ÷ stock × 5", "= 125 ÷ 250 × 5", "= 2.5 mL"], wrong=1,
+    hint="Dose goes on top: 250 ÷ 125", fix="= 250 ÷ 125 × 5", final="= 10 mL",
+    why="The dose goes on top, not the stock.", why_show="The dose goes on top, not the stock.",
+    fix_say="Fix it, and it's ten millilitres.", fix_show="Fix it, and it's 10 mL.",
+    result=["*10 mL*,", "not 2.5."],
+    hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#nursing #nursingstudent #nursingschool #dosagecalculations"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
