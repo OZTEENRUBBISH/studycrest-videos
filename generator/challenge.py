@@ -383,6 +383,15 @@ CH = {
     fix_say="Fix it, and you get half a mole per litre.", fix_show="Fix it, and you get 0.5 mol/L.",
     result=["*0.5 mol/L*,", "not 8."],
     hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#chemistry #chemistrystudent #science #stem"),
+ # Profit margin = profit ÷ revenue = (500 − 400) ÷ 500 = 100 ÷ 500 = 20%. Wrong: 100 ÷ 400 = 25% (divided by the cost, not the revenue; that is the markup).
+ "finance-profit-margin": dict(tag="FINANCE · PROFIT MARGIN", hook="looks-right",
+    q="A shop buys a phone for $400 and sells it for $500. Find the profit margin.",
+    lines=["margin = profit ÷ revenue", "= 100 ÷ 400", "= 25%"], wrong=1,
+    hint="Revenue is the $500 sale, not the $400 cost", fix="= 100 ÷ 500", final="= 20%",
+    why="That's the cost, not the revenue.", why_show="That's the cost, not the revenue.",
+    fix_say="Fix it, and the margin is twenty percent.", fix_show="Fix it, and the margin is 20%.",
+    result=["*20%*,", "not 25%."],
+    hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#finance #financestudent #business #commerce"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
