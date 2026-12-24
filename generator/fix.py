@@ -1098,6 +1098,29 @@ FIX = {
             ("The real dose? Two hundred milligrams!", "reveal", "final", "The real dose? 200 milligrams!"),
             ("Now you know which line went wrong.", "explain", "result")] + OFFER,
     hook_caption="The answer key says you're wrong, and you can't see why? 🤔", hashtags="#nursing #nursingstudent #dosagecalculations"),
+ # problem: silly slips losing marks. subject: economics. An exchange rate: A$1 buys US$0.80, so A$400 × 0.80 = US$320.
+ # wrong: divided by the rate instead of multiplied, 400 ÷ 0.80 = US$500 (more US dollars than Australian, when each one buys less than one);
+ # the hint asks times the rate, or divided.
+ "economics-exchange-rate": dict(tag="ECONOMICS · EXCHANGE RATES", problem="silly slips losing marks", subject="economics",
+    q="One Australian dollar buys 0.80 US dollars. Convert A$400 into US dollars.",
+    lines=["US$ = A$ × rate", "= 400 ÷ 0.80", "= US$500"], wrong=1,
+    hint="Hint: times the rate, or divided?", fix="= 400 × 0.80", final="= US$320",
+    hook=Q3("One wrong sign.", "All the marks", "gone?"), cover=("One wrong sign.", "All the marks", "gone?"),
+    heads=dict(problem=("You knew the formula.", "So why is it more?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("The right answer:", "US$320, not 500.")),
+    script=[("One wrong sign, and all the marks are gone?", "hook", "hook"),
+            ("You're changing four hundred dollars.", "explain", "q", "You're changing 400 Australian dollars."),
+            ("One dollar buys eighty US cents.", "explain", "w0", "One dollar buys 80 US cents."),
+            ("You get five hundred dollars.", "explain", "w2", "You get 500 US dollars."),
+            ("More money than you started with? Really?", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, should you multiply?", "explain", "hint"),
+            ("Multiply by the rate instead.", "explain", "fix"),
+            ("The real answer? Three hundred and twenty dollars!", "reveal", "final", "The real answer? 320 US dollars!"),
+            ("Caught on the line where it happened.", "explain", "result")] + OFFER,
+    hook_caption="One wrong sign, and all the marks are gone? 😩", hashtags="#economics #economicsstudent #exchangerates"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
