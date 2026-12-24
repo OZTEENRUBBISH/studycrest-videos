@@ -419,6 +419,15 @@ CH = {
     fix_say="Fix it, and the multiplier is five.", fix_show="Fix it, and the multiplier is 5.",
     result=["*5*,", "not 1.25."],
     hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#economics #economicsstudent #macroeconomics #commerce"),
+ # 40 cm = 0.4 m; work = F x d = 25 x 0.4 = 10 J. Wrong: 25 x 40 = 1000 J (centimetres used as metres).
+ "physics-work-cm": dict(tag="PHYSICS · WORK DONE", hook="looks-right",
+    q="A 25 N force pushes a box 40 cm along a bench. Find the work done in joules.",
+    lines=["W = F × d", "= 25 × 40", "= 1000 J"], wrong=1,
+    hint="40 cm is 0.4 m, not 40 m", fix="= 25 × 0.4", final="= 10 J",
+    why="The distance is in centimetres, not metres.", why_show="The distance is in centimetres, not metres.",
+    fix_say="Fix it, and it's ten joules.", fix_show="Fix it, and it's 10 joules.",
+    result=["*10 J*,", "not 1000."],
+    hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#physics #physicsstudent #science #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
