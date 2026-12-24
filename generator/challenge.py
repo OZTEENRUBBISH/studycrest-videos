@@ -410,6 +410,15 @@ CH = {
     fix_say="Fix it, and it's ten millilitres.", fix_show="Fix it, and it's 10 mL.",
     result=["*10 mL*,", "not 2.5."],
     hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#nursing #nursingstudent #nursingschool #dosagecalculations"),
+ # MPC = 0.8: multiplier k = 1 ÷ (1 − 0.8) = 1 ÷ 0.2 = 5. Wrong: 1 ÷ 0.8 = 1.25 (the MPC not taken away from 1).
+ "economics-multiplier": dict(tag="ECONOMICS · MULTIPLIER", hook="one-line",
+    q="The marginal propensity to consume (MPC) is 0.8. Find the multiplier.",
+    lines=["k = 1 ÷ (1 − MPC)", "= 1 ÷ 0.8", "= 1.25"], wrong=1,
+    hint="1 − 0.8 is 0.2, not 0.8", fix="= 1 ÷ 0.2", final="= 5",
+    why="You divide by what's left: zero point two.", why_show="You divide by what's left: 0.2.",
+    fix_say="Fix it, and the multiplier is five.", fix_show="Fix it, and the multiplier is 5.",
+    result=["*5*,", "not 1.25."],
+    hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#economics #economicsstudent #macroeconomics #commerce"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
