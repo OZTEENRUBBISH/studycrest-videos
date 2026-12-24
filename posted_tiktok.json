@@ -834,13 +834,13 @@
    "kind": "sim",
    "due_at": "2026-12-25T00:00:00+11:00",
    "buffer_post_id": "6b2bf86ff273329265275ee2"
+  },
+  {
+   "file": "studycrest-123-fix-nursing-daily-dose",
+   "kind": "fix",
+   "due_at": "2026-12-25T06:00:00+11:00",
+   "buffer_post_id": "6b2d294119ced2050abda08e"
   }
  ],
- "making": [
-  {
-   "key": "nursing-daily-dose",
-   "status": "making",
-   "claimed_at": "2026-12-25T01:20:00+11:00"
-  }
- ]
+ "making": []
 }
