@@ -840,6 +840,12 @@
    "kind": "fix",
    "due_at": "2026-12-25T06:00:00+11:00",
    "buffer_post_id": "6b2d294119ced2050abda08e"
+  },
+  {
+   "file": "sim-76-sunlight",
+   "kind": "sim",
+   "due_at": "2026-12-25T18:00:00+11:00",
+   "buffer_post_id": "6b2d2dc4d256f8ae321dc29c"
   }
  ],
  "making": []
