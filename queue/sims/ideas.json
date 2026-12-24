@@ -716,8 +716,7 @@
    "hook": "Step outside into the Sun. The light on your face left the Sun a while ago. How long ago? Work it out from the distance and the speed of light",
    "setting": "A sunny backyard with you stepping out of the door, then the Sun and the Earth with a pulse of light crossing the gap beside a running stopwatch",
    "the surprising true point": "Light is the fastest thing there is and it still takes a little over eight minutes to cross the gap, so you always see the Sun as it was eight minutes ago; the distance and the speed of light must be taken from an official source (for example NASA) and the division checked when the video is made",
-   "status": "making",
-   "claimed_at": "2026-12-25T01:20:00+11:00"
+   "status": "made"
   },
   {
    "title": "How much saliva do you make in a lifetime?",
@@ -733,6 +732,22 @@
    "hook": "Fifteen February 2013: a rock from space lit up the sky brighter than the Sun. The flash did no harm, so why were so many people hurt a few minutes later? Follow it second by second",
    "setting": "A snowy Russian city at sunrise with a fireball crossing the sky, people going to their windows to look, and a clock counting the gap before the shock wave arrives",
    "the surprising true point": "Light arrives at once but the shock wave travels at about the speed of sound, so it reached the city minutes after the flash, just as people stood at their windows; nobody was killed and most injuries were from broken glass. Every time, size, height and injury figure must come from NASA or the published scientific studies when the video is made, and it must be told plainly and respectfully",
+   "status": "planned"
+  },
+  {
+   "title": "A tap drips once a second. How much water is that in a year?",
+   "kind": "what-if",
+   "hook": "A tap in your house drips once a second. It looks like nothing. So how much water goes down the drain in a year? Work it out from the size of one drip",
+   "setting": "A bathroom at night with one dripping tap and a glass under it, then the year's water stacked up as full bathtubs along the street outside",
+   "the surprising true point": "One drip is a fraction of a millilitre, but there are more than thirty-one million seconds in a year, so a single slow drip adds up to thousands of litres: dozens of full baths (take the drip size from a water authority's own figures, such as the USGS drip calculator, and state it)",
+   "status": "planned"
+  },
+  {
+   "title": "How many times could one lightning bolt charge your phone?",
+   "kind": "what-if",
+   "hook": "One bolt of lightning hits the ground. If you could catch all of its energy, how many times could it charge your phone? Work it out",
+   "setting": "A stormy paddock with a single bolt striking a lone tree, then a phone on a bedside table and a counter of full charges running up",
+   "the surprising true point": "A bolt carries about a billion joules by the weather services' figures, and a phone battery holds only tens of thousands, so one strike is thousands of charges, years of them, yet it is delivered in a fraction of a second, which is why nobody can store it (check the bolt's energy and the battery's size against official sources and say 'around')",
    "status": "planned"
   }
  ]

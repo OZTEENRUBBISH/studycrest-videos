@@ -1,0 +1,169 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// How old is the sunlight landing on your face?  Told as a problem being solved:
+// the Sun is about 150 million km away (NASA mean distance 149.60 million km) and light covers about 300,000 km a second (299,792.458 exactly),
+// so 150,000,000 / 300,000 = 500 s = 8 min 20 s (unrounded: 149,600,000 / 299,792.458 = 499 s = 8 min 19 s). The twist: the energy was made in
+// the core, and radiation "bounces around the radiative zone, taking about 170,000 years to get from the core to the convective zone" (NASA).
+// The map of space and the zig-zag path inside the Sun are diagrams, labelled not to scale.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, fbm, mat, box, shadowAll, person, umbrella, cloud, skyDome, stars, globe, overlay, capAt, proj, makePost, tower } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/47.1/*END*/;
+const L = /*L*/[0.35, 1.986, 3.49, 5.635, 7.341, 10.122, 11.871, 14.819, 16.838, 18.505, 20.844, 22.81, 25.277, 27.118, 28.812, 30.366, 32.394, 35.052, 37.911, 40.74, 44.033]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[5.58, 7.28, "Start with the<br><em>distance to the Sun</em>."], [7.29, 9.91, "About <em>one hundred and fifty<br>million</em> kilometres."], [10.07, 11.81, "Light is the <em>fastest<br>thing</em> there is."], [11.82, 14.41, "About <em>three hundred thousand</em><br>kilometres a second."], [14.77, 16.73, "So <em>divide</em> the distance<br>by the speed."], [16.79, 18.39, "You get<br><em>five hundred seconds</em>."], [18.45, 20.33, "That's <em>eight minutes</em><br>and <em>twenty seconds</em>!"], [20.79, 22.7, "You're seeing the Sun<br><em>eight minutes ago</em>."], [22.76, 24.67, "If it went dark,<br>you <em>wouldn't know yet</em>."], [25.23, 26.91, "But that energy<br>is <em>far older</em>."], [27.07, 28.75, "It was made deep<br>in the <em>Sun's core</em>."], [28.76, 30.31, "Light <em>can't fly straight</em><br>in there."], [30.32, 32.28, "It gets <em>bounced around</em>,<br>again and again."], [32.34, 34.15, "So how long does<br>the <em>way out</em> take?"], [35.0, 37.5, "About <em>one hundred and<br>seventy thousand</em> years!"], [37.86, 39.93, "It set out long before<br>the <em>first cities</em>."], [40.69, 43.52, "Eight minutes to reach you.<br><em>Ages to escape the Sun.</em>"]]/*END*/;
+const DKM = 150e6, CKM = 300e3, SEC = DKM / CKM, EXACT = 149.6e6 / 299792.458, YEARS = 170000;
+if (SEC !== 500 || Math.floor(SEC / 60) !== 8 || SEC % 60 !== 20 || Math.round(EXACT) !== 499) throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:500px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.76);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:42px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff;font-size:34px} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.55);border-radius:26px;padding:14px 0 18px}
+  #title{background:rgba(8,12,30,.46);border-radius:30px;padding:22px 0 30px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.74),rgba(8,12,30,.5) 70%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  .lab{background:rgba(8,12,30,.62);padding:8px 16px 10px;border-radius:14px;white-space:nowrap}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const labs = [0, 1, 2, 3].map(() => { const l = document.createElement('div'); l.className = 'lab'; O.labels.appendChild(l); return l; });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); world.fog = new THREE.Fog(0xd5e8fa, 120, 900); world.background = new THREE.Color(0x03040a);
+const cam = new THREE.PerspectiveCamera(48, W / H, 0.05, 6000);
+const sky = skyDome(0x2a6bd0, 0xa6d2ff, 0xdfeeff); world.add(sky); const hemi = new THREE.HemisphereLight(0xe6f0ff, 0x6a6a55, 1.1); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+const cyl = (r0, r1, h, col, n = 10, opt) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), mat(col, opt)); m.castShadow = true; m.receiveShadow = true; return m; };
+const basic = (col, o = {}) => new THREE.MeshBasicMaterial({ color: col, fog: false, ...o });
+const g = new THREE.Group(); world.add(g); const GY = 0, SD = V(-5, 6, 7).normalize();
+
+// =====================================================  the backyard: lawn, the house, the fence, the street behind
+const tree = (R, x, z, sc = 1) => { const t = new THREE.Group(), s = (0.9 + R() * 0.7) * sc, tr = cyl(0.2, 0.26, 2.6, 0x6b4a2c, 6); tr.position.y = 1.3; t.add(tr); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7 - k * 0.3 + R() * 0.5, 1), mat([0x3fa35a, 0x2e8b4a, 0x4fb267][Math.floor(R() * 3)])); c.position.set((R() - 0.5) * 1.2, 3.4 + k * 1.0, (R() - 0.5) * 1.2); c.castShadow = true; t.add(c); } t.scale.setScalar(s); t.position.set(x, GY, z); g.add(t); };
+const house = (R, w, d, x, z, ry, wall, roofC) => { const h = new THREE.Group(), wh = 3.0; h.add(box(w, wh, d, wall, 0, wh / 2, 0));
+  const rf = new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4), mat(roofC)); rf.scale.set(w + 0.9, 1.9, d + 0.9); rf.position.y = wh + 0.95; rf.castShadow = true; h.add(rf);
+  const n = Math.max(2, Math.floor(w / 3)); for (let i = 0; i < n; i++) { const wx = -w / 2 + (i + 0.5) * w / n; if (i === Math.floor(n / 2)) { h.add(box(1.0, 2.1, 0.08, 0x5b3a22, wx, 1.05, d / 2 + 0.03)); h.add(box(1.2, 0.1, 0.5, 0xbdb7aa, wx, 0.05, d / 2 + 0.3)); } else { h.add(box(1.5, 1.2, 0.08, 0x9cc7ea, wx, 1.7, d / 2 + 0.03)); h.add(box(1.7, 0.1, 0.14, 0xf4f4f0, wx, 1.05, d / 2 + 0.05)); h.add(box(0.06, 1.2, 0.1, 0xf4f4f0, wx, 1.7, d / 2 + 0.04)); } }
+  h.add(box(0.7, 1.3, 0.7, 0xa5644c, w * 0.28, wh + 1.3, -d * 0.1)); h.position.set(x, GY, z); h.rotation.y = ry; g.add(h); return h; };
+{ const R = rng(76);
+  { const lawn = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), mat(0x7fb565)); lawn.receiveShadow = true; g.add(lawn); }
+  for (let i = 0; i < 12; i++) { const s = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 25).rotateX(-Math.PI / 2), mat(0x8ac06f)); s.position.set(-12.1 + i * 2.2, 0.004, 2.2); s.receiveShadow = true; g.add(s); }
+  for (let k = 0; k < 6; k++) g.add(box(0.9, 0.05, 0.9, 0xcfc8b6, 1 + (k % 2 ? 0.12 : -0.12), 0.012, -7.9 + k * 1.25));       // stepping stones from the door
+  house(R, 15, 8, 1, -15.5, 0, 0xf1ead9, 0xa5553f); g.add(box(15, 0.1, 3, 0xcfc8b6, 1, 0.0, -10.2));
+  { const s = new THREE.Group(); s.add(box(2.6, 2.1, 2.2, 0x5f8f7a, 0, 1.05, 0)); const rf = box(3.0, 0.12, 2.6, 0x3f4a55, 0, 2.2, 0); rf.rotation.x = 0.12; s.add(rf); s.add(box(0.9, 1.7, 0.06, 0x3f6a58, 0, 0.85, 1.11)); s.position.set(-10.2, GY, -8.5); s.rotation.y = 0.5; g.add(s); }
+  const FX = 13.2, FZ0 = -11, FZ1 = 14.5, pk = [];
+  for (let z = FZ0; z <= FZ1; z += 0.22) { pk.push([-FX, z, 0]); pk.push([FX, z, 0]); } for (let x = -FX; x <= FX; x += 0.22) pk.push([x, FZ1, 1]);
+  const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 1.7, 0.03).translate(0, 0.85, 0), mat(0xb98a5a), pk.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
+  pk.forEach(([x, z, r], i) => { E.set(0, r ? 0 : Math.PI / 2, 0); Q.setFromEuler(E); M.compose(V(x, GY, z), Q, V(1, 1 + ((i * 7) % 5) * 0.004, 1)); pm.setMatrixAt(i, M); }); pm.castShadow = true; pm.receiveShadow = true; g.add(pm);
+  for (const y of [0.4, 1.3]) { for (const sx of [-1, 1]) g.add(box(0.05, 0.08, FZ1 - FZ0, 0x9a7146, sx * (FX - 0.04), y, (FZ0 + FZ1) / 2)); g.add(box(2 * FX, 0.08, 0.05, 0x9a7146, 0, y, FZ1 - 0.04)); }
+  { const u = umbrella(R); u.position.set(6.2, 0, -5.6); g.add(u); g.add(box(0.65, 0.1, 1.8, 0xffffff, 5.7, 0.28, -6.1)); g.add(box(0.65, 0.1, 1.8, 0xffffff, 6.8, 0.28, -6.1)); g.add(box(0.55, 0.04, 1.1, 0x2f56d6, 5.7, 0.35, -6.0)); g.add(box(0.55, 0.04, 1.1, 0xf2994a, 6.8, 0.35, -6.0)); }
+  { const b = new THREE.Group(); b.add(box(1.0, 0.5, 0.55, 0x2c2f36, 0, 0.95, 0)); b.add(box(1.5, 0.05, 0.5, 0x8a8f97, 0, 0.72, 0)); for (const [x, z] of [[-0.42, -0.2], [0.42, -0.2], [-0.42, 0.2], [0.42, 0.2]]) b.add(box(0.05, 0.72, 0.05, 0x55595f, x, 0.36, z)); b.position.set(-4.5, -0.01, -9.6); g.add(shadowAll(b)); }
+  for (const [x, z, s] of [[-3.6, -8.9, 1], [5.4, -8.9, 0.9], [-6.2, -9.4, 1.2], [8.2, -9.4, 1.1], [-8.5, 3.5, 1.1], [9.4, 6.3, 1.0]]) { const p = cyl(0.22 * s, 0.16 * s, 0.34 * s, 0xb5623f, 10); p.position.set(x, 0.17 * s, z); g.add(p); const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34 * s, 1), mat([0x3fa35a, 0x2e8b4a, 0x4fb267][Math.floor(R() * 3)])); l.position.set(x, 0.56 * s, z); l.castShadow = true; g.add(l); if (R() < 0.6) { const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.1 * s, 0), mat([0xff7eb6, 0xf2c94c, 0xe2574c][Math.floor(R() * 3)])); f.position.set(x + 0.12, 0.86 * s, z + 0.1); g.add(f); } }
+  { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), mat(0xe2574c)); b.position.set(-7.2, GY + 0.16, 6.3); b.castShadow = true; g.add(b); }
+  for (const [x, z] of [[-11.2, 10.5], [-10.4, -2.5], [11.2, 2.5], [-11.5, 4.5], [11.4, -6.5]]) tree(R, x, z, 0.8);
+  for (let x = -12.2; x <= 12.4; x += 1.25) { const hgd = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75 + R() * 0.2, 1), mat([0x2e8b4a, 0x3a9a55][Math.floor(R() * 2)])); hgd.position.set(x, 0.5, FZ1 - 0.9 + (R() - 0.5) * 0.2); hgd.scale.y = 0.95; hgd.castShadow = true; g.add(hgd); }
+  const WALLS = [0xe9dcc3, 0xd9c7a8, 0xf3efe6, 0xcfd8dc, 0xe6c9a8, 0xd7e1d0], ROOFS = [0x8d4b3a, 0x5d6670, 0x7a5a48, 0x46525e, 0xa5553f];
+  const pick = (a) => a[Math.floor(R() * a.length)];
+  for (const sx of [-1, 1]) for (let k = 0; k < 6; k++) house(R, 13 + R() * 3, 8, sx * (27 + R() * 2), -40 + k * 22, sx > 0 ? -Math.PI / 2 : Math.PI / 2, pick(WALLS), pick(ROOFS));
+  for (let k = -3; k <= 3; k++) { house(R, 13 + R() * 3, 8, k * 27 + (R() - 0.5) * 3, 30 + R() * 2, Math.PI, pick(WALLS), pick(ROOFS)); house(R, 13 + R() * 3, 8, k * 27 + 13 + (R() - 0.5) * 3, -48 - R() * 3, 0, pick(WALLS), pick(ROOFS)); house(R, 13 + R() * 3, 8, k * 27 + (R() - 0.5) * 3, -76 - R() * 3, 0, pick(WALLS), pick(ROOFS)); house(R, 13 + R() * 3, 8, k * 27 + 9, 58 + R() * 3, Math.PI, pick(WALLS), pick(ROOFS)); }
+  for (let i = 0; i < 70; i++) { const a = R() * Math.PI * 2, r = 19 + R() * 90, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(x) < 15 && z > -24 && z < 16) continue; tree(R, x, z, 1 + R() * 0.5); }
+  for (let i = 0; i < 16; i++) { const w = 16 + R() * 16, t = tower(R, w, 26 + Math.pow(R(), 1.6) * 100, 16 + R() * 14, {}); t.position.set(-260 + i * 34 + R() * 8, GY, -230 - R() * 120); g.add(t); }
+  { const Rc = rng(3); for (let i = 0; i < 12; i++) { const c = cloud(Rc); c.position.set((Rc() - 0.5) * 900, 150 + Rc() * 90, -250 - Rc() * 600); c.scale.setScalar(2 + Rc() * 2.5); g.add(c); } }
+}
+{ for (const x of [-8.6, -4.4]) g.add(box(0.07, 2.1, 0.07, 0x8a9097, x, 1.05, 6.4)); g.add(box(4.2, 0.02, 0.02, 0xe8e8e8, -6.5, 2.05, 6.4)); const cols = [0xe2574c, 0xf4f4f0, 0x2f56d6, 0xf2c94c, 0x2bb673]; for (let k = 0; k < 5; k++) g.add(box(0.55, 0.75 - (k % 2) * 0.2, 0.02, cols[k], -8.0 + k * 0.75, 1.66 + (k % 2) * 0.1, 6.4)); }
+// the Sun in the sky (drawn bigger than life so it reads on a phone), with a soft halo
+const skySun = new THREE.Group(); { skySun.add(new THREE.Mesh(new THREE.SphereGeometry(40, 24, 16), basic(0xfffbe6))); const hm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: 'varying vec2 u; void main(){ float d = length(u - 0.5) * 2.0; float a = pow(clamp(1.0 - d, 0.0, 1.0), 2.2); gl_FragColor = vec4(1.0, 0.93, 0.7, 1.0) * a * 0.9; }' }); const h = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), hm); skySun.add(h); skySun.userData.halo = h; } g.add(skySun);
+const hero = person(rng(2), 'stand', { shirt: 0xf2994a, pants: 0x1e3aa8, shorts: true, skin: 0xe0ac7e, hair: 0x3b2416, shoe: 0xf4f4f6 }); hero.scale.setScalar(1.0); g.add(hero);
+{ const R = rng(9); for (const [x, z, ry, k] of [[6.2, -4.4, -2.2, 'stand'], [-6.6, 5.2, 0.4, 'stand']]) { const p = person(R, k); p.position.set(x, 0, z); p.rotation.y = ry; p.userData.pose(1, 'stand'); g.add(p); } }
+
+
+// =====================================================  the map of space: the Sun, the Earth, a pulse of light between them (not to scale)
+const sp = new THREE.Group(); world.add(sp); const SUNP = V(2.58, -2.44, 0), EARP = V(2.58, 6.31, 0), SR = 2.9, ER = 0.75;
+const sunBall = (r, det, seed) => { const geo = new THREE.IcosahedronGeometry(r, det).toNonIndexed(), p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
+  for (let i = 0; i < p.count; i += 3) { const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3 / r, y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3 / r, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3 / r, n = fbm(x * 2.6 + seed, y * 2.6, z * 2.6, 4);
+    c.setRGB(1.0, lerp(0.5, 0.86, clamp((n - 0.3) / 0.4)), lerp(0.08, 0.3, clamp((n - 0.45) / 0.3))); for (let k = 0; k < 3; k++) { col[(i + k) * 3] = c.r; col[(i + k) * 3 + 1] = c.g; col[(i + k) * 3 + 2] = c.b; } }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); return geo; };
+const glowMat = (rgb, k) => new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 n; varying vec3 v; void main(){ n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); v = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }', fragmentShader: 'varying vec3 n; varying vec3 v; void main(){ float f = pow(clamp(1.0 + dot(n, v) * 1.35, 0.0, 1.0), 2.6); gl_FragColor = vec4(' + rgb + ', 1.0) * f * ' + k + '; }' });
+const mapSun = new THREE.Mesh(sunBall(SR, 4, 1.3), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); mapSun.position.copy(SUNP); sp.add(mapSun);
+{ const gl = new THREE.Mesh(new THREE.SphereGeometry(SR * 1.35, 40, 28), glowMat('1.0, 0.62, 0.2', '1.1')); gl.position.copy(SUNP); sp.add(gl); }
+const mapEarth = globe(ER, 5); mapEarth.position.copy(EARP); mapEarth.traverse(o => { if (o.material) o.material.fog = false; }); sp.add(mapEarth);
+sp.add(stars(rng(7), 2600, 1500)); { const s2 = stars(rng(4), 400, 1400); s2.material = s2.material.clone(); s2.material.size = 4.2; s2.material.color.set(0xbfd4ff); sp.add(s2); }
+const Y0 = SUNP.y + SR, Y1 = EARP.y - ER;       // the gap the light crosses
+{ const n = 34; for (let i = 0; i < n; i++) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.035, (Y1 - Y0) / n * 0.5, 0.01), basic(0x9cc0ff, { transparent: true, opacity: 0.55 })); d.position.set(SUNP.x - 1.1, Y0 + (i + 0.5) * (Y1 - Y0) / n, 0); sp.add(d); } for (const y of [Y0, Y1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.035, 0.01), basic(0x9cc0ff)); e.position.set(SUNP.x - 1.1, y, 0); sp.add(e); } }
+const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), basic(0xffffff)); sp.add(pulse);
+const pglow = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), basic(0xffe27a, { transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })); sp.add(pglow);
+const trail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1, 0.02).translate(0, -0.5, 0), basic(0xffe27a, { transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false })); sp.add(trail);
+const spLight = new THREE.PointLight(0xfff0d0, 260, 0, 2); spLight.position.copy(SUNP).add(V(0, 0, 3)); sp.add(spLight);
+
+// =====================================================  inside the Sun: a slice through it, and the zig-zag way out (a diagram, not to scale)
+const inn = new THREE.Group(); world.add(inn); const R0 = 10, RC = 2.5, RR = 7.1;      // core to a quarter of the radius, radiative zone to about 0.7 (drawn as a diagram)
+{ const shell = new THREE.Mesh(sunBall(R0, 5, 4.2), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })); const pl = new THREE.Plane(V(0, 0, -1), 0); shell.material.clippingPlanes = [pl]; inn.add(shell); renderer.localClippingEnabled = true;
+  const ring = (a, b, col, z) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 96, 1), basic(col)); m.position.z = z; inn.add(m); return m; };
+  ring(RR, R0, 0xf2792a, 0); ring(RC, RR, 0xf7a63a, 0.01); ring(0, RC, 0xfff1b8, 0.02); ring(RR - 0.05, RR + 0.05, 0xffe9a8, 0.03); ring(RC - 0.04, RC + 0.04, 0xffffff, 0.03); ring(R0 - 0.12, R0, 0xffd27a, 0.03);
+  const Rn = rng(31); for (let i = 0; i < 70; i++) { const a = Rn() * Math.PI * 2, r = RR + 0.5 + Rn() * (R0 - RR - 1.0), b = new THREE.Mesh(new THREE.CircleGeometry(0.28 + Rn() * 0.5, 7), basic(Rn() < 0.5 ? 0xf58a34 : 0xe9681f)); b.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.015); inn.add(b); }      // convection cells
+  const gl = new THREE.Mesh(new THREE.SphereGeometry(R0 * 1.3, 48, 32), glowMat('1.0, 0.55, 0.15', '1.0')); inn.add(gl); inn.add(stars(rng(5), 1800, 1500)); }
+// the way out: a random walk that drifts outward and reaches the edge of the radiative zone on the reveal
+const NW = 300, wpts = []; { const Rn = rng(170); let a = 2.2, x = 0, y = 0; for (let i = 0; i <= NW; i++) { const u = i / NW, r = RR * Math.pow(u, 0.62); a += (Rn() - 0.5) * 2.6 * (1 - 0.55 * u); const tx = Math.cos(a * 0.35 + 0.9) * r, ty = Math.sin(a * 0.35 + 0.9) * r, j = 1.0 * (1 - 0.5 * u); x = tx + (Rn() - 0.5) * 2 * j; y = ty + (Rn() - 0.5) * 2 * j; const rr = Math.hypot(x, y); if (rr > RR) { x *= RR / rr; y *= RR / rr; } wpts.push(i === 0 ? V(0, 0, 0.06) : i === NW ? V(tx, ty, 0.06) : V(x, y, 0.06)); } }
+const wgeo = new THREE.BufferGeometry().setFromPoints(wpts), wline = new THREE.Line(wgeo, new THREE.LineBasicMaterial({ color: 0xffffff, fog: false, transparent: true, opacity: 0.95 })); inn.add(wline);
+const wseg = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.06, 0.01).translate(0.5, 0, 0), basic(0xffffff), NW); inn.add(wseg);
+{ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(); for (let i = 0; i < NW; i++) { const a = wpts[i], b = wpts[i + 1]; E.set(0, 0, Math.atan2(b.y - a.y, b.x - a.x)); Q.setFromEuler(E); M.compose(a, Q, V(Math.max(0.001, a.distanceTo(b)), 1, 1)); wseg.setMatrixAt(i, M); } wseg.instanceMatrix.needsUpdate = true; }
+const wdot = new THREE.Mesh(new THREE.CircleGeometry(0.3, 20), basic(0xffffff)); inn.add(wdot); const wglow = new THREE.Mesh(new THREE.CircleGeometry(0.75, 24), basic(0xfff3b0, { transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })); inn.add(wglow);
+const OUTD = wpts[NW].clone().setZ(0).normalize();
+g.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') { o.castShadow = false; o.receiveShadow = false; } });
+const post = makePost(renderer, world, cam, { bloom: 0.3, bloomThreshold: 0.9, warm: 0.03, sat: 1.16 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { map: L[3] - 0.3, go: L[7] - 0.3, yard2: L[10] - 0.3, core: L[12] - 0.3, sum: L[19] - 0.3, end: L[20] - 0.25 };
+function camPath(keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const pulseU = (t) => seg(t, L[7] + 0.4, L[9] + 1.0), walkU = (t) => seg(t, L[13] + 0.3, L[17] + 0.75), yearsU = (t) => Math.pow(seg(t, L[13] + 0.3, L[17] + 0.75), 1.6), outU = (t) => easeIO(seg(t, L[18] + 0.1, L[18] + 1.5));
+const HERO = V(1, 0, 2.2), WIDE = [V(8.6, 5.6, 14.6), V(0.6, 1.5, -5.0), 50];
+function frame(t) {
+  const mode = t < T.map ? 0 : t < T.yard2 ? 1 : t < T.core ? 2 : t < T.sum ? 3 : 4, yard = mode === 0 || mode === 2 || mode === 4;
+  g.visible = sky.visible = yard; sp.visible = mode === 1; inn.visible = mode === 3; world.fog.near = yard ? 120 : 5000; world.fog.far = yard ? 900 : 6000;
+  hemi.intensity = yard ? 1.1 : 0.16; sun.intensity = yard ? 2.6 : 0; sun.castShadow = yard;
+  const hu = hero.userData; let focus = V(0, 0, 0), sr = 26; hu.aR.rotation.z = 0; hu.aL.rotation.z = 0;
+  if (mode === 0) { const u = easeOut(seg(t, 0, L[2] + 0.2)); camPath([[0, V(7.4, 4.2, 12.6), V(0.8, 1.4, -4.5), 50], [T.map, WIDE[0], WIDE[1], WIDE[2]]], t); hero.position.set(1, 0, lerp(-7.6, HERO.z, u)); hero.rotation.y = 0; if (u < 0.985) hu.pose(t * 7.5, 'walk'); else { hu.pose(t * 1.4, 'stand'); } if (t > L[2]) { const k = smooth(seg(t, L[2], L[2] + 0.5)); hu.aR.rotation.x = -2.5 * k; hu.aR.rotation.z = -0.55 * k; } }
+  else if (mode === 2) { camPath([[T.yard2, V(3.35, 0.5, -0.04), V(3.35 - 5.45, 0.5 + 3.42, -0.04 + 7.6), 60], [T.core, V(3.6, 0.5, -0.4), V(3.6 - 5.45, 0.5 + 3.5, -0.4 + 7.6), 60]], t); hero.position.copy(HERO); hero.rotation.y = -0.62; hu.pose(t * 1.4, 'stand'); hu.aR.rotation.x = -2.5; hu.aR.rotation.z = -0.55; focus = HERO; sr = 14; }
+  else if (mode === 4) { camPath([[T.sum, V(7.4, 4.2, 12.6), V(0.8, 1.4, -4.5), 50], [DUR, WIDE[0], WIDE[1], WIDE[2]]], t); hero.position.copy(HERO); hero.rotation.y = 0.3; hu.pose(t * 1.4, 'stand'); hu.aR.rotation.x = hu.aL.rotation.x = -2.7 + 0.12 * Math.sin(t * 4); hu.aR.rotation.z = 0.35; hu.aL.rotation.z = -0.35; }
+  else if (mode === 1) { camPath([[T.map, V(0, 0, 40), V(0, 0, 0), 38], [T.yard2, V(0, 0, 40), V(0, 0, 0), 38]], t); mapSun.rotation.y = t * 0.05; mapEarth.rotation.y = t * 0.25;
+    const u = t < T.go ? -1 : pulseU(t), hint = t < T.go && t >= L[5] ? (t - L[5]) * 0.9 % 1 : -1, v = u >= 0 ? u : hint, on = v >= 0 && (u < 1 || t < L[9] + 1.6);
+    pulse.visible = pglow.visible = trail.visible = on; if (on) { const y = lerp(Y0, Y1, clamp(v)); pulse.position.set(SUNP.x, y, 0.2); pglow.position.copy(pulse.position); trail.position.set(SUNP.x, y, 0.1); trail.scale.y = Math.max(0.001, u >= 0 ? y - Y0 : Math.min(1.2, y - Y0)); const k = u >= 1 ? 1 + 2.5 * Math.sin(Math.PI * seg(t, L[9] + 1.0, L[9] + 1.6)) : 1; pglow.scale.setScalar(k); } }
+  else { camPath([[T.core, V(10, 7.5, 118), V(0, 1.5, 0), 30], [L[17], V(13, 8.5, 104), V(0, 1.5, 0), 30], [T.sum, V(14, 9, 100), V(0, 1.5, 0), 30]], t);
+    const wu = walkU(t), n = Math.floor(wu * NW); wseg.count = Math.max(0, n); wline.visible = false; let p = wpts[Math.min(NW, n)].clone(); if (n < NW) p.lerp(wpts[n + 1], wu * NW - n);
+    const ou = outU(t); if (t >= L[18]) p = wpts[NW].clone().add(OUTD.clone().multiplyScalar(ou * (R0 - RR + 9))); p.z = 0.08; wdot.position.copy(p); wglow.position.copy(p); wglow.position.z = 0.07; wglow.scale.setScalar(1 + 0.25 * Math.sin(t * 9) + (t >= L[17] + 0.75 ? 1.2 * (1 - seg(t, L[17] + 0.75, L[17] + 1.6)) : 0)); wdot.visible = wglow.visible = t >= L[12] + 0.6; }
+  { const r = sr; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: r * 8 }); sun.shadow.camera.updateProjectionMatrix(); sun.target.position.copy(focus); sun.position.copy(SD).multiplyScalar(r * 3).add(focus); sun.target.updateMatrixWorld(); }
+  sky.position.copy(cam.position); skySun.position.copy(cam.position).add(SD.clone().multiplyScalar(820)); skySun.userData.halo.lookAt(cam.position);
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const num = (v) => Math.round(v).toLocaleString('en-US');
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b)), r = (k, d, html) => row(seg(t, L[k] + d, L[k] + d + 0.3), html);
+  const ta = t < T.map - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, L[3] - 0.7, L[3] - 0.3)) : 0;
+  O.set(O.title, 'How <em>old</em> is<br>the sunlight<br>on <em>your face?</em>'); O.show(O.title, ta); O.title.style.top = '330px'; O.title.style.fontSize = '84px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; if (t >= T.map && t < T.yard2) { chip = 'Map not to scale'; cha = win(T.map + 0.3, T.yard2); } else if (t >= T.core && t < T.sum) { chip = 'Diagram · not to scale'; cha = win(T.core + 0.3, T.sum); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-170px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '25px'; O.chip.firstChild.style.letterSpacing = '3px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0; calc.style.top = '400px';
+  if (t >= T.map && t < T.go) { ca2 = win(L[4] + 0.2, T.go); html = '<div class="h">What you need</div>' + r(4, 0.4, 'Distance to the Sun') + r(4, 0.9, '≈ <b>150,000,000 km</b>') + r(6, 0.3, 'Speed of light') + r(6, 0.8, '≈ <b>300,000 km/s</b>'); }
+  else if (t >= T.go && t < T.yard2) { ca2 = win(L[7] + 0.2, T.yard2); html = '<div class="h">Distance ÷ speed</div>' + r(7, 0.4, '150,000,000 ÷ 300,000') + r(8, 0.4, '= <b>500 seconds</b>') + r(9, 0.4, '= <b>8 min 20 s</b>') + r(9, 1.2, '<i>Unrounded: 499 s, 8 min 19 s</i>'); }
+  else if (t >= T.sum && t < T.end) { ca2 = win(T.sum + 0.1, T.end + 0.3); html = '<div class="h">Your sunlight, added up</div>' + r(19, 0.2, 'Sun to your face') + r(19, 0.5, '≈ <b>8 min 20 s</b>') + r(19, 1.4, 'Out of the Sun') + r(19, 1.7, '≈ <b>170,000 years</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // the HUD: a running count in every scene
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '830px';
+  if (t < T.map) { O.hudSet('The sunlight on your face', '? old', 'Work it out'); ha = win(L[1] + 0.2, T.map); O.hud.style.top = '900px'; }
+  else if (t < T.go) { if (t < L[5]) O.hudSet('Sun to Earth', t >= L[4] + 0.9 ? '150 million km' : '? km', 'NASA mean distance: 149.6 million km'); else O.hudSet('Light travels', t >= L[6] + 0.8 ? '300,000 km/s' : '? km/s', '299,792 km every second, rounded'); ha = win(T.map + 0.3, T.go); O.hud.style.top = '770px'; }
+  else if (t < T.yard2) { const s = Math.round(SEC * pulseU(t)); O.hudSet('Light on its way', Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s', s + ' of 500 seconds'); ha = win(T.go + 0.3, T.yard2); O.hud.style.top = '770px'; }
+  else if (t < T.core) { O.hudSet('You see the Sun as it was', '8 min 20 s ago', t >= L[11] ? 'If it went dark, the light already\non its way would keep arriving' : 'Its light takes that long to arrive'); ha = win(T.yard2 + 0.3, T.core); O.hud.style.top = '640px'; }
+  else if (t < T.sum) { const y = YEARS * yearsU(t), done = t >= L[17] + 0.75; O.hudSet(t < L[13] + 0.3 ? 'Made in the core' : 'On the way out', t < L[13] + 0.3 ? '0 years' : (done ? '≈ 170,000 years' : num(Math.round(y / 100) * 100) + ' years'), done ? 'NASA estimate: core to convective zone' : 'Bounced around, again and again'); ha = win(T.core + 0.4, T.sum); O.hud.style.top = '420px'; }
+  O.show(O.hud, ha);
+  // labels
+  const set = (el, on, p, html, dx, dy) => { if (on > 0) { const [x, y] = proj(p, cam); el.innerHTML = html; el.style.left = (x + dx) + 'px'; el.style.top = (y + dy) + 'px'; } el.style.opacity = on; el.style.visibility = on > 0.001 ? 'visible' : 'hidden'; };
+  if (t >= T.map && t < T.yard2) { const a = win(T.map + 0.5, T.yard2); set(labs[0], a, EARP, 'Earth · you', -60, -124); set(labs[1], a, SUNP, 'The Sun', -SR * 70 - 190, -24); set(labs[2], 0, SUNP, '', 0, 0); set(labs[3], 0, SUNP, '', 0, 0); }
+  else if (t >= T.core && t < T.sum) { const a = win(T.core + 0.6, T.sum); set(labs[0], a * seg(t, L[13], L[13] + 0.3), V(0, -RC, 0), 'Core · about 15 million °C', -215, 8); set(labs[1], a * seg(t, L[14], L[14] + 0.3), V(0, -RR, 0), 'Radiative zone', -130, -62); set(labs[2], a * seg(t, L[16], L[16] + 0.3), V(0, -R0, 0), 'Convective zone', -140, -64); set(labs[3], 0, SUNP, '', 0, 0); }
+  else for (const l of labs) set(l, 0, SUNP, '', 0, 0);
+  let fl = 0; for (const [a, d, kk] of [[T.map, 0.35, 0.8], [T.yard2, 0.35, 0.8], [T.core, 0.35, 0.8], [L[9] + 1.0, 0.25, 0.3], [L[17] + 0.75, 0.3, 0.3], [T.sum, 0.35, 0.8]]) if (t >= a - 0.06 && t < a + d) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

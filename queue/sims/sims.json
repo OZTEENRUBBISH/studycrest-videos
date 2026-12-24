@@ -990,6 +990,20 @@
     "https://link.springer.com/chapter/10.1007/978-3-030-35784-9_2",
     "https://www.livescience.com/32208-how-much-spit-does-a-person-produce.html"
    ]
+  },
+  {
+   "file": "sim-76-sunlight.mp4",
+   "title": "How old is the sunlight landing on your face?",
+   "made": "2026-12-25",
+   "caption": "Step outside into the sunshine. The light landing on your face is old, so how old is it? Work it out: the Sun is about 150 million km away and light covers about 300,000 km every second, so 150,000,000 ÷ 300,000 = 500 seconds, which is 8 minutes and 20 seconds. You see the Sun as it was 8 minutes ago. But the energy itself was made deep in the Sun's core, where light can't fly straight: by NASA's estimate it is bounced around for about 170,000 years before it gets out. ☀️\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #studytok #sun #space",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): the light on your face is old; how old? Distance: NASA, 'Our Star - The Sun' lithograph (LG-2013-07-564-HQ): the Sun is 'at a mean distance from our planet of 149.60 million kilometers'; UCAR Center for Science Education: the energy 'travels about 150 million kilometers'. The film says 'about one hundred and fifty million kilometres', shows '≈ 150,000,000 km' and prints 'NASA mean distance: 149.6 million km'. Speed of light: 299,792.458 km/s exactly (the definition of the metre); the film says 'about three hundred thousand kilometres a second', shows '≈ 300,000 km/s' and '299,792 km every second, rounded'. Sum (asserted in sunlight.html and audio_sunlight.py): 150,000,000 ÷ 300,000 = 500 s = 8 min 20 s, matching UCAR ('an average of 8 ⅓ minutes') and the Smithsonian ('about 8 minutes and 20 seconds'); the unrounded sum 149,600,000 ÷ 299,792.458 = 499.0 s = 8 min 19 s is printed on screen as 'Unrounded: 499 s, 8 min 19 s'. 'If it went dark, you wouldn't know yet': nothing carries the news faster than light, and the light already on its way keeps arriving (HUD line). The twist: NASA lithograph: 'Energy from the core is carried outward by radiation, which bounces around the radiative zone, taking about 170,000 years to get from the core to the convective zone'; the figure is a model estimate (Mitalas and Sills 1992, Astrophysical Journal, as reported by Science Blog), not a measurement, and other estimates differ widely (about 10,000 years in Shu 1990 as quoted by D. Jeffery, UNLV; 100,000 to a million years elsewhere), so the film says 'about', shows '≈ 170,000 years' with 'NASA estimate: core to convective zone', and the narration says 'energy', not one photon (no single photon survives the trip). Core temperature label 'about 15 million °C': NASA lithograph. 'It set out long before the first cities': the earliest cities are only several thousand years old, far younger than any of the estimates. Simplifications, labelled on screen: the map of the Sun and Earth is 'not to scale'; the slice through the Sun is a 'diagram · not to scale' with the core drawn to a quarter of the radius and the radiative zone to about 0.7; the zig-zag path has 300 steps where the real one has vastly more; the years counter runs up smoothly to the estimate; the Sun in the backyard sky is drawn larger than life. Voice: Kokoro (no Gemini key in this run).",
+   "sources": [
+    "https://www.nasa.gov/wp-content/uploads/2009/12/sun_lithograph.pdf",
+    "https://scied.ucar.edu/learning-zone/earth-system/energy-from-sun",
+    "https://howthingsfly.si.edu/ask-an-explainer/how-long-does-it-take-light-sun-get-earth",
+    "https://scienceblog.com/sun-energy-170000-years-radiative-zone/",
+    "https://www.physics.unlv.edu/~jeffery/astro/star/photon_escape.html"
+   ]
   }
  ]
 }
