@@ -848,5 +848,11 @@
    "buffer_post_id": "6b2d2dc4d256f8ae321dc29c"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "economics-exchange-rate",
+   "status": "making",
+   "claimed_at": "2026-12-25T03:25:00+11:00"
+  }
+ ]
 }
