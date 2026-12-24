@@ -428,6 +428,15 @@ CH = {
     fix_say="Fix it, and it's ten joules.", fix_show="Fix it, and it's 10 joules.",
     result=["*10 J*,", "not 1000."],
     hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#physics #physicsstudent #science #stem"),
+ # z = (x - mean) / sd = (80 - 65) / 5 = 15 / 5 = 3. Wrong: 80 / 5 = 16 (the mean not taken off first).
+ "statistics-z-score": dict(tag="STATISTICS · Z-SCORE", hook="teacher",
+    q="A test has a mean of 65 and a standard deviation of 5. Find the z-score for a mark of 80.",
+    lines=["z = (x − mean) ÷ sd", "= 80 ÷ 5", "= 16"], wrong=1,
+    hint="Take off the mean first: 80 − 65", fix="= 15 ÷ 5", final="= 3",
+    why="The mean wasn't taken off first.", why_show="The mean wasn't taken off first.",
+    fix_say="Fix it, and the z-score is three.", fix_show="Fix it, and the z-score is 3.",
+    result=["*3*,", "not 16."],
+    hook_caption="Your teacher would take marks here. Where?", hashtags="#statistics #statisticsstudent #maths #datascience"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
