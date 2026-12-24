@@ -836,5 +836,11 @@
    "buffer_post_id": "6b2bf86ff273329265275ee2"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "nursing-daily-dose",
+   "status": "making",
+   "claimed_at": "2026-12-25T01:20:00+11:00"
+  }
+ ]
 }
