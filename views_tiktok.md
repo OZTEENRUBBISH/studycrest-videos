@@ -972,3 +972,34 @@ What stands out: Buffer refreshed its numbers at 3:01am today. Still flat overal
 Not judged yet (live under 24 hours): studycrest-114-fix-physics-more-practice (23 Dec 6:03am, 104 views after 23 h), studycrest-115-fix-finance-return-cost (23 Dec 12:02pm, 97 views after 17 h), sim-72-sunroof (23 Dec 6:01pm, 100 views after 11 h), sim-73-pump (24 Dec 12:04am, 31 views after 5 h).
 
 What stands out: Buffer refreshed its numbers at 1:58am today. Still flat: no post is near 300 and older posts have stopped gaining views. The one change is among the ads, where studycrest-109-fix-maths-circle-diameter reached 233 views in 47 hours, the highest for an ad this week and the first ad above 200. Ads: 10 judged, all "slow", 97 to 233 views (middle value 144), 7 likes in total, no comments or shares, average watch time 0.9 to 4.5 s. Simulations: 10 judged, all "slow", 181 to 252 views (middle value 192), 48 likes in total, 2 comments, 1 share, average watch time 5.4 to 10.4 s. Simulations stay ahead of ads on views, likes and watch time. Best of the week: sim-67-breaths (252). Worst: studycrest-96-fix-physics-momentum-grams and studycrest-100-fix-engineering-density-volume (97 each).
+
+## 2026-12-25 (checked 5:13am Sydney)
+
+**Overall: watch.** All eight judged posts from the last 3 days are "slow" (109 to 233 views), and so are all 20 judged posts this week: 0 "seen", 20 "slow", 0 "not travelling". Four videos went out in the last 24 hours, on time, and no post has status error.
+
+| Post | Kind | Sent (Sydney) | Live for | Views | Likes | Comments | Shares | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| studycrest-95-fix-chemistry-heat-kilograms | ad (fix) | 19 Dec 6:03am | 143 h | 186 | 0 | 0 | 0 | slow |
+| studycrest-96-fix-physics-momentum-grams | ad (fix) | 19 Dec 12:02pm | 137 h | 97 | 0 | 0 | 0 | slow |
+| sim-64-words | simulation | 19 Dec 6:02pm | 131 h | 181 | 6 | 1 | 1 | slow |
+| sim-65-roof | simulation | 20 Dec 12:03am | 125 h | 182 | 10 | 0 | 0 | slow |
+| studycrest-99-fix-nursing-syrup-night-before | ad (fix) | 20 Dec 6:01am | 119 h | 111 | 0 | 0 | 0 | slow |
+| studycrest-100-fix-engineering-density-volume | ad (fix) | 20 Dec 12:01pm | 113 h | 97 | 0 | 0 | 0 | slow |
+| sim-66-flashes | simulation | 20 Dec 6:02pm | 107 h | 198 | 0 | 0 | 0 | slow |
+| sim-67-breaths | simulation | 21 Dec 12:03am | 101 h | 252 | 2 | 0 | 0 | slow |
+| studycrest-104-fix-economics-real-gdp | ad (fix) | 21 Dec 6:01am | 95 h | 166 | 1 | 0 | 0 | slow |
+| studycrest-105-fix-physics-what-to-revise | ad (fix) | 21 Dec 12:01pm | 89 h | 119 | 1 | 0 | 0 | slow |
+| sim-68-fall | simulation | 21 Dec 6:02pm | 83 h | 188 | 5 | 0 | 0 | slow |
+| sim-69-phone | simulation | 22 Dec 12:05am | 77 h | 205 | 2 | 0 | 0 | slow |
+| studycrest-109-fix-maths-circle-diameter | ad (fix) | 22 Dec 6:02am | 71 h | 233 | 2 | 0 | 0 | slow |
+| studycrest-110-fix-accounting-depreciation-months | ad (fix) | 22 Dec 12:02pm | 65 h | 181 | 2 | 0 | 0 | slow |
+| sim-70-pole | simulation | 22 Dec 6:03pm | 59 h | 242 | 8 | 0 | 0 | slow |
+| sim-71-shower | simulation | 23 Dec 12:03am | 53 h | 187 | 3 | 0 | 0 | slow |
+| studycrest-114-fix-physics-more-practice | ad (fix) | 23 Dec 6:03am | 47 h | 109 | 0 | 0 | 0 | slow |
+| studycrest-115-fix-finance-return-cost | ad (fix) | 23 Dec 12:02pm | 41 h | 110 | 0 | 0 | 0 | slow |
+| sim-72-sunroof | simulation | 23 Dec 6:01pm | 35 h | 187 | 1 | 0 | 0 | slow |
+| sim-73-pump | simulation | 24 Dec 12:04am | 29 h | 180 | 1 | 0 | 0 | slow |
+
+Not judged yet (live under 24 hours): studycrest-118-fix-chemistry-moles-milligrams (24 Dec 6:03am, 96 views after 23 h), studycrest-119-fix-engineering-strain-night-before (24 Dec 12:01pm, 112 views after 17 h), sim-74-pen (24 Dec 6:03pm, 176 views after 11 h), sim-75-saliva (25 Dec 12:04am, 23 views after 5 h).
+
+What stands out: Buffer refreshed its numbers at 1:08am today. Still flat: no post is near 300, views are not rising day on day, and older posts have stopped gaining. Posts settle at about the same level within a day or two (sim-72 and sim-73 went from 100 and 31 yesterday to 187 and 180). Ads: 10 judged, all "slow", 97 to 233 views (middle value 115), 6 likes in total, no comments or shares, average watch time 0.9 to 4.5 s. Simulations: 10 judged, all "slow", 180 to 252 views (middle value 187), 38 likes in total, 1 comment, 1 share, average watch time 5.4 to 10.6 s. Simulations stay ahead of ads on views, likes and watch time. Best of the week: sim-67-breaths (252). Worst: studycrest-96-fix-physics-momentum-grams and studycrest-100-fix-engineering-density-volume (97 each).
