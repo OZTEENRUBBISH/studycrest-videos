@@ -852,6 +852,12 @@
    "kind": "fix",
    "due_at": "2026-12-25T12:00:00+11:00",
    "buffer_post_id": "6b2d48489b795f9a8daebe51"
+  },
+  {
+   "file": "sim-77-tap",
+   "kind": "sim",
+   "due_at": "2026-12-26T00:00:00+11:00",
+   "buffer_post_id": "6b2d4c5f7d6a8c0c227e0563"
   }
  ],
  "making": []
