@@ -846,13 +846,13 @@
    "kind": "sim",
    "due_at": "2026-12-25T18:00:00+11:00",
    "buffer_post_id": "6b2d2dc4d256f8ae321dc29c"
+  },
+  {
+   "file": "studycrest-124-fix-economics-exchange-rate",
+   "kind": "fix",
+   "due_at": "2026-12-25T12:00:00+11:00",
+   "buffer_post_id": "6b2d48489b795f9a8daebe51"
   }
  ],
- "making": [
-  {
-   "key": "economics-exchange-rate",
-   "status": "making",
-   "claimed_at": "2026-12-25T03:25:00+11:00"
-  }
- ]
+ "making": []
 }
