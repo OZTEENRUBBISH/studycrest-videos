@@ -1075,6 +1075,29 @@ FIX = {
             ("The real strain? Zero point zero zero zero five!", "reveal", "final", "The real strain? 0.0005!"),
             ("You caught it tonight, before the exam.", "explain", "result")] + OFFER,
     hook_caption="Engineering exam tomorrow, and you're rushing it? 😬", hashtags="#engineering #engineeringstudent #mechanics"),
+ # problem: not knowing why an answer is wrong. subject: nursing dosage. A daily dose shared into equal doses: 30 mg per kg × 20 kg = 600 mg a day,
+ # ÷ 3 doses = 200 mg each. wrong: multiplied by the 3 doses instead of divided, 30 × 20 × 3 = 1,800 mg (nine times too big); the answer key disagrees
+ # and the hint asks whether it is shared between the 3 doses.
+ "nursing-daily-dose": dict(tag="NURSING · DIVIDED DOSES", problem="not knowing why an answer is wrong", subject="nursing dosage",
+    q="A child weighing 20 kg is ordered 30 mg per kg per day, in 3 equal doses. Find each dose in mg.",
+    lines=["each dose = daily dose ÷ 3", "= 30 × 20 × 3", "= 1,800 mg"], wrong=1,
+    hint="Hint: is it shared between 3 doses?", fix="= 30 × 20 ÷ 3", final="= 200 mg",
+    hook=Q3("Answer key", "says you're", "wrong. Why?"), cover=("Answer key", "says you're", "wrong. Why?"),
+    heads=dict(problem=("The answer key says 200 mg.", "So where's the mistake?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Now you know why:", "200 mg, not 1,800.")),
+    script=[("The answer key says you're wrong. But why?", "hook", "hook"),
+            ("A child weighs twenty kilograms.", "explain", "q", "A child weighs 20 kilograms."),
+            ("Thirty milligrams per kilogram, in three doses.", "explain", "w0", "30 milligrams per kilogram, in 3 doses."),
+            ("You get one thousand eight hundred milligrams.", "explain", "w2", "You get 1,800 milligrams."),
+            ("The answer key says two hundred. But why?", "explain", "doubt", "The answer key says 200. But why?"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is that shared between three?", "explain", "hint", "The hint asks, is that shared between 3?"),
+            ("Three doses means divide by three.", "explain", "fix", "3 doses means divide by 3."),
+            ("The real dose? Two hundred milligrams!", "reveal", "final", "The real dose? 200 milligrams!"),
+            ("Now you know which line went wrong.", "explain", "result")] + OFFER,
+    hook_caption="The answer key says you're wrong, and you can't see why? 🤔", hashtags="#nursing #nursingstudent #dosagecalculations"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration

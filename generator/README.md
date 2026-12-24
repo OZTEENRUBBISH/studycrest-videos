@@ -293,7 +293,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `physics-more-practice` (running out of practice questions: Practice Questions' real screens again, told as a test on Friday and one revision sheet of eight questions, all done; it writes a new question from yours, then the working is checked line by line; 23 Dec 2026),
 `finance-return-cost` (not knowing why an answer is wrong: the profit on shares bought for $2,000 and sold for $2,500 divided by the selling price, 20% where the answer key says 25%, the hint asks whether $2,500 is what you paid; 23 Dec 2026),
 `chemistry-moles-milligrams` (silly slips: a 500 mg tablet left in milligrams in n = mass ÷ molar mass, 5 mol where the answer is 0.005 mol, the hint asks whether the mass is in grams; 24 Dec 2026),
-`engineering-strain-night-before` (leaving study to the night before: exam tomorrow and rushing, a 1 mm stretch of a 2 m steel rod left in millimetres in strain = extension ÷ length, 0.5 where the answer is 0.0005, the hint asks whether the extension is in metres; 24 Dec 2026).
+`engineering-strain-night-before` (leaving study to the night before: exam tomorrow and rushing, a 1 mm stretch of a 2 m steel rod left in millimetres in strain = extension ÷ length, 0.5 where the answer is 0.0005, the hint asks whether the extension is in metres; 24 Dec 2026),
+`nursing-daily-dose` (not knowing why an answer is wrong: a child's daily dose of 30 mg per kg × 20 kg multiplied by the 3 doses instead of divided, 1,800 mg where the answer key says 200 mg, the hint asks whether it is shared between the 3 doses; 25 Dec 2026).
 
 ## Challenge reels (`challenge.py`): every new Instagram reel from 9 Dec 2026
 
