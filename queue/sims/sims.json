@@ -1004,6 +1004,20 @@
     "https://scienceblog.com/sun-energy-170000-years-radiative-zone/",
     "https://www.physics.unlv.edu/~jeffery/astro/star/photon_escape.html"
    ]
+  },
+  {
+   "file": "sim-77-tap.mp4",
+   "title": "A tap drips once a second. How much water is that in a year?",
+   "made": "2026-12-25",
+   "caption": "A tap in your house drips once a second. It looks like nothing, so how much water is that in a year? Work it out: one drip is about a quarter of a millilitre (the U.S. Geological Survey's figure), so 4,000 drips make a litre. A day has 86,400 seconds, so 86,400 drips ÷ 4,000 = 21.6 litres a day, more than two full buckets. × 365 days = 31,536,000 drips = 7,884 litres a year, almost 8 tonnes of water. A full bath holds about 140 litres, so that's 56 full baths: more than one a week, from one slow drip. 💧\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #maths #studytok #water #savewater",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): a tap drips once a second; how much water in a year? Drip size: the U.S. Geological Survey's Water Science School ('Water Q&A: Does a little leak in my house really waste water?' and the drip calculator activity page, read 25 Dec 2026) says there is no scientific definition of a drip, that measured faucets gave 'between 1/5th and 1/3rd of a milliliter', and that 'we are going to use 1/4 mL as the volume of a kitchen faucet drip', giving 'One liter: 4,000 drips'. The film says 'about a quarter of a millilitre', shows 'One drip ≈ ¼ mL' and the chip 'Drip size: USGS figure'. One drip a second is the question's own premise. Sums (asserted in tap.html and audio_tap.py): a day has 24 × 3,600 = 86,400 seconds, so 86,400 drips ÷ 4,000 = 21.6 L a day (said 'over twenty-one litres'), which is 2.4 nine-litre buckets (said 'more than two full buckets', drawn to scale with the third bucket 40% full); as a cross-check Tweed Shire Council gives 'About 30 litres a day for a dripping tap' and Unitywater '30-150 litres per day', so 21.6 L is on the modest side. 86,400 × 365 = 31,536,000 drips (said 'over thirty-one million') ÷ 4,000 = 7,884 L a year (said 'nearly eight thousand litres') = 7.884 m³ = 7.884 tonnes at 1 kg a litre (said 'almost eight tonnes', shown '≈ 7.9 tonnes'), drawn as a cube 1.99 m wide, to scale. Baths: Unitywater's water usage table (a guide) lists a bath as 'Half full 80 litres' and 'Full 140 litres'; other sources differ (CCW in the UK says a full bath uses 80 litres; Tweed says 50 to 150 litres depending on the water level), so the film states its figure on screen ('One full bath: 140 L'). 7,884 ÷ 140 = 56.3, said and shown as 'fifty-six full baths' (56 baths of 1.7 m × 0.75 m drawn and filled one by one while the cube drains); a year has 52 weeks, so 'more than one bath every week'. The drop is drawn about 1 cm across (a quarter-millilitre drop is about 8 mm). Narrated by Kokoro (no Gemini key in this run).",
+   "sources": [
+    "https://www.usgs.gov/water-science-school/science/water-qa-does-a-little-leak-my-house-really-waste-water",
+    "https://water.usgs.gov/edu/activity-drip.html",
+    "https://www.unitywater.com/residential/manage-your-water-usage/why-your-water-usage-may-be-higher/water-usage-table",
+    "https://www.tweed.nsw.gov.au/property-rates/water-wastewater/water-savings-restrictions/daily-water-use",
+    "https://www.ccw.org.uk/save-money-and-water/averagewateruse/"
+   ]
   }
  ]
 }

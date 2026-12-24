@@ -740,8 +740,8 @@
    "hook": "A tap in your house drips once a second. It looks like nothing. So how much water goes down the drain in a year? Work it out from the size of one drip",
    "setting": "A bathroom at night with one dripping tap and a glass under it, then the year's water stacked up as full bathtubs along the street outside",
    "the surprising true point": "One drip is a fraction of a millilitre, but there are more than thirty-one million seconds in a year, so a single slow drip adds up to thousands of litres: dozens of full baths (take the drip size from a water authority's own figures, such as the USGS drip calculator, and state it)",
-   "status": "making",
-   "claimed_at": "2026-12-25T03:25:00+11:00"
+   "status": "made",
+   "file": "sim-77-tap.mp4"
   },
   {
    "title": "How many times could one lightning bolt charge your phone?",
