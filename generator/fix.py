@@ -1121,6 +1121,29 @@ FIX = {
             ("The real answer? Three hundred and twenty dollars!", "reveal", "final", "The real answer? 320 US dollars!"),
             ("Caught on the line where it happened.", "explain", "result")] + OFFER,
     hook_caption="One wrong sign, and all the marks are gone? 😩", hashtags="#economics #economicsstudent #exchangerates"),
+ # problem: leaving study to the night before. subject: maths. The gradient of the line through (1, 2) and (4, 11): rise = 11 − 2 = 9,
+ # run = 4 − 1 = 3, gradient = 9 ÷ 3 = 3. wrong: rise and run swapped in the rush, 3 ÷ 9 = 0.33 (a line that climbs 9 for every 3 across
+ # cannot have a gradient under 1); the hint asks whether the rise is on top.
+ "maths-gradient-night-before": dict(tag="MATHS · GRADIENT", problem="leaving study to the night before", subject="maths",
+    q="A line passes through the points (1, 2) and (4, 11). Find the gradient of the line.",
+    lines=["gradient = rise ÷ run", "= 3 ÷ 9", "= 0.33"], wrong=1,
+    hint="Hint: is the rise on top?", fix="= 9 ÷ 3", final="= 3",
+    hook=Q3("Maths exam", "tomorrow.", "Rushing it?"), cover=("Maths exam", "tomorrow.", "Rushing it?"),
+    heads=dict(problem=("It's late.", "You rush the working."), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Fixed tonight:", "3, not 0.33.")),
+    script=[("Your maths exam is tomorrow. Rushing it?", "hook", "hook"),
+            ("A line runs through two points.", "explain", "q"),
+            ("It's late, so you rush the working.", "explain", "w0"),
+            ("And you get a gradient of zero point three three.", "explain", "w2", "And you get a gradient of 0.33."),
+            ("But the line climbs steeply. Something's off.", "explain", "doubt"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is the rise on top?", "explain", "hint"),
+            ("The rise is nine. The run is three.", "explain", "fix", "The rise is 9. The run is 3."),
+            ("The real gradient is three!", "reveal", "final", "The real gradient is 3!"),
+            ("You caught it tonight, before the exam.", "explain", "result")] + OFFER,
+    hook_caption="Maths exam tomorrow, and you're rushing it? 😬", hashtags="#maths #mathstudent #algebra"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration
