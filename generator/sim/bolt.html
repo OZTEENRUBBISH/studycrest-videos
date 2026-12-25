@@ -1,0 +1,229 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// One bolt of lightning hits the ground. How many times could it charge your phone?  Told as a problem being solved: a storm over a paddock
+// with one flash striking a lone tree (a typical flash: about 300 million volts and 30,000 amps, U.S. National Weather Service; energy 100 to
+// 30,000 MJ, typically 1,000 to 5,000 MJ, NOAA's Don MacGorman, so the film takes the low end of typical, 1 billion joules), the phone on the
+// bedside table (about 15 Wh = 15 x 3,600 = 54,000 J), the sum (1,000,000,000 / 54,000 = 18,518 charges; one a night = 50.7 years), then the
+// catch: the whole flash is over in under a second and heats the air in its channel to as much as 50,000 F (about 28,000 C), which makes the thunder.
+// Storm scene: NOT to scale (the cloud base is drawn about 25 m up; a real one is a kilometre or more). Bedroom: 1 unit = 1 m, true scale.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, mat, box, shadowAll, person, skyDome, overlay, capAt, proj, makePost } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/46.9/*END*/;
+const L = /*L*/[0.35, 2.329, 4.241, 5.859, 7.076, 9.824, 12.189, 13.661, 16.24, 17.364, 20.003, 22.237, 25.508, 27.698, 30.071, 32.137, 33.2, 35.522, 38.244, 40.426, 43.824]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[5.81, 7.02, "Start with<br><em>the lightning</em>."], [7.03, 9.71, "A typical flash is<br><em>three hundred million volts</em>."], [9.77, 12.08, "Its energy? Around<br><em>one billion joules</em>."], [12.14, 13.55, "And that's on<br><em>the low side</em>."], [13.61, 15.63, "A big one carries<br><em>thirty times more</em>."], [16.19, 17.3, "Now look at<br><em>your phone</em>."], [17.31, 19.89, "A full battery holds about<br><em>fifteen watt-hours</em>."], [19.95, 21.83, "That's <em>fifty-four<br>thousand joules</em>."], [22.19, 24.91, "So divide <em>one billion</em><br>by <em>fifty-four thousand</em>."], [25.46, 27.29, "Over <em>eighteen thousand</em><br>charges!"], [27.65, 29.86, "One charge a night?<br>That's <em>fifty years</em>."], [30.02, 31.43, "All from<br><em>a single flash</em>."], [32.09, 33.14, "But here's <em>the catch</em>."], [33.15, 35.41, "The whole flash is over<br>in <em>under a second</em>."], [35.47, 38.13, "It heats the air to<br><em>tens of thousands of degrees</em>."], [38.19, 39.92, "That sudden heat<br>makes <em>the thunder</em>."], [40.38, 43.31, "One flash. <em>Fifty years of charging.</em><br>Gone in a blink."]]/*END*/;
+const E_J = 1e9, WH = 15, CHARGE_J = WH * 3600, CHARGES = E_J / CHARGE_J, NIGHTS = Math.floor(CHARGES), YEARS = CHARGES / 365;
+if (CHARGE_J !== 54000 || NIGHTS !== 18518 || YEARS.toFixed(1) !== '50.7' || 30000e6 / E_J !== 30 || Math.round((50000 - 32) * 5 / 9 / 1000) !== 28) throw new Error('sum is wrong');
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const CLEAN = new URLSearchParams(location.search).get('clean') === '1';
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:800px;padding:24px 30px 22px;border-radius:26px;background:rgba(8,12,30,.82);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:8px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:45px;line-height:1.32;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.62);border-radius:26px;padding:14px 0 18px}
+  #title{background:rgba(8,12,30,.55);border-radius:30px;padding:18px 0 26px}
+  .lab{background:rgba(8,12,30,.74);border-radius:16px;padding:8px 18px 10px;text-align:center}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.8),rgba(8,12,30,.55) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}`; document.head.appendChild(st); }
+const mk = (id, html, cls) => { const d = document.createElement('div'); d.id = id; if (cls) d.className = cls; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const HERO = { skin: 0xe0ac7e, shirt: 0xf2c94c, pants: 0x1e3aa8, hair: 0x2b1b12, shorts: false, shoe: 0xf5f5f5 };
+
+// =====================================================  the bedroom (1 unit = 1 m)
+const world = new THREE.Scene(); world.background = new THREE.Color(0x0b0e1c);
+const cam = new THREE.PerspectiveCamera(50, W / H, 0.02, 60);
+const hemi = new THREE.HemisphereLight(0x9fb2e8, 0x3a3550, 1.0); world.add(hemi);
+const key = new THREE.DirectionalLight(0xffd9a0, 1.7); key.castShadow = true; key.shadow.mapSize.set(4096, 4096); world.add(key); world.add(key.target);
+const KD = V(0.35, 1, 0.55).normalize();
+function keyFit(c, r) { key.target.position.copy(c); key.position.copy(c).addScaledVector(KD, r * 3 + 8); Object.assign(key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: r * 6 + 20 }); key.shadow.camera.updateProjectionMatrix(); key.shadow.bias = -0.0004; key.shadow.normalBias = r * 0.004; }
+const nos = (m) => { m.castShadow = false; return m; };
+const cyl = (r1, r2, h, color, x, y, z, opt, n = 20) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, n), mat(color, opt)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; };
+// floor, walls, skirting
+world.add(nos(box(9, 0.1, 8, 0xa9825c, 0, -0.05, 0))); for (let i = -9; i <= 9; i++) world.add(nos(box(0.012, 0.004, 8, 0x8a6847, i * 0.45, 0.002, 0)));
+world.add(nos(box(9, 2.9, 0.1, 0x3f4f7e, 0, 1.45, -2.05))); world.add(nos(box(0.1, 2.9, 8, 0x384873, -2.65, 1.45, 0))); world.add(nos(box(0.1, 2.9, 8, 0x384873, 2.65, 1.45, 0)));
+world.add(nos(box(5.3, 0.1, 0.03, 0xe9e4d8, 0, 0.05, -1.99))); world.add(nos(box(0.03, 0.1, 8, 0xe9e4d8, -2.59, 0.05, 0)));
+{ const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.015, 40), mat(0xd9694f)); rug.position.set(-0.2, 0.008, 0.1); rug.receiveShadow = true; world.add(rug); const r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.017, 40), mat(0xf0d9a8)); r2.position.set(-0.2, 0.009, 0.1); r2.receiveShadow = true; world.add(r2); }
+// the window on the back wall: the sky outside, a moon or a sun, curtains
+const WIN = V(0.45, 1.55, -1.99); const glassM = new THREE.MeshBasicMaterial({ color: 0x1a2550 }); const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.15), glassM); glass.position.copy(WIN); world.add(glass);
+const orbM = new THREE.MeshBasicMaterial({ color: 0xf4f1dc }); const orb = new THREE.Mesh(new THREE.CircleGeometry(0.1, 28), orbM); world.add(orb);
+const starM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true }); { const R = rng(7); for (let i = 0; i < 26; i++) { const s = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.012), starM); s.position.set(WIN.x + (R() - 0.5) * 1.4, WIN.y + (R() - 0.5) * 1.05, WIN.z + 0.002); world.add(s); } }
+for (const [w, h, x, y] of [[1.62, 0.06, 0, 0.6], [1.62, 0.06, 0, -0.6], [0.06, 1.2, 0.78, 0], [0.06, 1.2, -0.78, 0], [0.035, 1.15, 0, 0], [1.5, 0.035, 0, 0]]) world.add(nos(box(w, h, 0.05, 0xf4f1ea, WIN.x + x, WIN.y + y, WIN.z + 0.02)));
+world.add(nos(box(1.8, 0.05, 0.16, 0xf4f1ea, WIN.x, WIN.y - 0.65, WIN.z + 0.07))); world.add(nos(box(2.2, 0.04, 0.04, 0x6b4a32, WIN.x, WIN.y + 0.78, WIN.z + 0.08)));
+for (const s of [-1, 1]) for (let i = 0; i < 4; i++) world.add(nos(box(0.085, 1.62, 0.05, i % 2 ? 0xd9694f : 0xc4573f, WIN.x + s * (0.82 + i * 0.085), WIN.y - 0.05, WIN.z + 0.07 + (i % 2) * 0.012)));
+// the bed, with you asleep in it
+const BED = V(-1.95, 0, -0.9);
+world.add(box(1.16, 0.3, 2.06, 0x6b4a32, BED.x, 0.15, BED.z)); world.add(box(1.08, 0.2, 2.0, 0xf4f1ea, BED.x, 0.4, BED.z)); world.add(box(1.2, 1.0, 0.08, 0x5a3d28, BED.x, 0.5, -1.96));
+world.add(box(0.72, 0.13, 0.42, 0xffffff, BED.x, 0.56, -1.68)); world.add(box(1.12, 0.16, 1.42, 0x2f56d6, BED.x, 0.53, BED.z + 0.28)); world.add(box(1.12, 0.165, 0.2, 0xe9eefc, BED.x, 0.531, BED.z - 0.42));
+const sleeper = new THREE.Group(); sleeper.add(box(0.26, 0.2, 0.28, HERO.skin, 0, 0, 0)); sleeper.add(box(0.28, 0.16, 0.12, HERO.hair, 0, 0.03, -0.12)); sleeper.add(box(0.5, 0.2, 0.9, 0x2a4fc8, 0, -0.02, 0.62)); sleeper.position.set(BED.x, 0.68, -1.62); shadowAll(sleeper); world.add(sleeper);
+// the bedside table: lamp, phone on charge, cable to the socket
+const TB = V(-1.02, 0.5, -1.7);
+world.add(box(0.56, 0.5, 0.46, 0x8a6847, TB.x, 0.25, TB.z)); world.add(box(0.6, 0.03, 0.5, 0x6b4a32, TB.x, 0.5, TB.z)); world.add(nos(box(0.46, 0.16, 0.012, 0x775a3d, TB.x, 0.34, TB.z + 0.232))); world.add(nos(box(0.07, 0.025, 0.03, 0xffd64a, TB.x, 0.34, TB.z + 0.245)));
+const TOP = 0.516;
+const lampShade = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.15, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe2a8, side: THREE.DoubleSide }));
+{ const lx = TB.x - 0.17, lz = TB.z - 0.1; world.add(cyl(0.06, 0.07, 0.025, 0x3a3f47, lx, TOP + 0.012, lz)); world.add(cyl(0.012, 0.012, 0.22, 0x3a3f47, lx, TOP + 0.13, lz)); lampShade.position.set(lx, TOP + 0.3, lz); world.add(lampShade); }
+const lampGlow = new THREE.PointLight(0xffc880, 0.5, 4, 2); lampGlow.position.set(TB.x - 0.17, TOP + 0.3, TB.z - 0.1); world.add(lampGlow);
+const PH = V(TB.x + 0.07, TOP, TB.z + 0.06), PW = 0.075, PL = 0.155;
+const phone = new THREE.Group(); phone.position.copy(PH); phone.rotation.y = 0.22; world.add(phone);
+phone.add(box(PW, 0.008, PL, 0x15171c, 0, 0.004, 0));
+const scr = document.createElement('canvas'); scr.width = 300; scr.height = 620; const sx = scr.getContext('2d'); const scrT = new THREE.CanvasTexture(scr); scrT.colorSpace = THREE.SRGBColorSpace; scrT.anisotropy = 8;
+{ const s = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.006, PL - 0.006), new THREE.MeshBasicMaterial({ map: scrT })); s.rotation.x = -Math.PI / 2; s.position.y = 0.0085; phone.add(s); }
+let scrK = ''; function screen(p, big) { const k = Math.round(p * 100) + '|' + big; if (k === scrK) return; scrK = k; const g = sx.createLinearGradient(0, 0, 0, 620); g.addColorStop(0, '#101a3c'); g.addColorStop(1, '#060a18'); sx.fillStyle = g; sx.fillRect(0, 0, 300, 620);
+  sx.strokeStyle = '#ffffff'; sx.lineWidth = 9; sx.lineJoin = 'round'; sx.strokeRect(70, 170, 160, 290); sx.fillStyle = '#ffffff'; sx.fillRect(118, 146, 64, 22);
+  const hgt = 270 * clamp(p); sx.fillStyle = p > 0.25 ? '#3ddc6a' : '#ffb020'; sx.fillRect(80, 450 - hgt, 140, hgt);
+  sx.fillStyle = '#ffd64a'; sx.beginPath(); sx.moveTo(165, 235); sx.lineTo(120, 325); sx.lineTo(150, 325); sx.lineTo(135, 395); sx.lineTo(182, 300); sx.lineTo(152, 300); sx.closePath(); sx.fill(); sx.strokeStyle = '#0a1020'; sx.lineWidth = 4; sx.stroke();
+  sx.fillStyle = '#ffffff'; sx.textAlign = 'center'; sx.font = '700 64px Inter, Arial'; sx.fillText(Math.round(p * 100) + '%', 150, 545); sx.font = '600 30px Inter, Arial'; sx.fillStyle = '#b9c8f0'; sx.fillText(big ? 'full = 15 Wh' : 'Charging', 150, 100); scrT.needsUpdate = true; }
+{ const a = phone.rotation.y, bx = PH.x + Math.sin(a) * (PL / 2 + 0.012), bz = PH.z + Math.cos(a) * (PL / 2 + 0.012); const plug = box(0.012, 0.006, 0.024, 0xf4f4f0, bx, TOP + 0.005, bz); plug.rotation.y = a; world.add(plug);
+  const pts = [V(bx + 0.004, TOP + 0.004, bz + 0.012), V(bx + 0.05, TOP + 0.004, bz + 0.07), V(TB.x + 0.24, TOP + 0.004, TB.z + 0.2), V(TB.x + 0.3, TOP - 0.02, TB.z + 0.05), V(TB.x + 0.34, 0.33, -1.9), V(TB.x + 0.36, 0.3, -1.97)];
+  const cb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.0022, 6), mat(0xf4f4f0)); cb.castShadow = true; world.add(cb);
+  world.add(nos(box(0.09, 0.13, 0.012, 0xf4f4f0, TB.x + 0.36, 0.3, -1.994))); world.add(box(0.04, 0.045, 0.03, 0xffffff, TB.x + 0.36, 0.3, -1.975)); }
+// the desk: kettle, laptop, books, chair
+const DK = V(1.75, 0.76, -1.62);
+world.add(box(1.4, 0.05, 0.66, 0xd9c7a3, DK.x, 0.735, DK.z)); for (const [a, b] of [[-0.64, -0.27], [0.64, -0.27], [-0.64, 0.27], [0.64, 0.27]]) world.add(box(0.05, 0.71, 0.05, 0x8a6847, DK.x + a, 0.355, DK.z + b));
+const KT = V(DK.x - 0.35, DK.y, DK.z + 0.02); const kettle = new THREE.Group(); kettle.position.copy(KT); world.add(kettle);
+{ kettle.add(cyl(0.085, 0.09, 0.02, 0x2a2d33, 0, 0.01, 0)); kettle.add(cyl(0.07, 0.085, 0.2, 0xcfd6de, 0, 0.12, 0, { metalness: 0.6, roughness: 0.3 })); kettle.add(cyl(0.05, 0.07, 0.025, 0x2a2d33, 0, 0.232, 0)); kettle.add(cyl(0.014, 0.014, 0.02, 0x2a2d33, 0, 0.255, 0));
+  const sp = box(0.05, 0.035, 0.04, 0xcfd6de, -0.085, 0.2, 0, { metalness: 0.6, roughness: 0.3 }); sp.rotation.z = 0.5; kettle.add(sp); kettle.add(box(0.022, 0.17, 0.03, 0x2a2d33, 0.115, 0.13, 0)); kettle.add(box(0.05, 0.022, 0.03, 0x2a2d33, 0.092, 0.21, 0)); kettle.add(box(0.05, 0.022, 0.03, 0x2a2d33, 0.092, 0.05, 0)); }
+const kLed = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.012), new THREE.MeshBasicMaterial({ color: 0x2255ff })); kLed.position.set(KT.x + 0.118, KT.y + 0.06, KT.z + 0.018); world.add(kLed);
+const steam = []; if (false) { const R = rng(12); for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.022, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false })); m.userData = { o: R(), dx: (R() - 0.5) * 0.06, dz: (R() - 0.5) * 0.06 }; world.add(m); steam.push(m); } }
+{ world.add(box(0.34, 0.016, 0.24, 0x9aa3ad, DK.x + 0.2, DK.y + 0.008, DK.z + 0.05)); const lid = box(0.34, 0.22, 0.012, 0x7d8794, DK.x + 0.2, DK.y + 0.115, DK.z - 0.08); lid.rotation.x = -0.25; world.add(lid);
+  let y = DK.y; for (const [c, w] of [[0x2f56d6, 0.24], [0xe2574c, 0.22], [0x2bb673, 0.25], [0xf2c94c, 0.2]]) { const b = box(w, 0.035, 0.17, c, DK.x + 0.55, y + 0.0175, DK.z - 0.1); b.rotation.y = (y * 37 % 1 - 0.5) * 0.5; world.add(b); y += 0.035; }
+  world.add(cyl(0.035, 0.03, 0.1, 0x34495e, DK.x - 0.05, DK.y + 0.05, DK.z - 0.2)); for (let i = 0; i < 3; i++) { const p = box(0.008, 0.15, 0.008, [0xe2574c, 0xf2c94c, 0x2f56d6][i], DK.x - 0.06 + i * 0.012, DK.y + 0.13, DK.z - 0.2); p.rotation.z = (i - 1) * 0.15; world.add(p); }
+  world.add(box(0.44, 0.05, 0.44, 0x34495e, DK.x + 0.15, 0.46, DK.z + 0.62)); world.add(box(0.44, 0.5, 0.05, 0x34495e, DK.x + 0.15, 0.74, DK.z + 0.84)); for (const [a, b] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) world.add(box(0.04, 0.44, 0.04, 0x2a2d33, DK.x + 0.15 + a, 0.22, DK.z + 0.62 + b)); }
+// shelf, posters and a clock on the walls
+{ world.add(box(1.1, 0.04, 0.2, 0x6b4a32, 1.85, 1.75, -1.9)); let x = 1.4; const R = rng(5); for (let i = 0; i < 9; i++) { const w = 0.04 + R() * 0.04, h = 0.2 + R() * 0.1; world.add(box(w, h, 0.15, [0x2f56d6, 0xe2574c, 0x2bb673, 0xf2c94c, 0x9b59b6, 0xf2994a][i % 6], x + w / 2, 1.77 + h / 2, -1.9)); x += w + 0.006; }
+  const g = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09, 1), mat(0x2f86c9)); g.position.set(2.25, 1.9, -1.9); g.castShadow = true; world.add(g); world.add(cyl(0.04, 0.05, 0.03, 0x6b4a32, 2.25, 1.785, -1.9));
+  world.add(nos(box(0.5, 0.7, 0.012, 0xf2c94c, -1.1, 1.6, -1.992))); world.add(nos(box(0.42, 0.3, 0.014, 0x2f56d6, -1.1, 1.72, -1.99))); world.add(nos(box(0.42, 0.05, 0.014, 0x34495e, -1.1, 1.46, -1.99))); world.add(nos(box(0.3, 0.05, 0.014, 0x34495e, -1.16, 1.37, -1.99)));
+  const cf = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.03, 30).rotateX(Math.PI / 2), mat(0xf4f1ea)); cf.position.set(-0.45, 2.2, -1.985); world.add(cf); const cr = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.014, 8, 30), mat(0x34495e)); cr.position.set(-0.45, 2.2, -1.97); world.add(cr); }
+const hHand = nos(box(0.016, 0.09, 0.006, 0x1a1d24, 0, 0.045, 0)), mHand = nos(box(0.011, 0.13, 0.006, 0x1a1d24, 0, 0.065, 0)); const hPiv = new THREE.Group(), mPiv = new THREE.Group(); hPiv.add(hHand); mPiv.add(mHand); for (const p of [hPiv, mPiv]) { p.position.set(-0.45, 2.2, -1.965); world.add(p); }
+const post = makePost(renderer, world, cam, { bloom: 0.32, bloomThreshold: 0.9, bloomRadius: 0.7, sat: 1.14, con: 1.05, warm: 0.02 });
+
+// =====================================================  the storm over the paddock (not to scale)
+const storm = new THREE.Scene(); storm.fog = new THREE.Fog(0x0a0f24, 60, 230);
+const sky = skyDome(0x05071a, 0x141b3c, 0x0a0f24); storm.add(sky);
+const scam = new THREE.PerspectiveCamera(50, W / H, 0.1, 1200);
+const sHemi = new THREE.HemisphereLight(0x6f80c8, 0x1c2c30, 1.5); storm.add(sHemi);
+const sMoon = new THREE.DirectionalLight(0x8fa4e0, 1.3); sMoon.position.set(-30, 50, 40); storm.add(sMoon);
+const flashL = new THREE.PointLight(0xcfd8ff, 0, 220, 1.2); flashL.position.set(5, 16, 6); flashL.castShadow = true; flashL.shadow.mapSize.set(2048, 2048); flashL.shadow.bias = -0.002; storm.add(flashL);
+const sAdd = (m) => { storm.add(m); return m; };
+const scyl = (r1, r2, h, color, x, y, z, n = 10, opt) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, n), mat(color, opt)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; };
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), mat(0x2e6448)); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; storm.add(g);
+  const R = rng(31);
+  for (let i = 0; i < 9; i++) { const h = new THREE.Mesh(new THREE.IcosahedronGeometry(40 + R() * 30, 1), mat(i % 2 ? 0x1b3b33 : 0x183430)); h.position.set(-200 + i * 50 + R() * 20, -22, -120 - R() * 50); h.scale.y = 0.5 + R() * 0.25; storm.add(h); }
+  for (let i = 0; i < 260; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3 + R() * 0.35, 4), mat(i % 3 ? 0x2f6a45 : 0x3b7a4d)); t.position.set((R() - 0.5) * 60, 0.15, 38 - R() * 75); storm.add(t); }
+  // a wire fence running across the paddock
+  for (let i = -14; i <= 14; i++) { sAdd(box(0.16, 1.3, 0.16, 0x6b5238, i * 3.2, 0.65, 14 + i * 0.25)); }
+  for (const y of [0.45, 0.85, 1.2]) { const w = box(92, 0.03, 0.03, 0x9aa3ad, 0, y, 14); w.rotation.y = -Math.atan2(0.25, 3.2); w.castShadow = false; storm.add(w); }
+  // hay bales, a trough, a puddle
+  for (const [x, z, r] of [[-7, 20, 0.3], [-4.6, 22, -0.2], [-9.5, 24, 0.8], [11, 25, 0.5]]) { const b = scyl(0.75, 0.75, 1.3, 0xd9b95c, x, 0.75, z, 14); b.rotation.z = Math.PI / 2; b.rotation.y = r; storm.add(b); }
+  sAdd(box(2.2, 0.5, 0.7, 0x7d8794, -1.5, 0.3, 9)); sAdd(box(2.0, 0.06, 0.5, 0x4f8fd0, -1.5, 0.55, 9));
+  const pud = new THREE.Mesh(new THREE.CircleGeometry(2.4, 24), new THREE.MeshStandardMaterial({ color: 0x1a2a4a, metalness: 0.9, roughness: 0.15 })); pud.rotation.x = -Math.PI / 2; pud.position.set(1.5, 0.02, 24); pud.scale.set(1.6, 1, 1); storm.add(pud);
+  // the farmhouse with its lights on, a shed and a water tank
+  const HX = -8.5, HZ = -10; sAdd(box(9, 3.4, 6, 0xe9e2d2, HX, 1.7, HZ)); const roof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 2.6, 4), mat(0x8a3a30)); roof.position.set(HX, 4.7, HZ); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 0.75); roof.castShadow = true; storm.add(roof);
+  sAdd(box(0.8, 1.6, 0.8, 0x7a5a4c, HX + 2.6, 5.2, HZ)); sAdd(box(1.1, 2.1, 0.1, 0x5a3d28, HX - 0.4, 1.05, HZ + 3.02));
+  for (const dx of [-3, 2.4]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.2), new THREE.MeshBasicMaterial({ color: 0xffd98a })); w.position.set(HX + dx, 1.9, HZ + 3.02); storm.add(w); sAdd(box(1.7, 0.1, 0.1, 0xf4f1ea, HX + dx, 1.25, HZ + 3.05)); sAdd(box(0.08, 1.2, 0.06, 0xf4f1ea, HX + dx, 1.9, HZ + 3.04)); }
+  const wl = new THREE.PointLight(0xffc880, 1.6, 16, 2); wl.position.set(HX, 2, HZ + 5); storm.add(wl);
+  sAdd(box(5, 2.6, 4, 0x8a8f98, -21, 1.3, -4)); sAdd(box(5.4, 0.2, 4.4, 0x5d6672, -21, 2.7, -4)); sAdd(scyl(1.6, 1.6, 2.6, 0x9aa3ad, -15.5, 1.3, -6, 16));
+  // distant trees and a windmill
+  for (let i = 0; i < 16; i++) { const x = -60 + i * 8 + R() * 4, z = -40 - R() * 30, h = 5 + R() * 4; storm.add(scyl(0.3, 0.4, h * 0.5, 0x4a3626, x, h * 0.25, z, 6)); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(h * 0.38, 1), mat(0x1f5236)); c.position.set(x, h * 0.72, z); storm.add(c); }
+  sAdd(box(0.25, 9, 0.25, 0x8a8f98, 17, 4.5, -14)); sAdd(box(0.25, 9, 0.25, 0x8a8f98, 18.2, 4.5, -14)); }
+const mill = new THREE.Group(); mill.position.set(17.6, 9.3, -13.7); for (let i = 0; i < 8; i++) { const b = box(0.35, 1.6, 0.04, 0xcfd6de, 0, 0.9, 0); const p = new THREE.Group(); p.add(b); p.rotation.z = i / 8 * Math.PI * 2; mill.add(p); } storm.add(mill);
+// the lone tree that takes the strike
+const TREE = V(5, 0, 0), TOPY = 7.4;
+{ sAdd(scyl(0.3, 0.48, 4.6, 0x5a4230, TREE.x, 2.3, TREE.z, 8)); const R = rng(9); for (const [dx, dy, dz, r] of [[0, 5.6, 0, 2.3], [-1.5, 4.9, 0.4, 1.6], [1.5, 5.1, -0.3, 1.7], [0.3, 6.5, 0.2, 1.5], [-0.5, 5.2, -1.2, 1.5]]) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat(R() < 0.5 ? 0x2c7a48 : 0x256b3f)); c.position.set(TREE.x + dx, dy, TREE.z + dz); c.castShadow = true; c.receiveShadow = true; storm.add(c); }
+  const br = scyl(0.1, 0.16, 2.2, 0x5a4230, TREE.x + 0.9, 3.9, TREE.z, 6); br.rotation.z = -0.9; storm.add(br); }
+// storm clouds: a dark deck with lumps hanging under it
+const cloudM = new THREE.MeshLambertMaterial({ color: 0x4a5272, flatShading: true, emissive: 0x1a2040, emissiveIntensity: 1 }); const clouds = [];
+{ const R = rng(44); for (let i = 0; i < 46; i++) { const s = 5 + R() * 6, m = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), cloudM); m.position.set((R() - 0.5) * 110, 30 + R() * 7 + (R() < 0.3 ? -2 : 0), -45 + R() * 70); m.scale.y = 0.5; m.userData = { x: m.position.x, v: 0.25 + R() * 0.4 }; storm.add(m); clouds.push(m); } }
+// rain
+const RAIN = 900, rainM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.02, 0.9, 0.02), new THREE.MeshBasicMaterial({ color: 0x9fb4e8, transparent: true, opacity: 0.35, depthWrite: false }), RAIN); rainM.frustumCulled = false; storm.add(rainM);
+const rainP = []; { const R = rng(5); for (let i = 0; i < RAIN; i++) rainP.push([(R() - 0.5) * 60, R() * 34, 26 - R() * 50, 17 + R() * 8]); } const _m4 = new THREE.Matrix4();
+// the lightning: a jagged channel from the cloud to the top of the tree, with branches
+const boltCore = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, toneMapped: false }), boltGlow = new THREE.MeshBasicMaterial({ color: 0x8f9cff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+const bolt = new THREE.Group(); storm.add(bolt); const MID = V(5.4, 17, 0);
+{ const R = rng(1234); const path = (a, b, n, j) => { const p = [a.clone()]; for (let i = 1; i < n; i++) { const q = a.clone().lerp(b, i / n); q.x += (R() - 0.5) * j; q.z += (R() - 0.5) * j * 0.6; q.y += (R() - 0.5) * j * 0.25; p.push(q); } p.push(b.clone()); return p; };
+  const tube = (p, r) => { for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], d = b.clone().sub(a), len = d.length(); for (const [mm, rr] of [[boltCore, r], [boltGlow, r * 4.5]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, len + rr, 6), mm); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); bolt.add(m); } } };
+  const main = path(V(7.5, 31, -1), V(TREE.x + 0.3, TOPY, TREE.z), 16, 3.2); tube(main, 0.13);
+  for (const [k, ex, ey, n] of [[4, -6, 19, 7], [7, 6.5, 13.5, 6], [10, -3.5, 10.5, 5], [2, 7, 24, 4]]) tube(path(main[k], V(main[k].x + ex, ey, main[k].z + (R() - 0.5) * 4), n, 1.8), 0.055); }
+const topGlow = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 1), new THREE.MeshBasicMaterial({ color: 0xfff2c8, transparent: true, toneMapped: false })); topGlow.position.set(TREE.x + 0.3, TOPY, TREE.z); storm.add(topGlow);
+const rings = []; for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 6, 64), new THREE.MeshBasicMaterial({ color: 0xcfe0ff, transparent: true, depthWrite: false, toneMapped: false })); r.position.copy(MID); storm.add(r); rings.push(r); }
+const spost = makePost(renderer, storm, scam, { bloom: 0.5, bloomThreshold: 0.86, bloomRadius: 0.7, sat: 1.16, con: 1.07, warm: -0.02 });
+
+// =====================================================  timeline
+const T = { det: L[3] - 0.3, phone: L[8] - 0.3, sum: L[11] - 0.3, catch_: L[15] - 0.3, fin: L[19] - 0.3, end: L[20] - 0.25 };
+const S1 = 0.45, S2 = T.det + 0.35, S3 = L[16] + 0.3, S4 = L[19] + 0.25;      // the four times the flash is shown
+function camPath(cam, keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); return l; }
+const flick = (t, s, d) => t < s || t > s + d ? 0 : (() => { const u = (t - s) / d; return u < 0.18 ? 1 : u < 0.3 ? 0.25 : u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4; })();
+const NIGHT = new THREE.Color(0x16224e), DAYC = new THREE.Color(0x8fd0ff), DUSK = new THREE.Color(0xff9a5c), _c = new THREE.Color(), HOT = new THREE.Color(0xff8a3a), WHITE = new THREE.Color(0xffffff);
+let S = { n: 0, shot: '', bolt: 0 };
+function frame(t) {
+  const shot = t < T.phone ? 'storm' : t < T.sum ? 'bat' : t < T.catch_ ? 'year' : t < T.fin ? 'twist' : 'fin'; S.shot = shot;
+  if (shot === 'storm' || shot === 'twist' || shot === 'fin') {
+    // the flash: a quick flicker for a live strike; held still ("frozen") while its numbers are read out
+    let a = 0, heat = 0;
+    if (shot === 'storm') a = t < T.det ? flick(t, S1, 0.75) : Math.max(flick(t, S2, 0.5), 0.82 * seg(t, S2 + 0.3, S2 + 0.6));
+    else if (shot === 'twist') { a = flick(t, S3, 0.45); heat = t > S3 + 0.3 ? 1 - seg(t, S3 + 0.3, L[18] + 0.6) : 0; }
+    else a = flick(t, S4, 0.7);
+    S.bolt = a; const vis = Math.max(a, heat * 0.55); bolt.visible = vis > 0.01; boltCore.opacity = clamp(vis * 1.2); boltCore.color.copy(WHITE).lerp(HOT, a > 0.3 ? 0 : heat > 0 ? 0.85 : 0); boltGlow.opacity = 0.22 * a + 0.16 * heat; boltGlow.color.set(0x8f9cff).lerp(HOT, a > 0.3 ? 0 : heat > 0 ? 1 : 0);
+    topGlow.material.opacity = clamp(a + heat * 0.6); topGlow.scale.setScalar(0.5 + a * 0.5);
+    flashL.intensity = a * 420; sHemi.intensity = 1.5 + a * 0.9; cloudM.emissive.set(0x1a2040).lerp(_c.set(0x8a94e0), a * 0.55); sky.material.uniforms.mid.value.set(0x141b3c).lerp(_c.set(0x3a4690), a * 0.7); sky.material.uniforms.top.value.set(0x05071a).lerp(_c.set(0x2a3270), a * 0.8);
+    // thunder: rings of pressure spreading from the hot channel
+    rings.forEach((r, i) => { const u = shot === 'twist' ? seg(t, L[18] - 0.1 + i * 0.5, L[18] + 1.7 + i * 0.5) : 0; r.visible = u > 0 && u < 1 && !CLEAN; r.scale.setScalar(1 + u * 16); r.material.opacity = 0.45 * (1 - u); });
+    clouds.forEach(m => { m.position.x = m.userData.x + t * m.userData.v; });
+    for (let i = 0; i < RAIN; i++) { const p = rainP[i]; let y = (p[1] - t * p[3]) % 34; if (y < 0) y += 34; _m4.makeTranslation(p[0] - y * 0.06, y, p[2]); rainM.setMatrixAt(i, _m4); } rainM.instanceMatrix.needsUpdate = true;
+    mill.rotation.z = t * 2.4;
+    if (shot === 'storm') camPath(scam, [[0, V(0, 1.6, 52), V(0, 7.2, 0), 50], [T.det, V(0.4, 1.6, 49), V(0.4, 7.2, 0), 50], [T.phone, V(1.4, 1.7, 43), V(1.4, 7.4, 0), 50]], t);
+    else if (shot === 'twist') camPath(scam, [[T.catch_, V(-1.5, 1.6, 47), V(0.6, 7.3, 0), 50], [T.fin, V(0.5, 1.6, 43), V(1.2, 7.3, 0), 50]], t);
+    else camPath(scam, [[T.fin, V(0, 1.6, 50), V(0, 7.2, 0), 50], [DUR, V(0, 1.7, 56), V(0, 7.6, 0), 50]], t);
+    scam.updateProjectionMatrix(); spost.render(); return;
+  }
+  // the nights: 18,518 of them counted while day and night flick past the window
+  const yu = easeIO(seg(t, L[12] + 0.2, L[14] - 0.3)); S.n = shot === 'year' ? Math.round(NIGHTS * yu) : 0; const cyc = yu * 14; const day = shot === 'year' && yu > 0 && yu < 1 ? smooth(0.5 - 0.5 * Math.cos(cyc * Math.PI * 2)) : 0;
+  _c.copy(NIGHT).lerp(DUSK, clamp(1 - Math.abs(day - 0.35) / 0.3) * 0.7).lerp(DAYC, smooth(seg(day, 0.35, 0.9))); glassM.color.copy(_c); starM.opacity = 1 - seg(day, 0.05, 0.3);
+  const ang = shot === 'year' ? cyc * Math.PI * 2 : 0.6 + t * 0.004; orb.position.set(WIN.x + 0.42 * Math.cos(ang * 0.5 + 0.4), WIN.y + 0.2 + 0.2 * Math.sin(ang * 0.5 + 0.4), WIN.z + 0.004); orbM.color.set(day > 0.5 ? 0xfff3b0 : 0xf4f1dc); orb.scale.setScalar(day > 0.5 ? 1.25 : 1);
+  hemi.intensity = lerp(1.0, 2.3, day); hemi.color.set(0x9fb2e8).lerp(_c.set(0xffffff), day); key.intensity = lerp(1.7, 2.6, day); key.color.set(0xffd9a0).lerp(_c.set(0xfff6e6), day);
+  lampShade.material.color.set(0xffe2a8).lerp(_c.set(0x9a8f7a), day); lampGlow.intensity = lerp(0.5, 0, day);
+  let p = 1; if (shot === 'bat') p = easeIO(seg(t, L[9] + 0.2, L[9] + 1.9)); else if (shot === 'year') p = yu >= 1 || yu <= 0 ? 1 : (cyc % 1); S.wh = Math.round(WH * p); screen(p, true);
+  hPiv.rotation.z = -23.7 / 12 * Math.PI * 2; mPiv.rotation.z = -0.7 * Math.PI * 2;
+  if (shot === 'bat') { keyFit(V(PH.x, TOP, PH.z), 0.5); camPath(cam, [[T.phone, V(PH.x + 0.13, TOP + 0.47, PH.z + 0.36), V(PH.x + 0.005, TOP, PH.z - 0.005), 34], [T.sum, V(PH.x + 0.11, TOP + 0.42, PH.z + 0.32), V(PH.x + 0.005, TOP, PH.z - 0.005), 34]], t); }
+  else { keyFit(V(-0.3, 0.5, -0.9), 3.4); camPath(cam, [[T.sum, V(0.9, 1.35, 2.5), V(-0.55, 1.0, -1.7), 50], [T.catch_, V(0.6, 1.3, 2.1), V(-0.55, 1.0, -1.7), 50]], t); }
+  cam.updateProjectionMatrix(); post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b));
+  const ta = t < T.det - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, T.det - 0.5, T.det - 0.1)) : 0;
+  O.set(O.title, 'One bolt of <em>lightning</em>.<br>How many times<br>could it <em>charge<br>your phone</em>?'); O.show(O.title, ta); O.title.style.top = '400px'; O.title.style.fontSize = '78px'; O.title.style.left = '70px'; O.title.style.width = '840px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0;
+  if (t >= T.det + 0.3 && t < T.phone) { chip = 'One flash, frozen · not to scale'; cha = win(T.det + 0.3, T.phone); }
+  else if (t >= T.phone + 0.3 && t < L[10] - 0.3) { chip = 'A typical phone battery'; cha = win(T.phone + 0.3, L[10] - 0.3); }
+  else if (t >= T.catch_ + 0.3 && t < T.fin) { chip = 'Storm not to scale'; cha = win(T.catch_ + 0.3, T.fin); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-45px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '27px'; O.chip.firstChild.style.letterSpacing = '2.5px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0; calc.style.top = '400px';
+  if (t >= L[10] - 0.2 && t < T.sum) { ca2 = win(L[10] - 0.2, T.sum); html = '<div class="h">Step 1 · one full charge</div>' + row(seg(t, L[10] - 0.1, L[10] + 0.2), '15 Wh × 3,600 J <i>in a watt-hour</i>') + row(seg(t, L[10] + 0.5, L[10] + 0.8), '= <b>54,000 J</b>'); }
+  else if (t >= L[11] + 0.2 && t < T.catch_) { ca2 = win(L[11] + 0.2, T.catch_); html = '<div class="h">Step 2 · how many charges</div>' + row(seg(t, L[11] + 0.5, L[11] + 0.8), '1,000,000,000 J ÷ 54,000 J') + row(seg(t, L[12] + 0.1, L[12] + 0.35), '≈ <b>18,518</b> full charges') + row(seg(t, L[13] + 1.2, L[13] + 1.5), '÷ 365 <i>nights</i> ≈ <b>50.7 years</b>'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '430px';
+  if (t >= L[4] + 0.1 && t < L[5] - 0.1) { O.hudSet('A typical flash', '300 million V', 'and about 30,000 amps\nU.S. National Weather Service'); ha = win(L[4] + 0.1, L[5] - 0.1); }
+  else if (t >= L[5] + 0.3 && t < L[7] - 0.1) { O.hudSet('Energy of one flash', '≈ 1 billion J', 'typical: 1 to 5 billion joules\nNOAA scientist\'s estimate'); ha = win(L[5] + 0.3, L[7] - 0.1); }
+  else if (t >= L[7] + 0.2 && t < T.phone) { O.hudSet('A big flash', '30 billion J', 'the top of the range:\nthirty times more'); ha = win(L[7] + 0.2, T.phone); }
+  else if (t >= L[9] + 0.1 && t < L[10] - 0.3) { O.hudSet('Phone battery', S.wh + ' Wh', 'about 15 watt-hours\nwhen it is full'); ha = win(L[9] + 0.1, L[10] - 0.3); }
+  else if (t >= L[12] + 0.5 && t < T.catch_) { O.hudSet('One charge a night', 'Night ' + fmt(S.n), (S.n / 365).toFixed(1) + ' years of nights'); ha = win(L[12] + 0.5, T.catch_); O.hud.style.top = '700px'; }
+  else if (t >= L[16] + 0.2 && t < L[17] - 0.1) { O.hudSet('The whole flash', 'under 1 s', 'a fraction of a second,\nthen it is gone'); ha = win(L[16] + 0.2, L[17] - 0.1); }
+  else if (t >= L[17] + 0.2 && t < L[18] - 0.1) { O.hudSet('Air in the channel, up to', '28,000 °C', 'that is 50,000 °F\nU.S. National Weather Service'); ha = win(L[17] + 0.2, L[18] - 0.1); }
+  else if (t >= L[18] + 0.2 && t < T.fin) { O.hudSet('Thunder', 'Boom', 'the heated air\nbursting outward'); ha = win(L[18] + 0.2, T.fin); }
+  else if (t >= T.fin + 0.3 && t < T.end) { O.hudSet('One flash of lightning', '18,518 charges', '1 billion J ÷ 54,000 J\n≈ 50 years of nights'); ha = win(T.fin + 0.3, T.end); }
+  O.show(O.hud, ha);
+  let lab = ''; const Lb = (v, c, dx, dy, a, html, w, ymin = 300, ymax = 1235) => { const q = proj(v, c); const x = clamp(q[0] + dx, 40, 930 - w), y = clamp(q[1] + dy, ymin, ymax); return `<div class="lab" style="left:${Math.round(x)}px;top:${Math.round(y)}px;width:${w}px;opacity:${clamp(a).toFixed(3)}">${html}</div>`; };
+  if (t >= L[12] + 0.6 && t < T.catch_) { const a = win(L[12] + 0.6, T.catch_); lab += Lb(PH, cam, -120, -150, a, 'Phone on charge', 300, 1000, 1235); }
+  if (O.labels._h !== lab) { O.labels._h = lab; O.labels.innerHTML = lab; }
+  let fl = 0; for (const [a, dd, k] of [[S1, 0.3, 0.55], [T.det, 0.3, 0.5], [T.phone, 0.3, 0.5], [T.sum, 0.3, 0.5], [L[12] + 0.2, 0.25, 0.3], [T.catch_, 0.3, 0.5], [S3, 0.25, 0.5], [T.fin, 0.3, 0.4], [S4, 0.25, 0.4]]) if (t >= a - 0.06 && t < a + dd) fl = Math.max(fl, t < a ? seg(t, a - 0.06, a) * k : (1 - seg(t, a, a + dd)) * k);
+  O.flash.style.background = `rgba(255,255,255,${CLEAN ? 0 : fl})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

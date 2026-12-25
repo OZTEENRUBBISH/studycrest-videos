@@ -749,8 +749,8 @@
    "hook": "One bolt of lightning hits the ground. If you could catch all of its energy, how many times could it charge your phone? Work it out",
    "setting": "A stormy paddock with a single bolt striking a lone tree, then a phone on a bedside table and a counter of full charges running up",
    "the surprising true point": "A bolt carries about a billion joules by the weather services' figures, and a phone battery holds only tens of thousands, so one strike is thousands of charges, years of them, yet it is delivered in a fraction of a second, which is why nobody can store it (check the bolt's energy and the battery's size against official sources and say 'around')",
-   "status": "making",
-   "claimed_at": "2026-12-26T01:20:00+11:00"
+   "status": "made",
+   "file": "sim-78-bolt.mp4"
   }
  ]
 }
