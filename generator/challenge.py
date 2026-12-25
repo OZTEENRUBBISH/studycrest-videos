@@ -437,6 +437,15 @@ CH = {
     fix_say="Fix it, and the z-score is three.", fix_show="Fix it, and the z-score is 3.",
     result=["*3*,", "not 16."],
     hook_caption="Your teacher would take marks here. Where?", hashtags="#statistics #statisticsstudent #maths #datascience"),
+ # Current ratio = current assets ÷ current liabilities = 50,000 ÷ 20,000 = 2.5. Wrong: 20,000 ÷ 50,000 = 0.4 (the two swapped).
+ "accounting-current-ratio": dict(tag="ACCOUNTING · CURRENT RATIO", hook="one-slip",
+    q="Current assets are $50,000 and current liabilities are $20,000. Find the current ratio.",
+    lines=["ratio = assets ÷ liabilities", "= 20,000 ÷ 50,000", "= 0.4"], wrong=1,
+    hint="Assets go on top: 50,000 ÷ 20,000", fix="= 50,000 ÷ 20,000", final="= 2.5",
+    why="You divide the assets by the liabilities.", why_show="You divide the assets by the liabilities.",
+    fix_say="Fix it, and the ratio is two point five.", fix_show="Fix it, and the ratio is 2.5.",
+    result=["*2.5*,", "not 0.4."],
+    hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#accounting #accountingstudent #business #commerce"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
