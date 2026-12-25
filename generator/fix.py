@@ -1144,6 +1144,28 @@ FIX = {
             ("The real gradient is three!", "reveal", "final", "The real gradient is 3!"),
             ("You caught it tonight, before the exam.", "explain", "result")] + OFFER,
     hook_caption="Maths exam tomorrow, and you're rushing it? 😬", hashtags="#maths #mathstudent #algebra"),
+ # problem: not knowing why an answer is wrong. subject: accounting. A $220 price includes 10% GST: 220 x 0.10 = 22 (wrong: 10% of the price that
+ # already has the GST in it); the price before GST is 200, the GST is 20, 200 + 20 = 220, so GST = 220 / 11 = 20.
+ "accounting-gst-included": dict(tag="ACCOUNTING · GST", problem="not knowing why an answer is wrong", subject="accounting",
+    q="A price of $220 includes 10% GST. How much of the $220 is GST?",
+    lines=["price = before GST + GST", "GST = 220 × 0.10", "= $22"], wrong=1,
+    hint="Hint: does $220 include the GST?", fix="GST = 220 ÷ 11", final="= $20",
+    hook=Q3("Wrong answer.", "And you can't", "see why?"), cover=("Wrong answer.", "And you can't", "see why?"),
+    heads=dict(problem=("The answer key says $20.", "So where's the mistake?"), check=("StudyCrest checks", "every line you write."),
+               flag=("Flagged:", "line 2."), result=("Now you know why:", "$20, not $22.")),
+    script=[("Wrong answer, and you can't see why?", "hook", "hook"),
+            ("The price is two hundred and twenty dollars.", "explain", "q", "The price is $220."),
+            ("It includes ten percent tax, so you multiply.", "explain", "w0", "It includes 10% tax, so you multiply."),
+            ("And you get twenty-two dollars of tax.", "explain", "w2", "And you get $22 of tax."),
+            ("The answer key says twenty. But why?", "explain", "doubt", "The answer key says 20. But why?"),
+            ("Now every line gets checked by StudyCrest.", "explain", "scan"),
+            ("Line one, the formula. Tick!", "explain", "tick"),
+            ("Line two gets a flag!", "explain", "flag"),
+            ("The hint asks, is the tax already in there?", "explain", "hint"),
+            ("So you divide the price by eleven.", "explain", "fix", "So you divide the price by 11."),
+            ("The real answer? Twenty dollars!", "reveal", "final", "The real answer? $20!"),
+            ("Now you know which line went wrong.", "explain", "result")] + OFFER,
+    hook_caption="Wrong answer, and you can't see why? 🤔", hashtags="#accounting #accountingstudent #gst"),
 }
 
 # ---------------------------------------------------------------- timeline from the narration

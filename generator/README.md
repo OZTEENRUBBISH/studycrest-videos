@@ -296,7 +296,8 @@ why an answer is wrong: the answer key disagrees, the check flags the line and t
 `engineering-strain-night-before` (leaving study to the night before: exam tomorrow and rushing, a 1 mm stretch of a 2 m steel rod left in millimetres in strain = extension ÷ length, 0.5 where the answer is 0.0005, the hint asks whether the extension is in metres; 24 Dec 2026),
 `nursing-daily-dose` (not knowing why an answer is wrong: a child's daily dose of 30 mg per kg × 20 kg multiplied by the 3 doses instead of divided, 1,800 mg where the answer key says 200 mg, the hint asks whether it is shared between the 3 doses; 25 Dec 2026),
 `economics-exchange-rate` (silly slips: A$400 divided by the exchange rate of 0.80 instead of multiplied, US$500 where the answer is US$320, the hint asks times the rate or divided; 25 Dec 2026),
-`maths-gradient-night-before` (leaving study to the night before: exam tomorrow and rushing, rise and run swapped in the gradient of the line through (1, 2) and (4, 11), 0.33 where the answer is 3, the hint asks whether the rise is on top; 26 Dec 2026).
+`maths-gradient-night-before` (leaving study to the night before: exam tomorrow and rushing, rise and run swapped in the gradient of the line through (1, 2) and (4, 11), 0.33 where the answer is 3, the hint asks whether the rise is on top; 26 Dec 2026),
+`accounting-gst-included` (not knowing why an answer is wrong: 10% GST taken off a $220 price that already includes it, $22 where the answer key says $20, the hint asks whether $220 includes the GST; 26 Dec 2026).
 
 ## Challenge reels (`challenge.py`): every new Instagram reel from 9 Dec 2026
 
