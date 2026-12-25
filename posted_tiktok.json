@@ -860,5 +860,11 @@
    "buffer_post_id": "6b2d4c5f7d6a8c0c227e0563"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "maths-gradient-night-before",
+   "status": "making",
+   "claimed_at": "2026-12-26T01:20:00+11:00"
+  }
+ ]
 }
