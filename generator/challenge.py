@@ -446,6 +446,15 @@ CH = {
     fix_say="Fix it, and the ratio is two point five.", fix_show="Fix it, and the ratio is 2.5.",
     result=["*2.5*,", "not 0.4."],
     hook_caption="One slip, and the marks are gone. Can you spot it in 3 seconds?", hashtags="#accounting #accountingstudent #business #commerce"),
+ # Gradient = rise ÷ run = (11 − 3) ÷ (4 − 2) = 8 ÷ 2 = 4. Wrong: 2 ÷ 8 = 0.25 (the rise and the run swapped).
+ "maths-gradient": dict(tag="MATHS · GRADIENT", hook="one-line",
+    q="A line passes through (2, 3) and (4, 11). Find its gradient.",
+    lines=["m = rise ÷ run", "= 2 ÷ 8", "= 0.25"], wrong=1,
+    hint="Rise is 11 − 3 = 8, run is 4 − 2 = 2", fix="= 8 ÷ 2", final="= 4",
+    why="The rise goes on top, not the run.", why_show="The rise goes on top, not the run.",
+    fix_say="Fix it, and the gradient is four.", fix_show="Fix it, and the gradient is 4.",
+    result=["*4*,", "not 0.25."],
+    hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#maths #mathsstudent #algebra #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
