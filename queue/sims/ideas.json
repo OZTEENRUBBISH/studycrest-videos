@@ -380,8 +380,8 @@
    "setting": "A city square with a tennis court and office buildings for scale, then the Earth cut away to show where the rest of the gold is",
    "hook": "What if all the gold ever mined were melted into one cube?",
    "the surprising true point": "It would be far smaller than people expect: a single cube only about as wide as a tennis court is long, because gold is so dense, and most of the planet's gold sank to the core long ago",
-   "status": "making",
-   "claimed_at": "2026-12-26T03:20:00+11:00"
+   "status": "made",
+   "file": "sim-79-gold.mp4"
   },
   {
    "title": "What if you dropped your phone from the space station?",
@@ -752,6 +752,22 @@
    "the surprising true point": "A bolt carries about a billion joules by the weather services' figures, and a phone battery holds only tens of thousands, so one strike is thousands of charges, years of them, yet it is delivered in a fraction of a second, which is why nobody can store it (check the bolt's energy and the battery's size against official sources and say 'around')",
    "status": "made",
    "file": "sim-78-bolt.mp4"
+  },
+  {
+   "title": "The Moon is drifting away. How far has it moved since you were born?",
+   "kind": "what-if",
+   "hook": "The Moon is slowly drifting away from the Earth. How far has it moved since the day you were born? Work it out",
+   "setting": "A beach at night with the full Moon over the sea and a laser beam going up to it, then a ruler beside a fifteen-year-old showing the distance",
+   "the surprising true point": "The Moon moves away by about 3.8 centimetres a year, measured by bouncing lasers off mirrors the Apollo crews left there, about the speed your fingernails grow: in fifteen years that is only about 57 centimetres, less than one step (take the rate from NASA and check the sum when the video is made)",
+   "status": "planned"
+  },
+  {
+   "title": "How much of you is water?",
+   "kind": "what-if",
+   "hook": "Your body is mostly water. If you poured it all out into bottles, how many would you fill? Work it out",
+   "setting": "A kitchen bench with a row of two-litre bottles filling up one by one beside a person on the bathroom scales",
+   "the surprising true point": "About 60 percent of an adult's body is water by the U.S. Geological Survey's figure, so a 70 kg person carries about 42 litres, twenty-one two-litre bottles, and loses and replaces a couple of litres of it every day (take the percentage from an official source and say 'about' when the video is made)",
+   "status": "planned"
   }
  ]
 }

@@ -1,0 +1,203 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head><body><div id="stage"></div>
+<script type="module">
+// All the gold ever mined, melted into one cube. How big is it?  Told as a problem being solved (1 unit = 1 m).
+// World Gold Council (page dated 3 Nov 2026): around 222,600 tonnes mined throughout history, around two-thirds since 1950; the cube "would only
+// measure around 22.6 metres on each side". Density of gold 19.3 g/cm3 (Royal Society of Chemistry) = 19.3 tonnes per cubic metre.
+// 222,600 / 19.3 = 11,534 m3; cube root = 22.59 m (drawn to scale). A tennis court is 23.77 m long and 10.97 m wide (ITF), drawn to scale.
+// The twist: more than 99 percent of Earth's gold is in the core, enough to coat the surface about half a metre deep (B. Wood, Macquarie University).
+// Earth's layers are drawn to scale: radius 6,371 km, outer core 3,480 km, inner core 1,220 km.
+import { THREE, clamp, lerp, seg, smooth, easeOut, easeIn, easeIO, rng, fbm, mat, box, shadowAll, person, cloud, skyDome, stars, globe, overlay, capAt, proj, makePost, skyEnv, tower, lamp } from './common.js';
+const W = 1080, H = 1920, DUR = /*DUR*/50.2/*END*/;
+const L = /*L*/[0.35, 2.014, 3.869, 6.072, 7.659, 10.358, 12.624, 15.807, 17.258, 19.884, 22.325, 25.729, 27.715, 30.418, 32.335, 35.487, 36.61, 38.773, 41.232, 43.999, 47.114]/*END*/;      // start of each narration line
+const CAPS = /*CAPS*/[[6.02, 7.6, "Start with <em>how much<br>gold</em> there is."], [7.61, 10.25, "Around <em>two hundred and<br>twenty-two thousand tonnes</em>."], [10.31, 12.51, "That's every <em>ring, coin<br>and bar</em> on Earth."], [12.57, 15.2, "And most of it was mined<br>after <em>nineteen fifty</em>."], [15.76, 17.2, "Gold is<br><em>incredibly heavy</em>."], [17.21, 19.67, "One cubic metre weighs<br><em>over nineteen tonnes</em>."], [19.83, 22.21, "So divide the tonnes by<br><em>nineteen point three</em>."], [22.27, 25.22, "About <em>eleven and a half<br>thousand</em> cubic metres."], [25.68, 27.11, "Now take<br><em>the cube root</em>."], [27.66, 30.01, "The cube is under<br><em>twenty-three metres</em> wide!"], [30.37, 32.12, "A <em>tennis court</em><br>is longer than that."], [32.29, 34.78, "The whole world's gold fits<br>in <em>one city square</em>."], [35.44, 36.55, "But here's <em>the twist</em>."], [36.56, 38.66, "Most of Earth's gold<br>was <em>never mined</em>."], [38.72, 41.02, "Over <em>ninety-nine percent</em><br>sank into the core."], [41.18, 43.49, "Enough to coat the planet<br><em>half a metre deep</em>."], [43.95, 46.6, "All our gold is <em>one cube</em>.<br>The rest stays buried."]]/*END*/;
+const TONNES = 222600, RHO = 19.3, VOL = TONNES / RHO, SIDE = Math.cbrt(VOL), COURT = 23.77, COURTW = 10.97, LAYER = 0.5;
+if (Math.round(VOL) !== 11534 || Math.abs(SIDE - 22.59) > 0.01 || !(SIDE < 23) || !(SIDE < COURT)) throw new Error('sum is wrong');
+const O = overlay(); { const st = document.createElement('style'); st.textContent = `
+  #calc{position:absolute;left:56px;top:400px;width:560px;padding:26px 30px 24px;border-radius:26px;background:rgba(8,12,30,.76);border:1.5px solid rgba(255,255,255,.22)}
+  #calc .h{font-weight:800;font-size:23px;letter-spacing:5px;text-transform:uppercase;color:#9cc0ff;margin-bottom:10px}
+  #calc .r{font-family:Lora,serif;font-weight:500;font-size:44px;line-height:1.36;white-space:nowrap}
+  #calc .r i{font-style:italic;color:#cfe0ff} #calc .r b{color:#ffd64a;font-weight:600}
+  #cap{background:rgba(8,12,30,.5);border-radius:26px;padding:14px 0 18px}
+  #hud{background:linear-gradient(90deg,rgba(8,12,30,.7),rgba(8,12,30,.42) 60%,rgba(8,12,30,0));padding:14px 80px 16px 22px;border-radius:0 20px 20px 0}
+  #title{background:rgba(8,12,30,.5);border-radius:26px;padding:16px 0 22px}
+  .lab{background:rgba(8,12,30,.6);padding:8px 16px 10px;border-radius:14px;white-space:nowrap}`; document.head.appendChild(st); }
+const mk = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; O.stage.insertBefore(d, O.cap); return d; };
+const calc = mk('calc', '');
+const labs = [0, 1].map(() => { const l = document.createElement('div'); l.className = 'lab'; O.labels.appendChild(l); return l; });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1); renderer.localClippingEnabled = true;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+O.stage.insertBefore(renderer.domElement, O.stage.firstChild);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const world = new THREE.Scene(); const FOG = new THREE.Fog(0xd5e8fa, 220, 1500); world.fog = FOG;
+const cam = new THREE.PerspectiveCamera(48, W / H, 0.05, 6000);
+const sky = skyDome(0x2a6bd0, 0xa6d2ff, 0xdfeeff); world.add(sky); const hemi = new THREE.HemisphereLight(0xe6f0ff, 0x6a6a55, 1.1); world.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; world.add(sun); world.add(sun.target);
+const env = skyEnv(renderer, 0x2a6bd0, 0xcfe6ff, 0xb9a57a);
+const cyl = (r0, r1, h, col, n = 10, opt) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, n), mat(col, opt)); m.castShadow = true; m.receiveShadow = true; return m; };
+const g = new THREE.Group(); world.add(g);
+const goldM = new THREE.MeshStandardMaterial({ color: 0xffc22e, metalness: 1.0, roughness: 0.3, envMap: env, envMapIntensity: 1.25, emissive: 0x4a2c00, emissiveIntensity: 0.3, flatShading: true });
+const goldSoft = new THREE.MeshStandardMaterial({ color: 0xffc22e, metalness: 0.9, roughness: 0.42, envMap: env, envMapIntensity: 1.0, emissive: 0x5a3600, emissiveIntensity: 0.5 });
+const ghostM = new THREE.MeshStandardMaterial({ color: 0xffd24a, metalness: 0.6, roughness: 0.3, envMap: env, transparent: true, opacity: 0.5, emissive: 0x7a4c00, emissiveIntensity: 0.7, depthWrite: false });
+
+// =====================================================  the city square: paving, a tennis court (to scale), trees, people, towers all round
+const walkers = [], players = [], crowd = [];
+{ const R = rng(79);
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), mat(0x8a9099)); gr.position.y = -0.04; gr.receiveShadow = true; g.add(gr);
+  const pave = new THREE.Mesh(new THREE.PlaneGeometry(130, 150).rotateX(-Math.PI / 2), mat(0xd9d4c8)); pave.position.set(0, -0.01, 15); pave.receiveShadow = true; g.add(pave);
+  for (let i = -6; i <= 6; i++) { const s = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 150).rotateX(-Math.PI / 2), mat(0xc2bcae)); s.position.set(i * 10, 0.0, 15); s.receiveShadow = true; g.add(s); }
+  for (let i = -7; i <= 7; i++) { const s = new THREE.Mesh(new THREE.PlaneGeometry(130, 0.25).rotateX(-Math.PI / 2), mat(0xc2bcae)); s.position.set(0, 0.0, 15 + i * 10); s.receiveShadow = true; g.add(s); }
+  // the tennis court, in front of the cube, its 23.77 m length running across the picture
+  const CZ = 27; const sur = new THREE.Mesh(new THREE.PlaneGeometry(COURT + 7, COURTW + 6).rotateX(-Math.PI / 2), mat(0x3f8f5a)); sur.position.set(0, 0.02, CZ); sur.receiveShadow = true; g.add(sur);
+  const crt = new THREE.Mesh(new THREE.PlaneGeometry(COURT, COURTW).rotateX(-Math.PI / 2), mat(0x2f6fd0)); crt.position.set(0, 0.04, CZ); crt.receiveShadow = true; g.add(crt);
+  const line = (w, d, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.position.set(x, 0.06, CZ + z); g.add(m); };
+  line(COURT, 0.1, 0, -COURTW / 2); line(COURT, 0.1, 0, COURTW / 2); line(COURT, 0.08, 0, -4.115); line(COURT, 0.08, 0, 4.115); line(0.1, COURTW, -COURT / 2, 0); line(0.1, COURTW, COURT / 2, 0); line(0.08, 8.23, -6.4, 0); line(0.08, 8.23, 6.4, 0); line(12.8, 0.08, 0, 0);
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(12.8, 1.0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide })); net.rotation.y = Math.PI / 2; net.position.set(0, 0.5, CZ); g.add(net);
+  g.add(box(0.1, 1.07, 0.1, 0x333333, 0, 0.53, CZ - 6.4)); g.add(box(0.1, 1.07, 0.1, 0x333333, 0, 0.53, CZ + 6.4)); g.add(box(0.06, 0.06, 12.8, 0xffffff, 0, 1.0, CZ));
+  for (const [x, z, ry, sh] of [[-9.5, CZ + 1.5, Math.PI / 2, 0xe2574c], [9.5, CZ - 1.2, -Math.PI / 2, 0xf2c94c]]) { const p = person(rng(x + 50), 'stand', { shirt: sh, shorts: true }); p.position.set(x, 0.04, z); p.rotation.y = ry; g.add(p); players.push(p); }
+  const tree = (x, z, s0 = 1) => { const t = new THREE.Group(), s = (0.9 + R() * 0.7) * s0, tr = cyl(0.2, 0.26, 2.6, 0x6b4a2c, 6); tr.position.y = 1.3; t.add(tr); for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7 - k * 0.3 + R() * 0.5, 1), mat([0x3fa35a, 0x2e8b4a, 0x4fb267][Math.floor(R() * 3)])); c.position.set((R() - 0.5) * 1.2, 3.4 + k * 1.0, (R() - 0.5) * 1.2); c.castShadow = true; t.add(c); } t.scale.setScalar(s); t.position.set(x, 0, z); g.add(t); };
+  for (let i = 0; i < 9; i++) { tree(-34, -40 + i * 13, 1.5); tree(34, -40 + i * 13, 1.5); }
+  for (let i = 0; i < 6; i++) tree(-25 + i * 10, -30, 1.5);
+  for (let i = 0; i < 10; i++) { const lp = lamp(); lp.position.set(i % 2 ? -22 : 22, 0, -20 + Math.floor(i / 2) * 16); lp.rotation.y = i % 2 ? 0 : Math.PI; g.add(lp); }
+  for (const [x, z, ry] of [[-18, 40, 0.0], [18, 40, 0.0], [-27, 14, Math.PI / 2], [27, 14, -Math.PI / 2]]) { const b = new THREE.Group(); b.add(box(1.8, 0.08, 0.5, 0x9a7650, 0, 0.45, 0)); b.add(box(1.8, 0.5, 0.08, 0x9a7650, 0, 0.75, -0.24)); for (const dx of [-0.8, 0.8]) b.add(box(0.08, 0.45, 0.5, 0x3a3f47, dx, 0.22, 0)); b.position.set(x, 0, z); b.rotation.y = ry; g.add(b); }
+  for (let i = 0; i < 7; i++) { const p = person(rng(160 + i), 'walk'); g.add(p); walkers.push(p); }
+  for (let i = 0; i < 9; i++) { const p = person(rng(300 + i), 'stand'); const a = -0.9 + i * 0.22, r = 17.5 + (i % 3) * 2.2; p.position.set(Math.sin(a) * r * 1.1, 0, 12.5 + Math.cos(a) * 2.2 + (i % 2)); p.rotation.y = Math.PI + (R() - 0.5) * 0.6; g.add(p); crowd.push(p); }
+  // towers: a wall of city behind the square and down both sides (nothing between the camera and the cube)
+  for (let i = 0; i < 16; i++) { const w = 20 + R() * 16, t = tower(R, w, 26 + Math.pow(R(), 1.5) * 50, 18 + R() * 14, { env }); t.position.set(-230 + i * 31 + R() * 6, 0, -95 - R() * 30); g.add(t); }
+  for (let i = 0; i < 18; i++) { const w = 22 + R() * 18, t = tower(R, w, 50 + Math.pow(R(), 1.3) * 120, 20 + R() * 16, { env }); t.position.set(-290 + i * 34 + R() * 8, 0, -175 - R() * 70); g.add(t); }
+  for (const sx of [-1, 1]) for (let i = 0; i < 5; i++) { const t = tower(R, 20 + R() * 12, 22 + Math.pow(R(), 1.6) * 40, 22 + R() * 12, { env }); t.position.set(sx * (92 + R() * 14), 0, -70 + i * 27); g.add(t); const t2 = tower(R, 24 + R() * 12, 40 + R() * 80, 24 + R() * 12, { env }); t2.position.set(sx * (140 + R() * 30), 0, -80 + i * 30); g.add(t2); }
+  { const Rc = rng(3); for (let i = 0; i < 12; i++) { const c = cloud(Rc); c.position.set((Rc() - 0.5) * 1000, 190 + Rc() * 110, -300 - Rc() * 600); c.scale.setScalar(2.2 + Rc() * 2.5); g.add(c); } }
+}
+const cube = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), goldSoft); cube.castShadow = true; cube.receiveShadow = true; g.add(cube);
+const ghost = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), ghostM); g.add(ghost);
+const ghostEdge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)), new THREE.LineBasicMaterial({ color: 0xfff3b0 })); g.add(ghostEdge);
+const coatM = new THREE.MeshStandardMaterial({ color: 0xf2ae12, metalness: 0.35, roughness: 0.55, envMap: env, envMapIntensity: 0.5, emissive: 0x6a3c00, emissiveIntensity: 0.5 });
+const coat = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), coatM); coat.receiveShadow = true; g.add(coat);
+const hero = person(rng(2), 'stand', { shirt: 0x2f56d6, pants: 0x2c3e50, shorts: false, skin: 0xe0ac7e, hair: 0x3b2416 }); hero.scale.setScalar(0.92); g.add(hero);
+
+// =====================================================  the vault (x = BX): pallets of bars, a table of coins and rings; and the scale with a 1 m cube
+const BX = 600, vault = new THREE.Group(); g.add(vault);
+const oneCube = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), goldM); const SCALE = V(BX + 40, 0, 0);
+{ const R = rng(11);
+  const bd = new THREE.Mesh(new THREE.BoxGeometry(160, 60, 90), new THREE.MeshBasicMaterial({ color: 0x141b36, side: THREE.BackSide, fog: false })); bd.position.set(BX + 20, 29.8, -10); vault.add(bd);
+  const ctex = (w, h, draw, rx, ry) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };
+  const ftex = ctex(128, 128, x => { x.fillStyle = '#3a4780'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#44529a'; x.fillRect(3, 3, 122, 122); x.fillStyle = '#4a59a6'; x.fillRect(3, 3, 122, 6); }, 100, 56);
+  const sf = new THREE.Mesh(new THREE.PlaneGeometry(160, 90).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: ftex })); sf.position.set(BX + 20, -0.01, -10); sf.receiveShadow = true; vault.add(sf);
+  const wtex = ctex(128, 128, x => { x.fillStyle = '#1d2548'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#56618f'; x.fillRect(6, 6, 116, 116); x.fillStyle = '#6672a6'; x.fillRect(6, 6, 116, 10); x.fillStyle = '#d9b44a'; x.beginPath(); x.arc(64, 70, 10, 0, 7); x.fill(); x.fillStyle = '#2a335e'; x.fillRect(40, 30, 48, 12); }, 110, 14);
+  const wl = new THREE.Mesh(new THREE.PlaneGeometry(160, 20), new THREE.MeshLambertMaterial({ map: wtex })); wl.position.set(BX + 20, 10, -17.5); vault.add(wl);
+  // pallets of bars (bars drawn larger than life so they read on a phone)
+  const bw = 0.5, bh = 0.16, bdp = 0.24, nx = 3, nz = 5, pallets = []; for (let r = 0; r < 4; r++) for (let c = -4; c <= 4; c++) { if (r === 0 && Math.abs(c) < 2) continue; pallets.push([BX + c * 2.6 + (r % 2) * 0.6, -1.5 - r * 3.4, 4 + Math.floor(R() * 5) + r]); }
+  let n = 0; for (const p of pallets) n += nx * nz * p[2]; const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(bw * 0.94, bh * 0.92, bdp * 0.9), goldM, n); bars.castShadow = true; bars.receiveShadow = true; const m4 = new THREE.Matrix4(); let k = 0;
+  for (const [px, pz, ly] of pallets) { vault.add(box(1.8, 0.14, 1.4, 0x8a6d3b, px, 0.07, pz)); for (let y = 0; y < ly; y++) for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { m4.makeRotationY((R() - 0.5) * 0.05); m4.setPosition(px + (i - 1) * bw, 0.14 + bh / 2 + y * bh, pz + (j - 2) * bdp); bars.setMatrixAt(k++, m4); } }
+  vault.add(bars);
+  // the table: a heap of coins, rings and a few bars up close
+  vault.add(box(3.4, 0.08, 1.3, 0x3a4470, BX, 0.9, 1.6)); for (const [dx, dz] of [[-1.6, -0.55], [1.6, -0.55], [-1.6, 0.55], [1.6, 0.55]]) vault.add(box(0.08, 0.9, 0.08, 0x232a4a, BX + dx, 0.45, 1.6 + dz));
+  const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.014, 14), goldM, 260); coins.castShadow = true; const q = new THREE.Quaternion(), e = new THREE.Euler(), s1 = V(1, 1, 1);
+  for (let i = 0; i < 260; i++) { const a = R() * 6.283, rr = Math.pow(R(), 0.7) * 0.55, hgt = Math.max(0, 0.34 - rr * 0.55) * R(); e.set((R() - 0.5) * (hgt > 0.02 ? 0.9 : 0.1), R() * 6, (R() - 0.5) * (hgt > 0.02 ? 0.9 : 0.1)); q.setFromEuler(e); m4.compose(V(BX - 0.75 + Math.cos(a) * rr, 0.95 + hgt, 1.6 + Math.sin(a) * rr * 0.75), q, s1); coins.setMatrixAt(i, m4); } vault.add(coins);
+  for (let i = 0; i < 7; i++) { const rg = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 8, 20), goldM); rg.position.set(BX + 0.25 + (i % 4) * 0.2, 0.96 + (i > 3 ? 0.0 : 0), 1.85 - Math.floor(i / 4) * 0.25); rg.rotation.x = Math.PI / 2 + (i % 2) * 0.5; rg.castShadow = true; vault.add(rg); if (i % 3 === 0) { const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.03), new THREE.MeshBasicMaterial({ color: [0x7ad7ff, 0xff7eb6, 0xa5ffb0][i % 3] })); gem.position.copy(rg.position).add(V(0.075, 0.02, 0)); vault.add(gem); } }
+  for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.11, 0.17), goldM); b.position.set(BX + 1.15 + (i % 2) * 0.05, 0.995 + Math.floor(i / 2) * 0.11, 1.35 + (i % 2) * 0.2); b.rotation.y = (i % 2 ? 0.2 : -0.15); b.castShadow = true; vault.add(b); }
+  for (const x of [BX - 6, BX + 6]) { const lp = lamp(); lp.position.set(x, 0, 0.5); lp.rotation.y = x < BX ? 0 : Math.PI; vault.add(lp); }
+  // the scale: a low platform, a pillar with a display, and one cubic metre of gold (to scale; the person is 1.7 m)
+  vault.add(box(1.9, 0.16, 1.9, 0x8c95a8, SCALE.x, 0.08, SCALE.z, { metalness: 0.4, roughness: 0.5, envMap: env })); vault.add(box(2.3, 0.06, 2.3, 0x3a4470, SCALE.x, 0.03, SCALE.z));
+  oneCube.position.set(SCALE.x, 0.16, SCALE.z); oneCube.castShadow = true; vault.add(oneCube);
+  for (let r = 0; r < 3; r++) for (let c = -3; c <= 3; c++) { const px = SCALE.x + c * 3.0 + (r % 2), pz = -5 - r * 3.4; vault.add(box(1.8, 0.14, 1.4, 0x8a6d3b, px, 0.07, pz)); const hh = 0.5 + R() * 1.0; const st = new THREE.Mesh(new THREE.BoxGeometry(1.5, hh, 1.2), goldM); st.position.set(px, 0.14 + hh / 2, pz); st.castShadow = true; vault.add(st); }
+  for (const x of [SCALE.x - 5, SCALE.x + 5.5]) { const lp = lamp(); lp.position.set(x, 0, -1.5); lp.rotation.y = x < SCALE.x ? 0 : Math.PI; vault.add(lp); }
+}
+
+// =====================================================  the Earth, cut open (layers to scale), far above the city at y = EY
+const EY = 3000, ER = 10, EC = V(0, EY, 0), space = new THREE.Group(); g.add(space);
+{ const bd = new THREE.Mesh(new THREE.SphereGeometry(700, 24, 12), new THREE.MeshBasicMaterial({ color: 0x03050d, side: THREE.BackSide, fog: false })); bd.position.copy(EC); space.add(bd);
+  const st = stars(rng(5), 2200, 600); st.position.copy(EC); space.add(st);
+  const gl = globe(ER, 20); gl.position.copy(EC); gl.rotation.y = 0.9; space.add(gl);
+  const pA = new THREE.Plane(V(-1, 0, 0), EC.x), pB = new THREE.Plane(V(0, 0, -1), EC.z); gl.userData.mesh.material.clippingPlanes = [pA, pB]; gl.userData.mesh.material.clipIntersection = true; gl.userData.mesh.material.side = THREE.DoubleSide;
+  const layers = [[0.997, 0xc9552a], [0.93, 0xdc6a2c], [3480 / 6371, 0xf0a020], [1220 / 6371, 0xffe27a]];
+  layers.forEach(([f, col], i) => { const mk2 = () => new THREE.Mesh(new THREE.CircleGeometry(ER * f, 64, -Math.PI / 2, Math.PI), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, fog: false }));
+    const a = mk2(); a.position.set(EC.x, EC.y, EC.z + 0.01 * (i + 1)); space.add(a);                 // on the plane z = 0, the half with x > 0
+    const b = mk2(); b.rotation.y = -Math.PI / 2; b.position.set(EC.x + 0.01 * (i + 1), EC.y, EC.z); space.add(b); });   // on the plane x = 0, the half with z > 0
+}
+const coreGlow = new THREE.Mesh(new THREE.SphereGeometry(ER * 3480 / 6371 * 0.98, 32, 20), new THREE.MeshBasicMaterial({ color: 0xffc22e, transparent: true, opacity: 0.0, fog: false, depthWrite: false })); coreGlow.position.copy(EC); space.add(coreGlow);
+const sunSpace = new THREE.DirectionalLight(0xffffff, 2.6); sunSpace.position.set(EC.x - 14, EC.y + 22, EC.z + 40); sunSpace.target.position.copy(EC); world.add(sunSpace); world.add(sunSpace.target);
+
+g.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') { o.castShadow = false; o.receiveShadow = false; } });
+const post = makePost(renderer, world, cam, { bloom: 0.3, bloomThreshold: 0.9, warm: 0.02, sat: 1.16 });
+
+// =====================================================  TIMELINE (every time comes from the narration)
+const T = { amt: L[3] - 0.3, dens: L[7] - 0.3, cube: L[11] - 0.3, twist: L[15] - 0.3, coat: L[18] - 0.3, sum: L[19] - 0.3, end: L[20] - 0.25 };
+function camPath(keys, t) { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = easeIO(seg(t, a[0], b[0])); cam.position.lerpVectors(a[1], b[1], u); const l = a[2].clone().lerp(b[2], u); cam.fov = lerp(a[3], b[3], u); cam.up.set(0, 1, 0); cam.lookAt(l); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const amtU = (t) => easeIO(seg(t, L[4] + 0.2, L[4] + 2.2)), growU = (t) => easeIO(seg(t, L[11] + 0.5, L[12] + 1.1)), coatU = (t) => easeIO(seg(t, L[18] + 0.3, L[18] + 1.7)), oneU = (t) => easeOut(seg(t, L[8] + 0.2, L[8] + 1.2));
+const guess = (t) => Math.exp(lerp(Math.log(7), Math.log(46), 0.5 - 0.5 * Math.cos(t * 2.1)));      // the "take a guess" cube breathes between small and huge
+function frame(t) {
+  const inVault = t >= T.amt && t < T.cube, inSpace = t >= T.twist && t < T.coat, city = !inVault && !inSpace;
+  vault.visible = inVault; space.visible = inSpace; sky.visible = !inSpace; world.fog = inSpace ? null : FOG; sun.visible = !inSpace; hemi.intensity = inSpace ? 0.35 : 1.1; sunSpace.visible = inSpace;
+  let focus = V(0, 0, 0), sr = 70; const hu = hero.userData; hero.visible = !inSpace; hu.pose(t * 1.4, 'stand'); hu.aR.rotation.z = 0; hu.aL.rotation.z = 0;
+  walkers.forEach((p, i) => { p.visible = city; const dir = i % 2 ? 1 : -1, u = (t * 1.3 + i * 23) % 120, sd = dir > 0 ? u - 60 : 60 - u; p.position.set(sd, 0, 37.5 + (i % 3) * 1.6); p.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2; p.userData.pose(t * 6 + i * 2, 'walk'); });
+  players.forEach((p, i) => { p.visible = city; p.userData.pose(t * 2 + i, 'stand'); p.userData.aR.rotation.x = -1.2 + Math.sin(t * 2.4 + i * 3) * 0.9; });
+  crowd.forEach((p, i) => { p.visible = city && t >= T.cube && !(t >= T.coat && t < T.sum); p.userData.pose(t * 1.2 + i, 'stand'); p.userData.aL.rotation.x = i % 3 === 0 ? -2.4 : 0; });
+  cube.visible = false; ghost.visible = ghostEdge.visible = false; coat.visible = false; coreGlow.material.opacity = 0;
+  if (t < T.amt) {      // the hook: a ghost cube that keeps changing size, in the square
+    camPath([[0, V(9, 5.5, 88), V(0, 15, 0), 50], [T.amt, V(5, 6.5, 96), V(0, 15, 0), 50]], t); const s = guess(t); ghost.visible = ghostEdge.visible = true; ghost.scale.setScalar(s); ghostEdge.scale.setScalar(s); ghost.position.set(0, 0.02, 0); ghostEdge.position.set(0, 0.02, 0);
+    hero.position.set(4.5, 0, 62); hero.rotation.y = Math.PI + 0.15; hu.aL.rotation.x = -2.5; hu.aL.rotation.z = 0.25; }
+  else if (t < T.dens) {      // how much gold: the vault
+    camPath([[T.amt, V(BX - 1.2, 2.3, 7.6), V(BX - 0.1, 2.0, 0.6), 46], [L[5], V(BX + 0.6, 2.6, 8.2), V(BX, 2.1, -2), 46], [L[5] + 1.6, V(BX + 0.15, 1.75, 4.6), V(BX + 0.05, 1.5, 1.6), 40], [T.dens, V(BX - 0.2, 1.8, 4.8), V(BX + 0.05, 1.5, 1.6), 40]], t);
+    hero.position.set(BX - 3.1, 0, 0.6); hero.rotation.y = 0.9; hu.aR.rotation.x = -1.3; focus = V(BX, 0, -3); sr = 18; }
+  else if (t < T.cube) {      // one cubic metre on the scale
+    camPath([[T.dens, V(SCALE.x + 0.6, 1.7, 8.4), V(SCALE.x - 0.3, 1.45, 0), 44], [L[9], V(SCALE.x + 1.0, 1.8, 7.8), V(SCALE.x - 0.3, 1.45, 0), 44], [T.cube, V(SCALE.x + 1.3, 1.9, 8.0), V(SCALE.x - 0.3, 1.45, 0), 44]], t);
+    hero.position.set(SCALE.x - 1.35, 0, 0.4); hero.rotation.y = 0.75; hu.aR.rotation.x = -0.9; hu.aR.rotation.z = -0.3; focus = V(SCALE.x, 0, -2); sr = 16;
+    oneCube.position.y = 0.16 + (1 - oneU(t)) * 1.0; }
+  else if (t < T.twist) {      // the real cube grows in the square, behind a tennis court
+    camPath([[T.cube, V(20, 14, 96), V(0, 9, 8), 50], [L[13], V(13, 21, 102), V(0, 8.5, 8), 50], [T.twist, V(4, 24, 106), V(0, 8, 8), 50]], t);
+    const s = Math.max(0.05, SIDE * Math.cbrt(growU(t))); cube.visible = true; cube.scale.setScalar(s); cube.position.set(0, 0, 0); hero.position.set(16.5, 0, 16); hero.rotation.y = -2.4; hu.aL.rotation.x = -2.6; }
+  else if (t < T.coat) {      // the Earth, cut open
+    camPath([[T.twist, V(EC.x + 4, EC.y + 16, EC.z + 60), V(EC.x + 0.8, EC.y + 4.2, EC.z), 46], [L[17], V(EC.x + 9, EC.y + 12, EC.z + 51), V(EC.x + 1.2, EC.y + 3.8, EC.z), 46], [T.coat, V(EC.x + 11, EC.y + 11, EC.z + 49), V(EC.x + 1.2, EC.y + 3.8, EC.z), 46]], t);
+    coreGlow.material.opacity = 0; }
+  else if (t < T.sum) {      // if the core's gold were on the surface: half a metre deep, everywhere
+    camPath([[T.coat, V(9.5, 2.3, 14.5), V(16.5, 1.7, 19), 46], [T.sum, V(7.5, 3.0, 13), V(16.5, 1.9, 19), 46]], t);
+    cube.visible = true; cube.scale.setScalar(SIDE); coat.visible = true; coat.position.y = -0.03 + (LAYER + 0.03) * coatU(t); hero.position.set(16.5, 0, 19); hero.rotation.y = -2.16; hu.aL.rotation.x = -0.5; hu.aR.rotation.x = -0.5; hu.aL.rotation.z = 0.5; hu.aR.rotation.z = -0.5; sr = 45; focus = V(10, 0, 10); }
+  else {      // the summary: the cube and the court from above
+    camPath([[T.sum, V(-16, 26, 104), V(0, 8, 8), 50], [DUR, V(-22, 30, 112), V(0, 8, 8), 50]], t); cube.visible = true; cube.scale.setScalar(SIDE); hero.position.set(16.5, 0, 16); hero.rotation.y = -2.4; hu.aL.rotation.x = -2.6; }
+  if (!inSpace) { const r = sr; Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.5, far: r * 8 }); sun.shadow.camera.updateProjectionMatrix(); sun.target.position.copy(focus); sun.position.copy(V(7, 10, 8)).normalize().multiplyScalar(r * 3).add(focus); sun.target.updateMatrixWorld(); }
+  sky.position.copy(cam.position);
+  post.render();
+}
+const row = (a, html) => `<div class="r" style="opacity:${clamp(a).toFixed(3)}">${html}</div>`;
+const num = (v) => Math.round(v).toLocaleString('en-US');
+function overlayFrame(t) {
+  const win = (a, b) => Math.min(seg(t, a, a + 0.35), 1 - seg(t, b - 0.3, b)), r = (k, d, html) => row(seg(t, L[k] + d, L[k] + d + 0.3), html);
+  const ta = t < T.amt - 0.1 ? Math.min(seg(t, 0.0, 0.25) * 0.4 + 0.6, 1 - seg(t, L[3] - 0.7, L[3] - 0.3)) : 0;
+  O.set(O.title, 'All the <em>gold</em> ever mined,<br>in <em>one cube</em>.<br>How big is it?'); O.show(O.title, ta); O.title.style.top = '330px'; O.title.style.fontSize = '78px'; O.title.style.left = '50px'; O.title.style.width = '880px';
+  const [ch, ca] = capAt(CAPS, t); if (ch) O.set(O.cap, ch); O.show(O.cap, ca); O.cap.style.top = '1370px'; O.cap.style.left = '40px'; O.cap.style.width = '900px';
+  let chip = '', cha = 0; if (t >= T.amt && t < T.dens) { chip = 'Bars drawn larger than life'; cha = win(T.amt + 0.3, T.dens); } else if (t >= T.dens && t < T.cube) { chip = 'Cube to scale · 1 m wide'; cha = win(T.dens + 0.3, T.cube); } else if (t >= T.cube && t < T.twist) { chip = 'Cube and court to scale'; cha = win(L[11] + 0.2, T.twist); } else if (t >= T.twist && t < T.coat) { chip = 'Earth’s layers to scale'; cha = win(T.twist + 0.3, T.coat); } else if (t >= T.coat && t < T.sum) { chip = 'Scientists’ estimate'; cha = win(T.coat + 0.3, T.sum); }
+  O.set(O.chip, chip); O.show(O.chip, cha); O.chip.style.left = '-150px'; O.chip.style.top = '322px'; O.chip.firstChild.style.fontSize = '25px'; O.chip.firstChild.style.letterSpacing = '3px';
+  // the sum, built line by line as it is spoken
+  let html = '', ca2 = 0;
+  if (t >= T.amt && t < T.dens) { ca2 = win(L[4] + 0.1, T.dens); html = '<div class="h">All the gold ever mined</div>' + r(4, 0.4, '≈ <b>222,600 tonnes</b>') + r(5, 0.4, 'Rings, coins, bars: all of it') + r(6, 0.5, 'About ⅔ mined since 1950'); }
+  else if (t >= T.dens && t < T.cube) { ca2 = win(L[8] + 0.1, T.cube); html = '<div class="h">How heavy is gold?</div>' + r(8, 0.4, '1 m³ = <b>19.3 tonnes</b>') + r(9, 0.4, '222,600 t ÷ 19.3') + r(10, 0.5, '≈ <b>11,534 m³</b>'); }
+  else if (t >= T.cube && t < T.twist) { ca2 = win(L[11] + 0.2, T.twist); html = '<div class="h">The cube</div>' + r(11, 0.4, '∛11,534 m³') + r(12, 0.4, '≈ <b>22.6 m</b> wide') + r(13, 0.5, 'Tennis court: 23.77 m long'); }
+  else if (t >= T.twist && t < T.coat) { ca2 = win(L[16] + 0.2, T.coat); html = '<div class="h">The twist</div>' + r(16, 0.4, 'Mined: 222,600 tonnes') + r(17, 0.4, 'In the core: <b>over 99%</b>') + r(17, 1.1, '<i>of all Earth’s gold</i>'); }
+  else if (t >= T.sum && t < T.end) { ca2 = win(T.sum + 0.1, T.end + 0.3); html = '<div class="h">All our gold, added up</div>' + r(19, 0.2, '≈ <b>222,600 tonnes</b>') + r(19, 0.7, '÷ 19.3 t per m³') + r(19, 1.2, '= one cube <b>22.6 m</b> wide'); }
+  if (ca2 > 0) O.set(calc, html); O.show(calc, ca2);
+  // the HUD: a running count in every scene
+  let ha = 0; O.hud.style.left = '56px'; O.hud.style.top = '830px';
+  if (t < T.amt) { O.hudSet('All the gold ever mined', '? m wide', 'Melted into one cube'); ha = win(L[0] + 0.6, T.amt); O.hud.style.top = '660px'; }
+  else if (t < T.dens) { O.hudSet('Gold mined so far', num(Math.round(TONNES * amtU(t) / 100) * 100) + ' t', 'World Gold Council · 2026'); ha = win(L[4], T.dens); O.hud.style.top = '760px'; }
+  else if (t < T.cube) { if (t < L[9] + 0.4) O.hudSet('One cubic metre', (RHO * oneU(t)).toFixed(1) + ' t', 'On the scale'); else O.hudSet('Volume of all the gold', num(VOL * easeOut(seg(t, L[10] + 0.3, L[10] + 1.6))) + ' m³', '222,600 ÷ 19.3'); ha = win(L[8], T.cube); O.hud.style.top = '690px'; }
+  else if (t < T.twist) { const s = SIDE * Math.cbrt(growU(t)); O.hudSet('Cube width', (growU(t) >= 1 ? 22.6 : s).toFixed(1) + ' m', growU(t) >= 1 ? 'Court: 23.77 m long' : 'Growing · to scale'); ha = win(L[11] + 0.3, T.twist); O.hud.style.top = '800px'; }
+  else if (t < T.coat) { O.hudSet('Earth’s gold', t < L[17] + 0.5 ? '? %' : '>99%', t < L[17] + 0.5 ? 'Where is the rest?' : 'Is in the core · estimate'); ha = win(L[16], T.coat); O.hud.style.top = '800px'; }
+  else if (t < T.sum) { O.hudSet('On the surface it would be', (LAYER * coatU(t)).toFixed(1) + ' m deep', 'Over the whole planet'); ha = win(T.coat + 0.3, T.sum); O.hud.style.top = '520px'; }
+  else if (t < T.end) { O.hudSet('All the gold ever mined', '22.6 m', 'One cube · shorter than a court'); ha = win(T.sum + 0.3, T.end); O.hud.style.top = '800px'; }
+  O.show(O.hud, ha);
+  // labels
+  const set = (el, on, p, html, dx, dy) => { if (on > 0) { const [x, y] = proj(p, cam); el.innerHTML = html; el.style.left = (x + dx) + 'px'; el.style.top = (y + dy) + 'px'; } el.style.opacity = on; el.style.visibility = on > 0.001 ? 'visible' : 'hidden'; };
+  const a1 = t >= L[8] + 0.9 && t < T.cube ? win(L[8] + 0.9, T.cube) : 0, a2 = t >= L[12] + 1.0 && t < T.twist ? win(L[12] + 1.0, T.twist) : 0, a3 = t >= L[13] + 0.3 && t < T.twist ? win(L[13] + 0.3, T.twist) : 0, a4 = t >= L[17] + 0.3 && t < T.coat ? win(L[17] + 0.3, T.coat) : 0, a5 = t >= T.sum + 0.5 && t < T.end ? win(T.sum + 0.5, T.end) : 0;
+  if (a1 > 0) set(labs[0], a1, V(SCALE.x, 1.16, 0.5), '<b>19.3 tonnes</b>', -110, -80);
+  else if (a2 > 0) set(labs[0], a2, V(0, SIDE * 0.3, SIDE / 2), '<b>22.6 m wide</b>', -90, -30);
+  else if (a4 > 0) set(labs[0], a4, V(EC.x + 2.6, EC.y - 2.2, EC.z), '<b>The core</b>', -70, 30);
+  else set(labs[0], a5, V(0, SIDE * 0.3, SIDE / 2), '<b>22.6 m wide</b>', -90, -30);
+  if (a3 > 0) set(labs[1], a3, V(0, 0, 27 + COURTW / 2), '<b>23.77 m long</b>', -165, 18); else set(labs[1], a5, V(0, 0, 27 + COURTW / 2), '<b>23.77 m long</b>', -165, 18);
+  let flv = 0; for (const [a, d, kk] of [[T.amt, 0.35, 0.8], [T.dens, 0.35, 0.8], [T.cube, 0.35, 0.8], [L[12] + 0.2, 0.25, 0.3], [T.twist, 0.35, 0.8], [T.coat, 0.35, 0.8], [T.sum, 0.35, 0.8]]) if (t >= a - 0.06 && t < a + d) flv = Math.max(flv, t < a ? seg(t, a - 0.06, a) * kk : (1 - seg(t, a, a + d)) * kk);
+  O.flash.style.background = `rgba(255,255,255,${flv})`;
+  O.show(O.end, seg(t, T.end, T.end + 0.4)); O.show(O.badge, 1 - seg(t, T.end, T.end + 0.3));
+}
+window.DUR = DUR;
+window.renderAt = (t) => { frame(t); overlayFrame(t); return true; };
+await document.fonts.ready; window.renderAt(0); window.READY = true;
+</script></body></html>

@@ -1033,6 +1033,22 @@
     "https://noaa.gov/jetstream/lightning/frequently-asked-questions",
     "https://tidbits.com/resources/2026-09/iphone-battery-life-specs.html"
    ]
+  },
+  {
+   "file": "sim-79-gold.mp4",
+   "title": "All the gold ever mined, melted into one cube. How big is it?",
+   "made": "2026-12-26",
+   "caption": "Take all the gold ever mined and melt it into one solid cube. How big is that cube? Work it out: the World Gold Council puts the total at around 222,600 tonnes, about two-thirds of it mined since 1950. Gold is very dense: one cubic metre weighs 19.3 tonnes. So 222,600 ÷ 19.3 ≈ 11,534 cubic metres, and the cube root of that is about 22.6 metres. The whole world's gold is a cube under 23 metres wide: a tennis court (23.77 m) is longer than that. The twist: scientists estimate that more than 99% of Earth's gold was never mined. It sank into the core, enough to coat the planet about half a metre deep. 🪙\n\nFollow for a new simulation every day.\n\n#whatif #simulation #science #physics #studytok #gold #earth",
+   "science": "Told as a problem being solved (owner, 29 Nov 2026): all the gold ever mined, melted into one cube; how big is it? Amount: the World Gold Council's 'How much gold has been mined?' page (dated 3 November 2026, data to end-Q3 2026, read 26 Dec 2026) says 'around 222,600 tonnes of gold has been mined throughout history', 'of which around two-thirds has been mined since 1950', and that 'the resulting cube of pure gold would only measure around 22.6 metres on each side'. The film says 'around two hundred and twenty-two thousand tonnes', shows '≈ 222,600 tonnes' with the HUD note 'World Gold Council · 2026', and says 'most of it was mined after nineteen fifty' beside 'About ⅔ mined since 1950'. (The same page also gives an above-ground stock of 224,200 t, and the U.S. Geological Survey's FAQ gives 187,000 t produced and a 23 m cube for all gold discovered; the film uses the WGC mined figure and says 'around'.) Density: Royal Society of Chemistry periodic table, gold, 19.3 g/cm3 (LBMA: 19.32 at room temperature), which is 19.3 tonnes per cubic metre; the film says 'over nineteen tonnes' and shows '1 m³ = 19.3 tonnes'. Sums (asserted in gold.html and audio_gold.py): 222,600 ÷ 19.3 = 11,533.7, shown as '≈ 11,534 m³' and said as 'about eleven and a half thousand cubic metres'; cube root = 22.59 m, shown as '≈ 22.6 m' and said as 'under twenty-three metres wide'; check 22.6³ × 19.3 = 222,781 t, within 0.1% of the WGC total. Tennis court: 23.77 m long and 10.97 m wide (ITF Rules of Tennis, Rule 1), so the film says only that the court is longer than the cube is wide (the cube is wider than the court's width and would not fit on it). The twist: Discover Magazine ('Earth's Inner Fort Knox', 2006) reports geologist Bernard Wood of Macquarie University: 'More than 99 percent of Earth's gold is missing: it all sank to the center of the planet', 'enough gold in Earth's core to coat its surface in 1.5 feet'; Live Science gives the same layer as 0.5 m. The film says 'over ninety-nine percent sank into the core' and 'enough to coat the planet half a metre deep', with the chip 'Scientists' estimate' and the HUD note 'estimate'. What is drawn: the 1 m cube beside a 1.7 m person, the 22.6 m cube and the tennis court are to scale; Earth's layers are to scale (radius 6,371 km, outer core 3,480 km, inner core 1,220 km); the vault's bars are labelled 'bars drawn larger than life'; the opening cube that changes size is the 'take a guess' picture, not an answer. Voice: Kokoro through voice.py (no Gemini key in this run); all 21 lines passed the transcription check ('mined' is heard as 'mind', so the first line says 'dug up').",
+   "sources": [
+    "https://www.gold.org/goldhub/data/how-much-gold",
+    "https://www.usgs.gov/faqs/how-much-gold-has-been-found-world",
+    "https://periodic-table.rsc.org/element/79/gold",
+    "https://www.lbma.org.uk/wonders-of-gold/items/density-of-gold",
+    "https://www.itftennis.com/media/7221/2026-rules-of-tennis-english.pdf",
+    "https://www.discovermagazine.com/earths-inner-fort-knox-3114",
+    "https://www.livescience.com/planet-earth/geology/how-much-gold-is-there-in-the-world"
+   ]
   }
  ]
 }
