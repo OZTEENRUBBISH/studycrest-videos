@@ -864,6 +864,12 @@
    "kind": "fix",
    "due_at": "2026-12-26T06:00:00+11:00",
    "buffer_post_id": "6b2e7a9920526577bb5e9a51"
+  },
+  {
+   "file": "sim-78-bolt",
+   "kind": "sim",
+   "due_at": "2026-12-26T18:00:00+11:00",
+   "buffer_post_id": "6b2e807a20526577bb6071e9"
   }
  ],
  "making": []
