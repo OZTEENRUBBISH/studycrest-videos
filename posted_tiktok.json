@@ -872,5 +872,11 @@
    "buffer_post_id": "6b2e807a20526577bb6071e9"
   }
  ],
- "making": []
+ "making": [
+  {
+   "key": "accounting-gst-included",
+   "status": "making",
+   "claimed_at": "2026-12-26T03:20:00+11:00"
+  }
+ ]
 }
