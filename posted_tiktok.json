@@ -870,13 +870,13 @@
    "kind": "sim",
    "due_at": "2026-12-26T18:00:00+11:00",
    "buffer_post_id": "6b2e807a20526577bb6071e9"
+  },
+  {
+   "file": "studycrest-129-fix-accounting-gst-included",
+   "kind": "fix",
+   "due_at": "2026-12-26T12:00:00+11:00",
+   "buffer_post_id": "6b2e96b7b153ef714d3a743e"
   }
  ],
- "making": [
-  {
-   "key": "accounting-gst-included",
-   "status": "making",
-   "claimed_at": "2026-12-26T03:20:00+11:00"
-  }
- ]
+ "making": []
 }
