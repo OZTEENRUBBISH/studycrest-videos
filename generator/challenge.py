@@ -455,6 +455,15 @@ CH = {
     fix_say="Fix it, and the gradient is four.", fix_show="Fix it, and the gradient is 4.",
     result=["*4*,", "not 0.25."],
     hook_caption="Only one line is wrong. Can you find it in 3 seconds?", hashtags="#maths #mathsstudent #algebra #stem"),
+ # Percent yield = actual ÷ theoretical = 16 ÷ 20 = 0.8 = 80%. Wrong: 20 ÷ 16 = 1.25 = 125% (actual and theoretical swapped; a yield cannot pass 100%).
+ "chemistry-percent-yield": dict(tag="CHEMISTRY · PERCENT YIELD", hook="looks-right",
+    q="A reaction should make 20 g of product. Only 16 g is collected. Find the percent yield.",
+    lines=["yield = actual ÷ theoretical", "= 20 ÷ 16", "= 125%"], wrong=1,
+    hint="Actual is the 16 g collected, not the 20 g", fix="= 16 ÷ 20", final="= 80%",
+    why="The actual yield goes on top.", why_show="The actual yield goes on top.",
+    fix_say="Fix it, and the yield is eighty percent.", fix_show="Fix it, and the yield is 80%.",
+    result=["*80%*,", "not 125%."],
+    hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#chemistry #chemistrystudent #science #stem"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
