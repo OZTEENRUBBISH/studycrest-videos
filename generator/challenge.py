@@ -464,6 +464,15 @@ CH = {
     fix_say="Fix it, and the yield is eighty percent.", fix_show="Fix it, and the yield is 80%.",
     result=["*80%*,", "not 125%."],
     hook_caption="This looks right. It isn't. Can you find the slip in 3 seconds?", hashtags="#chemistry #chemistrystudent #science #stem"),
+ # Rule of 72: years to double = 72 ÷ rate in percent = 72 ÷ 8 = 9 years. Wrong: 72 ÷ 0.08 = 900 years (8% used as 0.08; the rule takes the rate as a whole number).
+ "finance-rule-of-72": dict(tag="FINANCE · RULE OF 72", hook="teacher",
+    q="Savings earn 8% a year. Use the rule of 72 to find how long they take to double.",
+    lines=["years = 72 ÷ rate", "= 72 ÷ 0.08", "= 900 years"], wrong=1,
+    hint="The rule uses the rate as 8, not 0.08", fix="= 72 ÷ 8", final="= 9 years",
+    why="The rule uses eight, not zero point zero eight.", why_show="The rule uses 8, not 0.08.",
+    fix_say="Fix it, and it's nine years.", fix_show="Fix it, and it's 9 years.",
+    result=["*9 years*,", "not 900."],
+    hook_caption="Your teacher would take marks here. Where?", hashtags="#finance #financestudent #business #commerce"),
 }
 
 def say_count(n): return ["zero", "one", "two", "three", "four", "five"][n]
